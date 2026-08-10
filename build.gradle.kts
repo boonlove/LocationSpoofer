@@ -2,12 +2,11 @@
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.jetbrains.kotlin.android) apply false
-    alias(libs.plugins.ksp) apply false
 }
 
 val androidMinSdkVersion by extra(26)
 val androidTargetSdkVersion by extra(35)
-val androidCompileSdkVersion by extra(35)
+val androidCompileSdkVersion by extra(37)
 val androidApplicationId by extra("com.suseoaa.locationspoofer.fork")
 val androidVersionName by extra(getVersionName())
 val androidVersionCode by extra(getVersionCode())
