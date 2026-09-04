@@ -72,11 +72,6 @@
             android:name=".service.FloatingJoystickService"
             android:enabled="true"
             android:exported="false" />
-
-        <provider
-            android:name=".provider.SpooferProvider"
-            android:authorities="${applicationId}.provider"
-            android:exported="true" />
     </application>
 
 </manifest>
