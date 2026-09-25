@@ -15,8 +15,8 @@ extra.apply {
     set("androidMinSdkVersion", 26)
     set("androidTargetSdkVersion", 35)
     set("androidCompileSdkVersion", 37)
-    set("androidNameSpace", "com.suseoaa.locationspoofer")
-    set("androidApplicationId", "com.suseoaa.locationspoofer.fork")
+    set("androidNameSpace", "com.vincenthzr.locationspoofer")
+    set("androidApplicationId", "com.vincenthzr.locationspoofer.fork")
     set("androidVersionName", getVersionName())
     set("androidVersionCode", getVersionCode())
 }
