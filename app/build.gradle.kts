@@ -8,15 +8,16 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.compose)
 }
 
-val androidMinSdkVersion: Int by rootProject.extra
-val androidTargetSdkVersion: Int by rootProject.extra
-val androidCompileSdkVersion: Int by rootProject.extra
-val androidApplicationId: String by rootProject.extra
-val androidVersionName: String by rootProject.extra
-val androidVersionCode: Int by rootProject.extra
+val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
+val androidTargetSdkVersion = rootProject.extra["androidTargetSdkVersion"] as Int
+val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidNameSpace = rootProject.extra["androidNameSpace"] as String
+val androidApplicationId = rootProject.extra["androidApplicationId"] as String
+val androidVersionName = rootProject.extra["androidVersionName"] as String
+val androidVersionCode = rootProject.extra["androidVersionCode"] as Int
 
 android {
-    namespace = "com.suseoaa.locationspoofer"
+    namespace = androidNameSpace
     compileSdk = androidCompileSdkVersion
 
     fun getLocalConfig(key: String): String? {
@@ -77,6 +78,19 @@ android {
         buildConfigField("String", "GOOGLE_MAPS_API_KEY", "\"$googleMapsApiKey\"")
     }
 
+    // 模拟方案维度：scoped = 在 LSPosed 作用域里的目标 App 进程内 Hook；global = Hook system_server 等系统进程，对全设备生效。
+    // app / app-ui / core-data / xposed 四个模块必须声明完全相同的维度与 flavor，否则变体无法对齐。
+    flavorDimensions += "scheme"
+    productFlavors {
+        create("scoped") {
+            dimension = "scheme"
+            buildConfigField("boolean", "GLOBAL_SCHEME", "false")
+        }
+        create("global") {
+            dimension = "scheme"
+            buildConfigField("boolean", "GLOBAL_SCHEME", "true")
+        }
+    }
     signingConfigs {
         val storeFilePath = getSigningConfig("storeFile").toString()
         val storePassword = getSigningConfig("storePassword")
@@ -137,7 +151,7 @@ kotlin {
 
 base {
     archivesName.set(
-        "LocationSpoofer_v${androidVersionName}_${androidVersionCode}"
+        "LocationSpoofer-v${androidVersionName}-${androidVersionCode}"
     )
 }
 

@@ -7,24 +7,41 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.serialization)
 }
 
+val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
+val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidNameSpace = rootProject.extra["androidNameSpace"] as String
+val androidVersionName = rootProject.extra["androidVersionName"] as String
+
 android {
-    namespace = "com.suseoaa.locationspoofer.ui"
-    compileSdk = 37
+    namespace = "${androidNameSpace}.ui"
+    compileSdk = androidCompileSdkVersion
 
     defaultConfig {
-        minSdk = 26
+        minSdk = androidMinSdkVersion
 
         // 库模块没有自己的 versionName，这里手动生成一个同名 BuildConfig 字段，
-        // 和 :app 共用 gradle.properties 里的同一个版本号来源，
-        // 供 UpdateScreen/InfoTab/MainScaffoldScreen 里的 BuildConfig.VERSION_NAME 读取当前版本号
+        // 和 :app 共用同一个版本号来源。
         buildConfigField(
             "String",
             "VERSION_NAME",
-            "\"${providers.gradleProperty("APP_VERSION_NAME").get()}\""
+            "\"${androidVersionName}\""
         )
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // 与 app/build.gradle.kts 中的 scheme 维度保持一致
+    flavorDimensions += "scheme"
+    productFlavors {
+        create("scoped") {
+            dimension = "scheme"
+            buildConfigField("boolean", "GLOBAL_SCHEME", "false")
+        }
+        create("global") {
+            dimension = "scheme"
+            buildConfigField("boolean", "GLOBAL_SCHEME", "true")
         }
     }
 

@@ -5,17 +5,38 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.android)
 }
 
+val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
+val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidNameSpace = rootProject.extra["androidNameSpace"] as String
+
 android {
-    namespace = "com.suseoaa.locationspoofer.xposed"
-    compileSdk = 37
+    namespace = "${androidNameSpace}.xposed"
+    compileSdk = androidCompileSdkVersion
 
     defaultConfig {
-        minSdk = 26
+        minSdk = androidMinSdkVersion
+    }
+
+    // 与 app/build.gradle.kts 中的 scheme 维度保持一致。
+    // META-INF/xposed/scope.list 按 flavor 放在 src/scoped/resources 与 src/global/resources 下。
+    flavorDimensions += "scheme"
+    productFlavors {
+        create("scoped") {
+            dimension = "scheme"
+            buildConfigField("boolean", "GLOBAL_SCHEME", "false")
+        }
+        create("global") {
+            dimension = "scheme"
+            buildConfigField("boolean", "GLOBAL_SCHEME", "true")
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 

@@ -1,3 +1,5 @@
+import org.gradle.internal.extensions.core.extra
+
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -9,12 +11,15 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
-val androidMinSdkVersion by extra(26)
-val androidTargetSdkVersion by extra(35)
-val androidCompileSdkVersion by extra(37)
-val androidApplicationId by extra("com.suseoaa.locationspoofer.fork")
-val androidVersionName by extra(getVersionName())
-val androidVersionCode by extra(getVersionCode())
+extra.apply {
+    set("androidMinSdkVersion", 26)
+    set("androidTargetSdkVersion", 35)
+    set("androidCompileSdkVersion", 37)
+    set("androidNameSpace", "com.suseoaa.locationspoofer")
+    set("androidApplicationId", "com.suseoaa.locationspoofer.fork")
+    set("androidVersionName", getVersionName())
+    set("androidVersionCode", getVersionCode())
+}
 
 fun getGitRef(): String {
     val process = Runtime.getRuntime().exec(
@@ -46,6 +51,20 @@ fun getVersionCode(): Int {
     return commitCount
 }
 
+fun getGitExactTag(): String? {
+    val process = Runtime.getRuntime().exec(
+        arrayOf("git", "describe", "--tags", "--exact-match", "HEAD")
+    )
+    val result = process.inputStream.bufferedReader().use { it.readText().trim() }
+    return if (process.waitFor() == 0 && result.isNotEmpty()) result else null
+}
+
+fun getGitShortHash(): String {
+    val process = Runtime.getRuntime().exec(arrayOf("git", "rev-parse", "--short", "HEAD"))
+    return process.inputStream.bufferedReader().use { it.readText().trim() }
+}
+
 fun getVersionName(): String {
-    return getGitDescribe().removePrefix("v")
+    getGitExactTag()?.let { return it.removePrefix("v") }
+    return "${getGitDescribe().removePrefix("v")}.${getGitShortHash()}"
 }
