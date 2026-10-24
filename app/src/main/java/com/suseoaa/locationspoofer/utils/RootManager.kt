@@ -1,6 +1,5 @@
 package com.suseoaa.locationspoofer.utils
 
-import com.suseoaa.locationspoofer.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
@@ -9,36 +8,18 @@ import java.io.InputStreamReader
 class RootManager {
 
     suspend fun checkRootAccess(): Boolean = withContext(Dispatchers.IO) {
-        executeCommand("id").contains("uid=0(root)") || checkRootAccessInteractive()
-    }
-
-    // 备用方案：启动交互式 su shell，写入 stdin 并读取 stdout
-    private suspend fun checkRootAccessInteractive(): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val process = ProcessBuilder("su")
-                .redirectErrorStream(true)
-                .start()
-            process.outputStream.bufferedWriter().use { writer ->
-                writer.write("id\nexit\n")
-                writer.flush()
-            }
-            val output = process.inputStream.bufferedReader().readText()
-            process.waitFor()
-            output.contains("uid=0(root)")
-        } catch (e: Exception) {
-            false
-        }
+        executeCommand("id").contains("uid=0(root)")
     }
 
     suspend fun grantMockLocation(): Boolean = withContext(Dispatchers.IO) {
         val result =
-            executeCommand("appops set ${BuildConfig.APPLICATION_ID} android:mock_location allow")
+            executeCommand("appops set com.suseoaa.locationspoofer android:mock_location allow")
         result != "ERROR"
     }
 
     suspend fun revokeMockLocation(): Boolean = withContext(Dispatchers.IO) {
         val result =
-            executeCommand("appops set ${BuildConfig.APPLICATION_ID} android:mock_location deny")
+            executeCommand("appops set com.suseoaa.locationspoofer android:mock_location deny")
         result != "ERROR"
     }
 

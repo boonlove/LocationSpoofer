@@ -49,25 +49,16 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
-import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import com.suseoaa.locationspoofer.BuildConfig
 import com.suseoaa.locationspoofer.R
 import com.suseoaa.locationspoofer.data.model.AppState
-import com.suseoaa.locationspoofer.data.model.MapEngine
 import com.suseoaa.locationspoofer.data.model.SearchMode
 import com.suseoaa.locationspoofer.ui.components.AppMapController
 import com.suseoaa.locationspoofer.ui.components.AppMapView
-import com.suseoaa.locationspoofer.ui.components.BottomSheetValue
-import com.suseoaa.locationspoofer.ui.components.DraggableBottomSheet
 import com.suseoaa.locationspoofer.ui.components.MapTypeDialog
-import com.suseoaa.locationspoofer.ui.components.rememberBottomSheetState
-import com.suseoaa.locationspoofer.ui.extensions.activeEngine
 import com.suseoaa.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.suseoaa.locationspoofer.ui.screen.spoofing.SpoofingUiState
 import com.suseoaa.locationspoofer.ui.theme.AccentBlue
@@ -77,7 +68,6 @@ import com.suseoaa.locationspoofer.viewmodel.MainViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 @Composable
 fun SpoofingScreen(
@@ -89,8 +79,6 @@ fun SpoofingScreen(
     onExpandSettings: () -> Unit,
     updateViewModel: com.suseoaa.locationspoofer.viewmodel.UpdateViewModel = org.koin.androidx.compose.koinViewModel()
 ) {
-    val activeEngine = uiState.mapEngine.activeEngine(viewModel.isDomesticEnvironment())
-
     val spoofingUiState by viewModel.spoofingUiState.collectAsState()
     val updateUiState by updateViewModel.uiState.collectAsState()
 
@@ -98,6 +86,7 @@ fun SpoofingScreen(
 
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val scrollState = rememberScrollState()
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -148,17 +137,28 @@ fun SpoofingScreen(
         onIntent(SpoofingIntent.ClearSearchResults(false))
     }
 
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.fetchCurrentLocation(context)
+        }
+        viewModel.loadManageData()
+    }
+
     var smallMapRef by remember { mutableStateOf<AppMapController?>(null) }
     val lat = uiState.latitudeInput.toDoubleOrNull()
     val lng = uiState.longitudeInput.toDoubleOrNull()
 
-    // 同步地图类型，地图引擎为高德地图时，需要额外并延迟设置一次地图中心点，否则地图中心点会定位在北京
+    LaunchedEffect(lat, lng, smallMapRef) {
+        if (lat != null && lng != null) {
+            smallMapRef?.animateCamera(lat, lng)
+        }
+    }
+
     LaunchedEffect(smallMapRef, uiState.mapType) {
         smallMapRef?.setMapType(uiState.mapType)
-        if (activeEngine == MapEngine.AMAP && lat != null && lng != null) {
-            kotlinx.coroutines.delay(200)
-            smallMapRef?.moveCamera(lat, lng)
-        }
     }
 
     LaunchedEffect(smallMapRef, uiState.manageDataList) {
@@ -168,21 +168,7 @@ fun SpoofingScreen(
         com.suseoaa.locationspoofer.utils.MapCoverageHelper.drawCoverage(map, locations)
     }
 
-    LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(
-                context, Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            viewModel.fetchCurrentLocation(context) {lat, lng ->
-                smallMapRef?.moveCamera(lat, lng)
-            }
-        }
-        viewModel.loadManageData()
-    }
-
-    // Bottom Sheet
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    /**
     val screenHeightDp = configuration.screenHeightDp.dp
     val expandedMapHeight = screenHeightDp * 0.25f
     val collapsedMapHeight = screenHeightDp - (if (uiState.isSpoofingActive) 380.dp else 320.dp)
@@ -250,38 +236,8 @@ fun SpoofingScreen(
             }
         }
     }
-    */
 
-    val density = LocalDensity.current
-    // 根容器 onGloballyPositioned 的实测高度是唯一可靠来源：小窗下 configuration 返回
-    // 全屏尺寸。首帧未布局时用 configuration 估计值兜底（必非 0），布局后由实测值覆盖。
-    var measuredScreenHeightPx by remember { mutableFloatStateOf(0f) }
-    val screenHeightPx = if (measuredScreenHeightPx > 0) measuredScreenHeightPx
-        else configuration.screenHeightDp.dp.value * LocalContext.current.resources.displayMetrics.density
-    val screenHeightDp = with(density) { screenHeightPx.toDp() }
-    val expandedFraction = 0.75f
-    val halfFraction = 0.375f
-    val expandedHeightPx = screenHeightPx * expandedFraction
-    val halfHeightPx = screenHeightPx * halfFraction
 
-    var topBarHeightPx by remember { mutableFloatStateOf(0f) }
-
-    val initialAnchors = remember(expandedHeightPx, halfHeightPx) {
-        DraggableAnchors {
-            BottomSheetValue.EXPANDED at 0f
-            BottomSheetValue.HALF at (expandedHeightPx - halfHeightPx)
-        }
-    }
-    val sheetState = rememberBottomSheetState(spoofingUiState.sheetState, initialAnchors)
-    val scrollState = rememberScrollState(initial = spoofingUiState.scrollOffset)
-
-    LaunchedEffect(sheetState.currentValue) {
-        onIntent(SpoofingIntent.SetSheetState(sheetState.currentValue))
-        // onIntent(SpoofingIntent.SetSheetExpanded(sheetState.isExpanded))
-    }
-    LaunchedEffect(scrollState.value) {
-        onIntent(SpoofingIntent.SetScrollOffset(scrollState.value))
-    }
 
     BackHandler(enabled = spoofingUiState.isSearchActive || spoofingUiState.showSearchResults) {
         onIntent(SpoofingIntent.SetSearchActive(false))
@@ -292,312 +248,15 @@ fun SpoofingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .onGloballyPositioned { measuredScreenHeightPx = it.size.height.toFloat() }
+            .statusBarsPadding()
     ) {
-        // 地图（可跟随底部Sheet自适应）、搜索栏及搜索结果、浮动按钮
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(
-                    if (spoofingUiState.isMapFullscreen) {
-                        screenHeightDp
-                    } else {
-                         with(density) { (screenHeightPx - topBarHeightPx - (expandedHeightPx - sheetState.offset)).toDp() }
-                    }
-                )
-                .offset{
-                    if (!spoofingUiState.isMapFullscreen) {
-                        IntOffset(0, topBarHeightPx.roundToInt())
-                    } else {
-                        IntOffset(0, 0)
-                    }
-                }
-        ) {
-            AppMapView(
-                mapEngine = uiState.mapEngine,
-                isDomestic = viewModel.isDomesticEnvironment(),
-                isDark = isDark,
-                modifier = Modifier.fillMaxSize()
-            ) { map ->
-                smallMapRef = map
-                map.disableUiControls()
-                val initLat = uiState.latitudeInput.toDoubleOrNull() ?: 39.9042
-                val initLng = uiState.longitudeInput.toDoubleOrNull() ?: 116.4074
-                map.moveCamera(initLat, initLng, 15f)
-
-                        map.setOnCameraChangeListener { lat, lng ->
-                            onIntent(SpoofingIntent.ConfirmMapPoint(lat, lng))
-                        }
-                        map.setOnCameraMoveListener { lat, lng ->
-                            onIntent(SpoofingIntent.MapPointMoved(lat, lng))
-                        }
-                    }
-
-            // 十字准星
-            Icon(
-                Icons.Rounded.AddLocationAlt, null,
-                tint = AccentBlue.copy(alpha = 0.8f),
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Header
+            Row(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(32.dp)
-                    .padding(bottom = 16.dp)
-            )
-
-            // 浮动按钮组（全屏/图层/定位），竖向排列，避让 Sheet 可见高度
-            // EXPANDED 时隐藏（Sheet 占半屏，按钮区域被遮挡）
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !sheetState.isExpanded,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset {
-                        if (spoofingUiState.isMapFullscreen) {
-                            val o = sheetState.offset
-                            val visible = if (o.isNaN()) expandedHeightPx else (expandedHeightPx - o)
-                            IntOffset(0, -visible.roundToInt())
-                        } else {
-                            IntOffset(0,0)
-                        }
-                    }
-            ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(end = 12.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Fullscreen Button
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                            .clickable { onExpandMap() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Fullscreen,
-                            null,
-                            tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    // Select Map Type Button
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                            .clickable { onIntent(SpoofingIntent.SetMapTypeDialogVisible(true)) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Layers,
-                            contentDescription = null,
-                            tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    // Locate Current Position Button
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                            .clickable {
-                                viewModel.fetchCurrentLocation(context) { lat, lng ->
-                                    smallMapRef?.animateCamera(lat, lng)
-                                }
-                                       },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.MyLocation,
-                            contentDescription = null,
-                            tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-
-            // Floating Search Bar & Results Overlay
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Transparent)
-                    .offset{
-                        if (spoofingUiState.isMapFullscreen) {
-                            IntOffset(0, topBarHeightPx.roundToInt())
-                        } else {
-                            IntOffset(0, 0)
-                        }
-                    }
-            ) {
-                Box(modifier = Modifier.clickable {
-                    if (!spoofingUiState.isSearchActive) onIntent(
-                        SpoofingIntent.SetSearchActive(true)
-                    )
-                }) {
-                    HomeSearchBar(
-                        query = spoofingUiState.searchQuery,
-                        searchMode = uiState.searchMode,
-                        onSearchModeChange = { mode -> viewModel.setSearchMode(mode) },
-                        onSearch = {
-                            focusManager.clearFocus()
-                            if (uiState.searchMode == SearchMode.LOCAL) {
-                                GlobalScope.launch(Dispatchers.Main) {
-                                    val results = viewModel.performLocalSearch()
-                                    onIntent(
-                                        SpoofingIntent.SetSearchResults(
-                                            results,
-                                            true
-                                        )
-                                    )
-                                }
-                            }else if (
-                                (activeEngine == MapEngine.AMAP && uiState.amapApiKey.isBlank()) ||
-                                (activeEngine == MapEngine.BAIDU && uiState.baiduApiKey.isBlank())
-                            ) {
-                                onIntent(
-                                    SpoofingIntent.SetApiKeyWarningVisible(
-                                        true
-                                    )
-                                )
-                            } else if (spoofingUiState.searchQuery.isNotBlank()) {
-                                performPoiSearch(
-                                    context,
-                                    uiState.mapEngine,
-                                    spoofingUiState.searchQuery,
-                                    viewModel.isDomesticEnvironment()
-                                ) { results ->
-                                    onIntent(
-                                        SpoofingIntent.SetSearchResults(
-                                            results,
-                                            true
-                                        )
-                                    )
-                                }
-                            }
-                        },
-                        onQueryChange = { onIntent(SpoofingIntent.UpdateSearchQuery(it)) }
-                    )
-                }
-
-                // 搜索结果
-                AnimatedVisibility(visible = spoofingUiState.showSearchResults && spoofingUiState.searchResults.isNotEmpty()) {
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                            items(spoofingUiState.searchResults.take(15)) { poi ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            /**
-                                            viewModel.updateLatitude(
-                                                String.format(
-                                                    "%.6f",
-                                                    poi.lat
-                                                )
-                                            )
-                                            viewModel.updateLongitude(
-                                                String.format(
-                                                    "%.6f",
-                                                    poi.lng
-                                                )
-                                            )
-                                            */
-                                            smallMapRef?.animateCamera(
-                                                poi.lat,
-                                                poi.lng,
-                                                16f
-                                            )
-                                            onIntent(
-                                                SpoofingIntent.ConfirmMapPoint(
-                                                    poi.lat,
-                                                    poi.lng
-                                                )
-                                            )
-                                            onIntent(
-                                                SpoofingIntent.ClearSearchResults(
-                                                    false
-                                                )
-                                            )
-                                            onIntent(
-                                                SpoofingIntent.SetSearchActive(
-                                                    false
-                                                )
-                                            )
-                                            onIntent(
-                                                SpoofingIntent.UpdateSearchQuery(
-                                                    poi.title
-                                                )
-                                            )
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Place,
-                                        null,
-                                        tint = AccentBlue,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Column {
-                                        Text(
-                                            poi.title,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        Text(
-                                            poi.snippet,
-                                            fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 地图底部渐变遮罩
-            if (!spoofingUiState.isMapFullscreen) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(20.dp)
-                        .align(Alignment.BottomCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.background.copy(0.8f)
-                                )
-                            )
-                        ))
-            }
-        }
-
-        // 顶部栏
-        Column {
-            Row (
-                modifier = Modifier
-                    .onGloballyPositioned { coordinates ->
-                        topBarHeightPx = coordinates.size.height.toFloat()
-                    }
-                    .background(if (spoofingUiState.isMapFullscreen) AppColors.topBarBackground(isDark).copy(alpha = 0.5f) else AppColors.topBarBackground(isDark))
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .fillMaxWidth()
+                    .background(AppColors.topBarBackground(isDark))
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -608,9 +267,9 @@ fun SpoofingScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painterResource(R.mipmap.icon),
+                        Icons.Rounded.MyLocation,
                         null,
-                        tint = Color.Unspecified,
+                        tint = AccentBlue,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -641,149 +300,398 @@ fun SpoofingScreen(
                     )
                 }
             }
-        }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 0.5.dp)
 
-        // Bottom Sheet
-        DraggableBottomSheet(
-            sheetState = sheetState,
-            modifier = Modifier.fillMaxSize(),
-            sheetShape = if (spoofingUiState.isMapFullscreen) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp) else RectangleShape,
-            scrimColor = if (spoofingUiState.isMapFullscreen) MaterialTheme.colorScheme.background.copy(0.8f) else MaterialTheme.colorScheme.background,
-            expandedFraction = expandedFraction,
-            halfFraction = halfFraction,
-            scrollState = scrollState,
-            collapsedContent = {
-                AnimatedVisibility (uiState.isSpoofingActive) {
-                    Column {
-                        WifiStatusCard(uiState)
-                        Spacer(Modifier.height(12.dp))
+            // Map Overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(animatedMapHeight)
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AppMapView(
+                        mapEngine = uiState.mapEngine,
+                        isDomestic = viewModel.isDomesticEnvironment(),
+                        modifier = Modifier.fillMaxSize()
+                    ) { map ->
+                        smallMapRef = map
+                        map.disableUiControls()
+                        val initLat = uiState.latitudeInput.toDoubleOrNull() ?: 39.9042
+                        val initLng = uiState.longitudeInput.toDoubleOrNull() ?: 116.4074
+                        map.moveCamera(initLat, initLng, 15f)
+
+                        map.setOnCameraChangeListener { lat, lng ->
+                            onIntent(SpoofingIntent.ConfirmMapPoint(lat, lng))
+                        }
+                        map.setOnCameraMoveListener { lat, lng ->
+                            onIntent(SpoofingIntent.MapPointMoved(lat, lng))
+                        }
                     }
-                }
-                CoordinateInputCard(
-                    viewModel = viewModel,
-                    uiState = uiState,
-                    isDark = isDark,
-                    onSaveClick = { onIntent(SpoofingIntent.SetSaveDialogVisible(true)) },
-                    onCustomClick = {
-                        onIntent(
-                            SpoofingIntent.SetCustomCoordDialogVisible(
-                                true
-                            )
-                        )
-                    }
-                )
-                Spacer(Modifier.height(12.dp))
 
-                ActionButtons(
-                    viewModel,
-                    uiState,
-                    onExpandMap,
-                    onStartFixedSpoofing = {
-                        onIntent(
-                            SpoofingIntent.SetStartSpoofingDialogVisible(
-                                true
-                            )
-                        )
-                    })
-                Spacer(Modifier.height(16.dp))
-            }
-        ) {
-            SectionHeader(
-                Icons.Rounded.Search,
-                "搜索源",
-                isDark
-            )
-            Spacer(Modifier.height(8.dp))
-            SearchModeCard(isDark, uiState.searchMode) { mode ->
-                viewModel.setSearchMode(mode)
-                if (mode == SearchMode.LOCAL) {
-                    focusManager.clearFocus()
-                    GlobalScope.launch(Dispatchers.Main) {
-                        val results = viewModel.performLocalSearch()
-                        onIntent(SpoofingIntent.SetSearchResults(results, true))
-                    }
-                } else {
-                    onIntent(SpoofingIntent.ClearSearchResults(clearAll = true))
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            if (uiState.savedLocations.isNotEmpty()) {
-                SectionHeader(
-                    Icons.Rounded.Bookmarks,
-                    stringResource(R.string.collection_list),
-                    isDark
-                )
-                Spacer(Modifier.height(8.dp))
-                SavedLocationsCard(
-                    savedLocations = uiState.savedLocations,
-                    onSelect = { loc ->
-                        viewModel.loadSavedLocation(loc)
-                        smallMapRef?.animateCamera(loc.lat, loc.lng)
-                               },
-                    onDelete = { loc -> viewModel.removeSavedLocation(loc) }
-                )
-                Spacer(Modifier.height(16.dp))
-            }
-
-            AppCoordinateConfigCard(isDark) {
-                onIntent(SpoofingIntent.SetAppCoordinateScreenVisible(true))
-            }
-            Spacer(Modifier.height(16.dp))
-
-            ScannerMapCard(isDark, uiState) {
-                onExpandScannerMap()
-            }
-            Spacer(Modifier.height(8.dp))
-
-            ManageDataCard(isDark) {
-                viewModel.toggleManageDataScreen(true)
-            }
-            Spacer(Modifier.height(8.dp))
-
-            ImportExportDataCard(
-                isDark = isDark,
-                onImportClick = {
-                    importLauncher.launch(
-                        arrayOf(
-                            "application/json",
-                            "*/*"
-                        )
+                    Icon(
+                        Icons.Rounded.AddLocationAlt, null,
+                        tint = AccentBlue.copy(alpha = 0.8f),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(32.dp)
+                            .padding(bottom = 16.dp)
                     )
-                },
-                onExportClick = { exportLauncher.launch("environment_data.json") }
-            )
-            Spacer(Modifier.height(16.dp))
 
-            SectionHeader(
-                Icons.Rounded.SystemUpdateAlt,
-                stringResource(R.string.check_updates),
-                isDark
-            )
-            Spacer(Modifier.height(8.dp))
-            UpdateCheckCard(isDark, onCheckClick = {
-                updateViewModel.fetchReleases()
-                onIntent(SpoofingIntent.SetUpdateDialogVisible(true))
-            })
-            Spacer(Modifier.height(16.dp))
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Fullscreen Button
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                                .clickable { onExpandMap() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.Fullscreen,
+                                null,
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
 
-            FooterLinks(isDark)
-            Spacer(Modifier.height(8.dp))
+                        // Locate Current Position Button
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                                .clickable { viewModel.fetchCurrentLocation(context) { _, _ -> } },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = AccentBlue,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
 
-            AppInfoCard(isDark, viewModel.abiHelper)
-            Spacer(Modifier.height(16.dp))
+                        // Select Map Type Button
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                                .clickable { onIntent(SpoofingIntent.SetMapTypeDialogVisible(true)) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.Layers,
+                                contentDescription = null,
+                                tint = AccentBlue,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background
+                                    )
+                                )
+                            )
+                    )
+
+                    // Floating Search Bar & Results Overlay (Fixed at top of map)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Transparent)
+                        ) {
+                            Box(modifier = Modifier.clickable {
+                                if (!spoofingUiState.isSearchActive) onIntent(
+                                    SpoofingIntent.SetSearchActive(true)
+                                )
+                            }) {
+                                HomeSearchBar(
+                                    query = spoofingUiState.searchQuery,
+                                    searchMode = uiState.searchMode,
+                                    onSearchModeChange = { mode -> viewModel.setSearchMode(mode) },
+                                    onSearch = {
+                                        focusManager.clearFocus()
+                                        if (uiState.searchMode == SearchMode.LOCAL) {
+                                            GlobalScope.launch(Dispatchers.Main) {
+                                                val results = viewModel.performLocalSearch()
+                                                onIntent(
+                                                    SpoofingIntent.SetSearchResults(
+                                                        results,
+                                                        true
+                                                    )
+                                                )
+                                            }
+                                        } else if (spoofingUiState.searchQuery.isNotBlank()) {
+                                            performPoiSearch(
+                                                context,
+                                                uiState.mapEngine,
+                                                spoofingUiState.searchQuery,
+                                                viewModel.isDomesticEnvironment()
+                                            ) { results ->
+                                                onIntent(
+                                                    SpoofingIntent.SetSearchResults(
+                                                        results,
+                                                        true
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onQueryChange = { onIntent(SpoofingIntent.UpdateSearchQuery(it)) }
+                                )
+                            }
+
+                            AnimatedVisibility(visible = spoofingUiState.showSearchResults && spoofingUiState.searchResults.isNotEmpty()) {
+                                Card(
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .offset(y = (-4).dp)
+                                ) {
+                                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                                        items(spoofingUiState.searchResults.take(15)) { poi ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        viewModel.updateLatitude(
+                                                            String.format(
+                                                                "%.6f",
+                                                                poi.lat
+                                                            )
+                                                        )
+                                                        viewModel.updateLongitude(
+                                                            String.format(
+                                                                "%.6f",
+                                                                poi.lng
+                                                            )
+                                                        )
+                                                        smallMapRef?.animateCamera(
+                                                            poi.lat,
+                                                            poi.lng,
+                                                            16f
+                                                        )
+                                                        onIntent(
+                                                            SpoofingIntent.ClearSearchResults(
+                                                                false
+                                                            )
+                                                        )
+                                                        onIntent(
+                                                            SpoofingIntent.SetSearchActive(
+                                                                false
+                                                            )
+                                                        )
+                                                        onIntent(
+                                                            SpoofingIntent.UpdateSearchQuery(
+                                                                poi.title
+                                                            )
+                                                        )
+                                                    }
+                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.Place,
+                                                    null,
+                                                    tint = AccentBlue,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Column {
+                                                    Text(
+                                                        poi.title,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
+                                                    Text(
+                                                        poi.snippet,
+                                                        fontSize = 11.sp,
+                                                        color = MaterialTheme.colorScheme.outline
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom Sheet
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = 16.dp
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event =
+                                            awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                        val isPressed = event.changes.any { it.pressed }
+                                        if (isDragging != isPressed) {
+                                            isDragging = isPressed
+                                        }
+                                    }
+                                }
+                            }
+                            .nestedScroll(nestedScrollConnection)
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 16.dp, vertical = 16.dp)
+                            .navigationBarsPadding()
+                    ) {
+
+
+                        if (uiState.isSpoofingActive) {
+                            WifiStatusCard(uiState)
+                            Spacer(Modifier.height(12.dp))
+                        }
+
+                        CoordinateInputCard(
+                            viewModel = viewModel,
+                            uiState = uiState,
+                            isDark = isDark,
+                            onSaveClick = { onIntent(SpoofingIntent.SetSaveDialogVisible(true)) },
+                            onCustomClick = {
+                                onIntent(
+                                    SpoofingIntent.SetCustomCoordDialogVisible(
+                                        true
+                                    )
+                                )
+                            }
+                        )
+                        Spacer(Modifier.height(12.dp))
+
+                        ActionButtons(
+                            viewModel,
+                            uiState,
+                            onExpandMap,
+                            onStartFixedSpoofing = {
+                                onIntent(
+                                    SpoofingIntent.SetStartSpoofingDialogVisible(
+                                        true
+                                    )
+                                )
+                            })
+                        Spacer(Modifier.height(16.dp))
+
+                        SectionHeader(
+                            Icons.Rounded.Search,
+                            "搜索源",
+                            isDark
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        SearchModeCard(isDark, uiState.searchMode) { mode ->
+                            viewModel.setSearchMode(mode)
+                            if (mode == SearchMode.LOCAL) {
+                                focusManager.clearFocus()
+                                GlobalScope.launch(Dispatchers.Main) {
+                                    val results = viewModel.performLocalSearch()
+                                    onIntent(SpoofingIntent.SetSearchResults(results, true))
+                                }
+                            } else {
+                                onIntent(SpoofingIntent.ClearSearchResults(clearAll = true))
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+
+                        if (uiState.savedLocations.isNotEmpty()) {
+                            SectionHeader(
+                                Icons.Rounded.Bookmarks,
+                                stringResource(R.string.collection_list),
+                                isDark
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            SavedLocationsCard(
+                                savedLocations = uiState.savedLocations,
+                                onSelect = { loc -> viewModel.loadSavedLocation(loc) },
+                                onDelete = { loc -> viewModel.removeSavedLocation(loc) }
+                            )
+                            Spacer(Modifier.height(16.dp))
+                        }
+
+                        SectionHeader(
+                            Icons.Rounded.SystemUpdateAlt,
+                            stringResource(R.string.check_updates),
+                            isDark
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        UpdateCheckCard(isDark, onCheckClick = {
+                            updateViewModel.fetchReleases()
+                            onIntent(SpoofingIntent.SetUpdateDialogVisible(true))
+                        })
+                        Spacer(Modifier.height(16.dp))
+
+                        Spacer(Modifier.height(16.dp))
+
+                        AppCoordinateConfigCard(isDark) {
+                            onIntent(SpoofingIntent.SetAppCoordinateScreenVisible(true))
+                        }
+                        Spacer(Modifier.height(16.dp))
+
+                        ScannerMapCard(isDark, uiState) {
+                            onExpandScannerMap()
+                        }
+                        Spacer(Modifier.height(8.dp))
+
+                        ManageDataCard(isDark) {
+                            viewModel.toggleManageDataScreen(true)
+                        }
+                        Spacer(Modifier.height(8.dp))
+
+                        ImportExportDataCard(
+                            isDark = isDark,
+                            onImportClick = {
+                                importLauncher.launch(
+                                    arrayOf(
+                                        "application/json",
+                                        "*/*"
+                                    )
+                                )
+                            },
+                            onExportClick = { exportLauncher.launch("environment_data.json") }
+                        )
+                        Spacer(Modifier.height(16.dp))
+
+                        FooterLinks(isDark)
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
+            }
         }
     }
 
     // Dialogs
-    if (spoofingUiState.showApiKeyWarningDialog) {
-        ApiKeyWarningDialog(
-            isDomestic = viewModel.isDomesticEnvironment(),
-            mapEngine = activeEngine,
-            onDismiss = { onIntent(SpoofingIntent.SetApiKeyWarningVisible(false)) }
-        )
-    }
-
     if (spoofingUiState.showSaveDialog) {
         SaveNameDialog(
             title = stringResource(R.string.save_current_location),
@@ -801,7 +709,6 @@ fun SpoofingScreen(
             onDismiss = { onIntent(SpoofingIntent.SetSavedLocationsVisible(false)) },
             onSelect = { loc ->
                 viewModel.loadSavedLocation(loc)
-                smallMapRef?.animateCamera(loc.lat, loc.lng)
                 onIntent(SpoofingIntent.SetSavedLocationsVisible(false))
             },
             onDelete = { loc -> viewModel.removeSavedLocation(loc) }
@@ -847,16 +754,8 @@ fun SpoofingScreen(
             isDark = isDark,
             onDismiss = { onIntent(SpoofingIntent.SetCustomCoordDialogVisible(false)) },
             onConfirm = { lat, lng ->
-                /**
                 viewModel.updateLatitude(lat)
                 viewModel.updateLongitude(lng)
-                */
-                val Lat = lat.toDoubleOrNull()
-                val Lng = lng.toDoubleOrNull()
-                if (Lat != null && Lng != null) {
-                    smallMapRef?.animateCamera(Lat, Lng)
-                    onIntent(SpoofingIntent.ConfirmMapPoint(Lat, Lng))
-                }
                 onIntent(SpoofingIntent.SetCustomCoordDialogVisible(false))
             }
         )

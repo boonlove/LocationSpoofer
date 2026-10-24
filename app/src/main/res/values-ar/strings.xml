@@ -84,7 +84,7 @@
     <string name="app_settings">إعدادات النظام</string>
     <string name="ignore_this_version">تجاهل هذا الإصدار</string>
     <string name="still">ثابت</string>
-    <string name="amap_restricted_fallback">تقييد %s، محاولة استخدام GPS/الشبكة...</string>
+    <string name="amap_restricted_fallback">تقييد AMap، محاولة استخدام GPS/الشبكة...</string>
     <string name="waiting_gps_signal">لا يوجد موقع مخزن، في انتظار إشارة GPS (قد يكون بطيئًا/غير متاح بالداخل)</string>
     <string name="native_location_success">نجاح تحديد الموقع الأصلي!</string>
     <string name="location_permission_denied">لم يتم منح إذن تحديد الموقع الدقيق، لا يمكن جلب الموقع</string>
@@ -113,8 +113,6 @@
     <string name="check_updates_desc">احصل على أحدث إصدار من GitHub</string>
     <string name="update_dialog_title">تحديثات الإصدار</string>
     <string name="download">تحميل</string>
-    <string name="download_via_browser">تحميل عبر المتصفح</string>
-    <string name="no_browser_available">لا يوجد متصفح متاح</string>
     <string name="install">تثبيت</string>
     <string name="downloading">جاري التحميل: %1$d%%</string>
     <string name="version">الإصدار: %1$s</string>

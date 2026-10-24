@@ -15,28 +15,25 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
-import com.suseoaa.locationspoofer.ui.components.BottomSheetValue
-import com.suseoaa.locationspoofer.ui.extensions.isDark
 import com.suseoaa.locationspoofer.ui.screen.BlockingScreen
 import com.suseoaa.locationspoofer.ui.screen.FullScreenMapPage
 import com.suseoaa.locationspoofer.ui.screen.InitializingScreen
 import com.suseoaa.locationspoofer.ui.screen.SpoofingScreen
 import com.suseoaa.locationspoofer.ui.screen.LanguageSelectionScreen
-import com.suseoaa.locationspoofer.ui.theme.LocationSpooferTheme
+import com.suseoaa.locationspoofer.ui.theme.AppColorSchemeDark
+import com.suseoaa.locationspoofer.ui.theme.AppColorSchemeLight
 import com.suseoaa.locationspoofer.utils.LocaleUtils
 import com.suseoaa.locationspoofer.viewmodel.MainViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -92,13 +89,11 @@ class MainActivity : ComponentActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity
             ) {
                 val uiState by viewModel.uiState.collectAsState()
-                val isDark = uiState.darkMode.isDark()
-
-                // 设置屏幕密度
+                val isDark = isSystemInDarkTheme()
+                val colorScheme = if (isDark) AppColorSchemeDark else AppColorSchemeLight
                 val baseDensity = LocalDensity.current
-                val appDensity = remember(baseDensity.density, baseDensity.fontScale, uiState.screenDensity) {
-                    val scale = uiState.screenDensity / 100f
-                    Density(baseDensity.density * scale, baseDensity.fontScale.coerceAtMost(1.15f))
+                val appDensity = remember(baseDensity.density, baseDensity.fontScale) {
+                    Density(baseDensity.density, baseDensity.fontScale.coerceAtMost(1.15f))
                 }
 
                 // 核心：在 Compose 层级内部通过 CompositionLocalProvider 动态刷新
@@ -118,10 +113,7 @@ class MainActivity : ComponentActivity() {
                     LocalConfiguration provides configuration,
                     LocalDensity provides appDensity
                 ) {
-                    LocationSpooferTheme(
-                        darkMode = uiState.darkMode,
-                        keyColor = uiState.keyColor
-                    ) {
+                    MaterialTheme(colorScheme = colorScheme) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
@@ -285,7 +277,6 @@ fun MainScreen(
             com.suseoaa.locationspoofer.ui.screen.SettingsScreen(
                 viewModel = viewModel,
                 uiState = uiState,
-                isDark = isDark,
                 onClose = { isSettingsScreen = false }
             )
         } else {

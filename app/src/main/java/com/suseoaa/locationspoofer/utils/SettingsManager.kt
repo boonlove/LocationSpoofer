@@ -12,23 +12,9 @@ class SettingsManager(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
 
-    var darkMode: String
-        get() = prefs.getString("dark_mode", "SYSTEM") ?: "SYSTEM"
-        set(value) = prefs.edit().putString("dark_mode", value).apply()
-
-    /**
-     * 主题种子色。
-     * - 0 表示「跟随系统动态色」（取系统壁纸动态色 primary）
-     * - 非 0 表示用户选定种子色（ARGB），由 MaterialKolor 派生全套 M3 调色板
-     */
-    var keyColor: Int
-        get() = prefs.getInt("key_color", com.suseoaa.locationspoofer.ui.theme.defaultKeyColor)
-        set(value) = prefs.edit().putInt("key_color", value).apply()
-
-    // 自定义屏幕密度百分比（80~110，100=系统默认）。
-    var screenDensity: Int
-        get() = prefs.getInt("screen_density", 100).coerceIn(80, 110)
-        set(value) = prefs.edit().putInt("screen_density", value.coerceIn(80, 110)).apply()
+    var isDarkMode: Boolean
+        get() = prefs.getBoolean("is_dark_mode", true)
+        set(value) = prefs.edit().putBoolean("is_dark_mode", value).apply()
 
     var language: String
         get() = prefs.getString("language", "") ?: ""
@@ -57,10 +43,6 @@ class SettingsManager(context: Context) {
     var opencellidApiToken: String
         get() = prefs.getString("opencellid_api_token", "") ?: ""
         set(value) = prefs.edit().putString("opencellid_api_token", value).apply()
-
-    var baiduStyleId: String
-        get() = prefs.getString("baidu_style_id", "") ?: ""
-        set(value) = prefs.edit().putString("baidu_style_id", value).apply()
 
     var mapType: String
         get() = prefs.getString("map_type", "NORMAL") ?: "NORMAL"
@@ -109,10 +91,6 @@ class SettingsManager(context: Context) {
     var satelliteCount: String
         get() = prefs.getString("satellite_count", "10") ?: "10"
         set(value) = prefs.edit().putString("satellite_count", value).apply()
-
-    var spoofingScreenMapFullscreen: Boolean
-        get() = prefs.getBoolean("spoofing_screen_map_fullscreen", false)
-        set(value) = prefs.edit().putBoolean("spoofing_screen_map_fullscreen", value).apply()
 
     fun getSavedLocations(): List<SavedLocation> {
         val jsonString = prefs.getString("saved_locations", "[]") ?: "[]"

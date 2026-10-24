@@ -72,7 +72,6 @@
     <string name="app_chaoxing">ChaoXing</string>
     <string name="app_amap">Amap</string>
     <string name="app_baidumap">Baidu Map</string>
-    <string name="app_googlemap">Google Map</string>
     <string name="app_tencentmap">Tencent Map</string>
     <string name="app_meituan">Meituan</string>
     <string name="app_dingtalk">DingTalk</string>
@@ -85,8 +84,6 @@
     <string name="custom_amap_key_hint">Enter your AMap key...</string>
     <string name="custom_baidu_key">Custom Baidu API Key</string>
     <string name="custom_baidu_key_hint">Enter your Baidu Map key...</string>
-    <string name="custom_baidu_style_id">Custom Map Style</string>
-    <string name="custom_baidu_style_id_hint">Enter your published Baidu Map style ID</string>
     <string name="custom_google_key">Custom Google API Key</string>
     <string name="custom_google_key_hint">Enter your Google Map key...</string>
     <string name="copy">Copy</string>
@@ -96,8 +93,6 @@
     <string name="check_updates_desc">Get latest version from GitHub</string>
     <string name="update_dialog_title">Version Updates</string>
     <string name="download">Download</string>
-    <string name="download_via_browser">Browser Download</string>
-    <string name="no_browser_available">No browser app available</string>
     <string name="install">Install</string>
     <string name="downloading">Downloading: %1$d%%</string>
     <string name="version">Version: %1$s</string>
@@ -106,14 +101,12 @@
     <string name="no_updates_available">No updates available</string>
     <string name="loading">Loading...</string>
     <string name="still">Still</string>
-    <string name="location_services_unavailable">Location services are unavailable. Please enable location services.</string>
-    <string name="amap_restricted_fallback">%s restricted, trying native GPS/Network...</string>
+    <string name="amap_restricted_fallback">AMap restricted, trying native GPS/Network...</string>
     <string name="waiting_gps_signal">No cached location, waiting for GPS signal (may be slow/unavailable indoors)</string>
     <string name="native_location_success">Native location success!</string>
     <string name="location_permission_denied">Precise location permission not granted, cannot fetch location</string>
     <string name="disable_continuous_scan_first">Please disable \'Continuous Scan\' before starting spoofing</string>
     <string name="disable_continuous_scan_route_first">Please disable \'Continuous Scan\' before starting route planning</string>
-    <string name="turn_on_location_services_first">Location services are unavailable. Please enable location services before starting continuous scan.</string>
     <string name="spoofing_active_cannot_collect">Spoofing is active, cannot collect real physical environment</string>
     <string name="stop_spoofing_before_scan">Please stop spoofing before starting continuous scan</string>
     <string name="export_success">Export successful</string>
@@ -122,8 +115,6 @@
     <string name="search_success_results">Search Success: %1$d results</string>
     <string name="search_error">Search Error: %s</string>
     <string name="search_catch_error">Search Catch Error: %s</string>
-    <string name="api_key_required_title">API Key Configuration</string>
-    <string name="api_key_required_message">To use POI search, you must first configure a valid %1$s API Key. Go to Settings > %2$s to set it up.</string>
     <string name="spoofing_service_title">Location Spoofer</string>
     <string name="spoofing_service_content">Spoofing location: %1$s, %2$s</string>
     <string name="spoofing_service_channel_name">Location Spoofer Service</string>

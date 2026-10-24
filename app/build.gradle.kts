@@ -4,8 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
     alias(libs.plugins.ksp)
-    kotlin("plugin.serialization") version "2.0.21"
-    alias(libs.plugins.jetbrains.compose.compiler)
+    kotlin("plugin.serialization") version "1.9.22"
 }
 
 val androidMinSdkVersion: Int by rootProject.extra
@@ -126,6 +125,9 @@ android {
         compose = true
         buildConfig = true
     }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.11"
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -164,7 +166,6 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
-    implementation(libs.material.kolor)
 
     // Room
     implementation(libs.room.runtime)

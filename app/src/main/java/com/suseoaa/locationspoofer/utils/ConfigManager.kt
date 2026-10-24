@@ -73,15 +73,15 @@ class ConfigManager(private val rootManager: RootManager) {
         // 使用 stdin 写入，避免命令行过长 (ARG_MAX) 导致 su 执行失败，实现实时更新
         val jsonText = json.toString()
         val command = """
-            cat > /data/local/tmp/locationspoofer_config_fork_tmp.json
-            chmod 666 /data/local/tmp/locationspoofer_config_fork_tmp.json
-            chcon u:object_r:shell_data_file:s0 /data/local/tmp/locationspoofer_config_fork_tmp.json 2>/dev/null || true
-            cp /data/local/tmp/locationspoofer_config_fork_tmp.json /data/system/locationspoofer_config_fork_tmp.json
-            chown system:system /data/system/locationspoofer_config_fork_tmp.json 2>/dev/null || true
-            chmod 644 /data/system/locationspoofer_config_fork_tmp.json
-            chcon u:object_r:system_data_file:s0 /data/system/locationspoofer_config_fork_tmp.json 2>/dev/null || true
-            mv /data/local/tmp/locationspoofer_config_fork_tmp.json /data/local/tmp/locationspoofer_config_fork.json
-            mv /data/system/locationspoofer_config_fork_tmp.json /data/system/locationspoofer_config_fork.json
+            cat > /data/local/tmp/locationspoofer_config_tmp.json
+            chmod 666 /data/local/tmp/locationspoofer_config_tmp.json
+            chcon u:object_r:shell_data_file:s0 /data/local/tmp/locationspoofer_config_tmp.json 2>/dev/null || true
+            cp /data/local/tmp/locationspoofer_config_tmp.json /data/system/locationspoofer_config_tmp.json
+            chown system:system /data/system/locationspoofer_config_tmp.json 2>/dev/null || true
+            chmod 644 /data/system/locationspoofer_config_tmp.json
+            chcon u:object_r:system_data_file:s0 /data/system/locationspoofer_config_tmp.json 2>/dev/null || true
+            mv /data/local/tmp/locationspoofer_config_tmp.json /data/local/tmp/locationspoofer_config.json
+            mv /data/system/locationspoofer_config_tmp.json /data/system/locationspoofer_config.json
         """.trimIndent()
 
         val result = rootManager.executeCommandWithInput(command, jsonText)

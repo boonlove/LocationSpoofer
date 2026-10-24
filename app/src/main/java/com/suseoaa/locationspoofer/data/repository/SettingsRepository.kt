@@ -30,24 +30,6 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         settingsManager.language = value
     }
 
-    fun getDarkMode(): String = settingsManager.darkMode
-
-    fun setDarkMode(value: String) {
-        settingsManager.darkMode = value
-    }
-
-    fun getKeyColor(): Int = settingsManager.keyColor
-
-    fun setKeyColor(value: Int) {
-        settingsManager.keyColor = value
-    }
-
-    fun getScreenDensity(): Int = settingsManager.screenDensity
-
-    fun setScreenDensity(value: Int) {
-        settingsManager.screenDensity = value
-    }
-
     fun getAmapApiKey(): String = settingsManager.amapApiKey
 
     fun setAmapApiKey(value: String) {
@@ -76,12 +58,6 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
 
     fun setOpencellidApiToken(value: String) {
         settingsManager.opencellidApiToken = value
-    }
-
-    fun getBaiduStyleId(): String = settingsManager.baiduStyleId
-
-    fun setBaiduStyleId(value: String) {
-        settingsManager.baiduStyleId = value
     }
 
     fun getMapType(): String = settingsManager.mapType
@@ -159,11 +135,5 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         get() = settingsManager.satelliteCount
         set(value) {
             settingsManager.satelliteCount = value
-        }
-
-    var spoofingScreenMapFullscreen: Boolean
-        get() = settingsManager.spoofingScreenMapFullscreen
-        set(value) {
-            settingsManager.spoofingScreenMapFullscreen = value
         }
 }

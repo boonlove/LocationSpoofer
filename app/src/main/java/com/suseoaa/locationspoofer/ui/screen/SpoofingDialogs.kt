@@ -85,52 +85,7 @@ import com.suseoaa.locationspoofer.ui.theme.AppColors
 import com.suseoaa.locationspoofer.viewmodel.MainViewModel
 import com.suseoaa.locationspoofer.BuildConfig
 import androidx.compose.runtime.Composable
-import com.suseoaa.locationspoofer.data.model.MapEngine
-import com.suseoaa.locationspoofer.ui.extensions.activeEngine
 import com.suseoaa.locationspoofer.ui.theme.*
-
-// API Key 警告弹窗
-@Composable
-fun ApiKeyWarningDialog(
-    isDomestic: Boolean,
-    mapEngine: MapEngine,
-    onDismiss: () -> Unit
-) {
-    val mapProviderName = when (mapEngine.activeEngine(isDomestic)) {
-        MapEngine.AMAP -> stringResource(R.string.app_amap)
-        MapEngine.BAIDU -> stringResource(R.string.app_baidumap)
-        else -> stringResource(R.string.app_googlemap)
-    }
-
-    LocalizedDialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp)
-            ) {
-                Text(
-                    stringResource(R.string.api_key_required_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.api_key_required_message, mapProviderName, stringResource(R.string.map_config))
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.ok))
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun UpdateDialog(
@@ -249,9 +204,9 @@ fun UpdateDialog(
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 if (release.downloadUrl != null || release.downloadUrl32Bit != null) {
-                                    val isDownloadingThis = uiState.activeDownloadId != null &&
+                                    val isDownloadingThis = uiState.activeDownloadId != null && 
                                         (uiState.activeDownloadUrl == release.downloadUrl || uiState.activeDownloadUrl == release.downloadUrl32Bit)
-
+                                        
                                     if (isDownloadingThis) {
                                         if (uiState.downloadStatus == android.app.DownloadManager.STATUS_SUCCESSFUL) {
                                             Button(
@@ -295,95 +250,39 @@ fun UpdateDialog(
                                             }
                                         }
                                     } else if (uiState.activeDownloadId == null) {
-                                        Column {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
                                             if (release.downloadUrl != null) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                Button(
+                                                    onClick = {
+                                                        onDownload(
+                                                            release.downloadUrl,
+                                                            release.versionName
+                                                        )
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
                                                 ) {
-                                                    Button(
-                                                        onClick = {
-                                                            onDownload(
-                                                                release.downloadUrl,
-                                                                release.versionName
-                                                            )
-                                                        },
-                                                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
-                                                    ) {
-                                                        Text(
-                                                            if (release.downloadUrl32Bit != null)
-                                                                stringResource(R.string.download) + " (64位/默认)"
-                                                            else
-                                                                stringResource(R.string.download)
-                                                        )
-                                                    }
-                                                    TextButton(
-                                                        onClick = {
-                                                            val intent = android.content.Intent(
-                                                                android.content.Intent.ACTION_VIEW,
-                                                                android.net.Uri.parse(release.downloadUrl)
-                                                            ).apply {
-                                                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                            }
-                                                            try {
-                                                                context.startActivity(intent)
-                                                            } catch (_: android.content.ActivityNotFoundException) {
-                                                                Toast.makeText(
-                                                                    context,
-                                                                    context.getString(R.string.no_browser_available),
-                                                                    Toast.LENGTH_SHORT
-                                                                ).show()
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Text(
-                                                            if (release.downloadUrl32Bit != null)
-                                                                stringResource(R.string.download_via_browser) + " (64位)"
-                                                            else
-                                                                stringResource(R.string.download_via_browser)
-                                                        )
-                                                    }
+                                                    Text(
+                                                        if (release.downloadUrl32Bit != null) 
+                                                            stringResource(R.string.download) + " (64位/默认)" 
+                                                        else 
+                                                            stringResource(R.string.download)
+                                                    )
                                                 }
                                             }
+                                            
                                             if (release.downloadUrl32Bit != null) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Button(
-                                                        onClick = {
-                                                            onDownload(
-                                                                release.downloadUrl32Bit,
-                                                                release.versionName + "_32bit"
-                                                            )
-                                                        },
-                                                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
-                                                    ) {
-                                                        Text("下载 (32位)")
-                                                    }
-                                                    TextButton(
-                                                        onClick = {
-                                                            val intent = android.content.Intent(
-                                                                android.content.Intent.ACTION_VIEW,
-                                                                android.net.Uri.parse(release.downloadUrl32Bit)
-                                                            ).apply {
-                                                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                            }
-                                                            try {
-                                                                context.startActivity(intent)
-                                                            } catch (_: android.content.ActivityNotFoundException) {
-                                                                Toast.makeText(
-                                                                    context,
-                                                                    context.getString(R.string.no_browser_available),
-                                                                    Toast.LENGTH_SHORT
-                                                                ).show()
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Text(
-                                                            stringResource(R.string.download_via_browser) + " (32位)"
+                                                TextButton(
+                                                    onClick = {
+                                                        onDownload(
+                                                            release.downloadUrl32Bit,
+                                                            release.versionName + "_32bit"
                                                         )
                                                     }
+                                                ) {
+                                                    Text("下载 32位版本")
                                                 }
                                             }
                                         }
@@ -453,7 +352,7 @@ fun SavedLocationsDialog(
                 if (savedLocations.isEmpty()) {
                     Text(
                         stringResource(R.string.no_saved_locations),
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.outline,
                         fontSize = 14.sp
                     )
                 } else {
@@ -477,7 +376,7 @@ fun SavedLocationsDialog(
                                     Text(
                                         "${loc.lat}, ${loc.lng}",
                                         fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                                        color = MaterialTheme.colorScheme.outline
                                     )
                                 }
                                 IconButton(onClick = { onDelete(loc) }) {
@@ -528,7 +427,7 @@ fun CustomCoordinateDialog(
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
         title = {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalContext provides currentContext,
@@ -729,10 +628,7 @@ fun StartSpoofingDialog(
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        Switch(
-                            checked = uiState.mockWifi, onCheckedChange = { onToggleWifi() },
-                            colors = AppColors.switchColors(isDark)
-                        )
+                        Switch(checked = uiState.mockWifi, onCheckedChange = { onToggleWifi() })
                     }
                 }
 
@@ -756,10 +652,7 @@ fun StartSpoofingDialog(
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        Switch(
-                            checked = uiState.mockCell, onCheckedChange = { onToggleCell() },
-                            colors = AppColors.switchColors(isDark)
-                        )
+                        Switch(checked = uiState.mockCell, onCheckedChange = { onToggleCell() })
                     }
                 }
 
@@ -785,8 +678,7 @@ fun StartSpoofingDialog(
                         )
                         Switch(
                             checked = uiState.mockBluetooth,
-                            onCheckedChange = { onToggleBluetooth() },
-                            colors = AppColors.switchColors(isDark))
+                            onCheckedChange = { onToggleBluetooth() })
                     }
                 }
                 Row(
@@ -808,11 +700,7 @@ fun StartSpoofingDialog(
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Switch(
-                        checked = uiState.enableJitter,
-                        onCheckedChange = { onToggleJitter() },
-                        colors = AppColors.switchColors(isDark)
-                    )
+                    Switch(checked = uiState.enableJitter, onCheckedChange = { onToggleJitter() })
                 }
 
                 Spacer(Modifier.height(8.dp))

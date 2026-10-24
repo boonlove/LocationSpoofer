@@ -24,7 +24,6 @@ import com.suseoaa.locationspoofer.data.model.AppMapType
 
 import com.google.android.gms.maps.CameraUpdateFactory as GCameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
-import com.suseoaa.locationspoofer.ui.extensions.activeEngine
 import com.google.android.gms.maps.model.CircleOptions
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle
@@ -43,7 +42,6 @@ enum class MarkerType { GREEN, RED, ORANGE, DEFAULT }
 
 interface AppMapController {
     fun clear()
-    fun clearResources()
     fun addPolyline(points: List<Pair<Double, Double>>, colorInt: Int, width: Float)
     fun addCircle(
         lat: Double,
@@ -142,8 +140,6 @@ class AMapControllerImpl(private val map: AMap) : AppMapController {
     override fun clear() {
         map.clear()
     }
-
-    override fun clearResources() { }
 
     override fun addPolyline(points: List<Pair<Double, Double>>, colorInt: Int, width: Float) {
         map.addPolyline(
@@ -328,8 +324,6 @@ class GMapControllerImpl(private val map: GoogleMap) : AppMapController {
         map.clear()
     }
 
-    override fun clearResources() { }
-
     override fun addPolyline(points: List<Pair<Double, Double>>, colorInt: Int, width: Float) {
         map.addPolyline(
             GPolylineOptions().color(colorInt).width(width).apply {
@@ -512,19 +506,16 @@ class GMapControllerImpl(private val map: GoogleMap) : AppMapController {
 
 class BaiduMapControllerImpl(
     private val map: com.baidu.mapapi.map.BaiduMap,
-    private val mapView: com.baidu.mapapi.map.TextureMapView,
-    private val context: android.content.Context,
-    private val styleId: String = ""
+    private val mapView: com.baidu.mapapi.map.TextureMapView
 ) : AppMapController {
-    private val bitmapDescriptorCache = mutableMapOf<MarkerType, com.baidu.mapapi.map.BitmapDescriptor>()
     private var isDarkMode: Boolean = false
     private var currentMapType: AppMapType = AppMapType.NORMAL
 
     override fun setDarkMode(isDark: Boolean, context: android.content.Context) {
         isDarkMode = isDark
         val customStyleOptions = com.baidu.mapapi.map.MapCustomStyleOptions()
-        if (isDark && styleId.isNotBlank()) {
-            customStyleOptions.customStyleId(styleId)
+        if (isDark) {
+            customStyleOptions.customStyleId("ed7541b0077ffda0205ff36f2a5633b1")
             mapView.setMapCustomStyle(
                 customStyleOptions,
                 object : com.baidu.mapapi.map.CustomMapStyleCallBack {
@@ -549,10 +540,6 @@ class BaiduMapControllerImpl(
         map.clear()
     }
 
-    override fun clearResources() {
-        bitmapDescriptorCache.clear()
-    }
-
     override fun addPolyline(points: List<Pair<Double, Double>>, colorInt: Int, width: Float) {
         if (points.size < 2) return
         val latLngList = points.map {
@@ -561,7 +548,7 @@ class BaiduMapControllerImpl(
         map.addOverlay(
             com.baidu.mapapi.map.PolylineOptions()
                 .color(colorInt)
-                .width(width)
+                .width(width.toInt())
                 .points(latLngList)
         )
     }
@@ -579,7 +566,7 @@ class BaiduMapControllerImpl(
                 .center(LatLng(lat, lng))
                 .radius(radius.toInt())
                 .fillColor(fillColorInt)
-                .stroke(com.baidu.mapapi.map.Stroke(strokeWidth, strokeColorInt))
+                .stroke(Stroke(strokeWidth.toInt(), strokeColorInt))
         )
     }
 
@@ -589,39 +576,23 @@ class BaiduMapControllerImpl(
         title: String,
         type: MarkerType
     ): AppMapMarker {
-        val icon = bitmapDescriptorCache.getOrPut(type) {
-            // 以下所使用 png 资源来自于高德地图，构建时自动打包到 assets
-            val fileName = when (type) {
-                MarkerType.GREEN -> "GREEN.png"
-                MarkerType.RED -> "RED.png"
-                MarkerType.ORANGE -> "ORANGE.png"
-                else -> "RED.png"
-            }
-            bitmapDescriptorFromAssets(context, fileName)
+        val colorResource = when (type) {
+            MarkerType.GREEN -> com.baidu.mapapi.map.BitmapDescriptorFactory.fromResource(android.R.drawable.ic_menu_mylocation)
+            MarkerType.RED -> com.baidu.mapapi.map.BitmapDescriptorFactory.fromResource(android.R.drawable.ic_menu_mylocation)
+            MarkerType.ORANGE -> com.baidu.mapapi.map.BitmapDescriptorFactory.fromResource(android.R.drawable.ic_menu_mylocation)
+            else -> com.baidu.mapapi.map.BitmapDescriptorFactory.fromResource(android.R.drawable.ic_menu_mylocation)
         }
         val marker = map.addOverlay(
             com.baidu.mapapi.map.MarkerOptions()
                 .position(LatLng(lat, lng))
                 .title(title)
-                .icon(icon)
+                .icon(colorResource)
         ) as? com.baidu.mapapi.map.Marker
         return object : AppMapMarker {
             override fun setPosition(lat: Double, lng: Double) {
                 marker?.position = LatLng(lat, lng)
             }
         }
-    }
-
-    private fun bitmapDescriptorFromAssets(
-        context: android.content.Context,
-        assetPath: String
-    ): com.baidu.mapapi.map.BitmapDescriptor {
-        val inputStream = context.assets.open(assetPath)
-        val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
-        inputStream.close()
-        val descriptor = com.baidu.mapapi.map.BitmapDescriptorFactory.fromBitmap(bitmap)
-        bitmap.recycle()
-        return descriptor
     }
 
     override fun animateCamera(lat: Double, lng: Double, zoom: Float?) {
@@ -771,19 +742,23 @@ class BaiduMapControllerImpl(
 fun AppMapView(
     mapEngine: MapEngine,
     isDomestic: Boolean,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
     onMapReady: (AppMapController) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
 
     LaunchedEffect(isDark, mapController) {
         mapController?.setDarkMode(isDark, context)
     }
 
-    val activeEngine = mapEngine.activeEngine(isDomestic)
+    val activeEngine = if (mapEngine == MapEngine.AUTO) {
+        if (isDomestic) MapEngine.AMAP else MapEngine.GOOGLE
+    } else {
+        mapEngine
+    }
 
     if (activeEngine == MapEngine.AMAP) {
         val amapView = remember {
@@ -792,17 +767,11 @@ fun AppMapView(
             view
         }
         DisposableEffect(lifecycle, amapView) {
-            var isDestroyed = false
             val observer = LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> amapView.onResume()
                     Lifecycle.Event.ON_PAUSE -> amapView.onPause()
-                    Lifecycle.Event.ON_DESTROY -> {
-                        if (!isDestroyed) {
-                            isDestroyed = true
-                            amapView.onDestroy()
-                        }
-                    }
+                    Lifecycle.Event.ON_DESTROY -> amapView.onDestroy()
                     else -> {}
                 }
             }
@@ -810,11 +779,8 @@ fun AppMapView(
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) amapView.onResume()
             onDispose {
                 lifecycle.removeObserver(observer)
-                if (!isDestroyed) {
-                    isDestroyed = true
-                    amapView.onPause()
-                    amapView.onDestroy()
-                }
+                amapView.onPause()
+                amapView.onDestroy()
             }
         }
         AndroidView(
@@ -833,24 +799,15 @@ fun AppMapView(
         )
     } else if (activeEngine == MapEngine.BAIDU) {
         val baiduMapView = remember {
-            val view = com.baidu.mapapi.map.TextureMapView(context).apply {
-                showZoomControls(false)
-            }
+            val view = com.baidu.mapapi.map.TextureMapView(context)
             view
         }
         DisposableEffect(lifecycle, baiduMapView) {
-            var isDestroyed = false  //  // 防止 Back 键导致 onDestroy 被双次调用，Activity 重建后新 BMapView 无法正确初始化
             val observer = LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> baiduMapView.onResume()
                     Lifecycle.Event.ON_PAUSE -> baiduMapView.onPause()
-                    Lifecycle.Event.ON_DESTROY -> {
-                        if (!isDestroyed) {
-                            isDestroyed = true
-                            baiduMapView.onDestroy()
-                            mapController?.clearResources()
-                        }
-                    }
+                    Lifecycle.Event.ON_DESTROY -> baiduMapView.onDestroy()
                     else -> {}
                 }
             }
@@ -858,12 +815,8 @@ fun AppMapView(
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) baiduMapView.onResume()
             onDispose {
                 lifecycle.removeObserver(observer)
-                if (!isDestroyed) {
-                    isDestroyed = true
-                    baiduMapView.onPause()
-                    baiduMapView.onDestroy()
-                    mapController?.clearResources()
-                }
+                baiduMapView.onPause()
+                baiduMapView.onDestroy()
             }
         }
         AndroidView(
@@ -871,9 +824,7 @@ fun AppMapView(
                 baiduMapView.apply {
                     setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
                     map.setOnMapLoadedCallback {
-                        val prefs = context.getSharedPreferences("app_settings", android.content.Context.MODE_PRIVATE)
-                        val styleId = prefs.getString("baidu_style_id", "") ?: ""
-                        val controller = BaiduMapControllerImpl(map, this, context, styleId)
+                        val controller = BaiduMapControllerImpl(map, this)
                         mapController = controller
                         controller.setDarkMode(isDark, context)
                         onMapReady(controller)
@@ -889,17 +840,11 @@ fun AppMapView(
             view
         }
         DisposableEffect(lifecycle, gmapView) {
-            var isDestroyed = false
             val observer = LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> gmapView.onResume()
                     Lifecycle.Event.ON_PAUSE -> gmapView.onPause()
-                    Lifecycle.Event.ON_DESTROY -> {
-                        if (!isDestroyed) {
-                            isDestroyed = true
-                            gmapView.onDestroy()
-                        }
-                    }
+                    Lifecycle.Event.ON_DESTROY -> gmapView.onDestroy()
                     else -> {}
                 }
             }
@@ -907,11 +852,8 @@ fun AppMapView(
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) gmapView.onResume()
             onDispose {
                 lifecycle.removeObserver(observer)
-                if (!isDestroyed) {
-                    isDestroyed = true
-                    gmapView.onPause()
-                    gmapView.onDestroy()
-                }
+                gmapView.onPause()
+                gmapView.onDestroy()
             }
         }
         AndroidView(

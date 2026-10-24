@@ -177,7 +177,7 @@ fun HomeSearchBar(
             Icon(
                 Icons.Rounded.Search,
                 stringResource(R.string.search),
-                tint = OnAccentBlue,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -188,12 +188,12 @@ private var cachedPlacesClient: com.google.android.libraries.places.api.net.Plac
 
 fun performPoiSearch(
     context: Context,
-    activeEngine: MapEngine,
+    mapEngine: MapEngine,
     keyword: String,
     isDomestic: Boolean,
     onResult: (List<AppPoiItem>) -> Unit
 ) {
-    if (activeEngine == MapEngine.BAIDU) {
+    if (mapEngine == MapEngine.BAIDU) {
         try {
             val mPoiSearch = com.baidu.mapapi.search.poi.PoiSearch.newInstance()
             mPoiSearch.setOnGetPoiSearchResultListener(object :
@@ -230,7 +230,7 @@ fun performPoiSearch(
             e.printStackTrace()
             onResult(emptyList())
         }
-    } else if (activeEngine == MapEngine.AMAP) {
+    } else if (isDomestic) {
         try {
             val query = PoiSearch.Query(keyword, "", "")
             query.pageSize = 10

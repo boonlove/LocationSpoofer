@@ -48,12 +48,10 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
         val baiduApiKey = prefs.getString("baidu_api_key", "")
         if (!baiduApiKey.isNullOrEmpty()) {
             com.baidu.mapapi.SDKInitializer.setApiKey(baiduApiKey)
-            com.baidu.location.LocationClient.setKey(baiduApiKey)
         }
 
         try {
             com.baidu.mapapi.SDKInitializer.setAgreePrivacy(this, true)
-            com.baidu.location.LocationClient.setAgreePrivacy(true)
             com.baidu.mapapi.SDKInitializer.setCoordType(com.baidu.mapapi.CoordType.GCJ02)
             com.baidu.mapapi.SDKInitializer.initialize(this)
         } catch (e: Exception) {
@@ -61,7 +59,7 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
         }
 
         val googleApiKey = prefs.getString("google_api_key", "")
-        if (!Places.isInitialized() && (!googleApiKey.isNullOrEmpty() || BuildConfig.GOOGLE_MAPS_API_KEY.isNotBlank())) {
+        if (!Places.isInitialized()) {
             val keyToUse =
                 if (!googleApiKey.isNullOrEmpty()) googleApiKey else BuildConfig.GOOGLE_MAPS_API_KEY
             Places.initialize(this, keyToUse)

@@ -77,7 +77,6 @@
     <string name="app_chaoxing">超星学习通</string>
     <string name="app_amap">高德地图</string>
     <string name="app_baidumap">百度地图</string>
-    <string name="app_googlemap">谷歌地图</string>
     <string name="app_tencentmap">腾讯地图</string>
     <string name="app_meituan">美团</string>
     <string name="app_dingtalk">钉钉</string>
@@ -90,8 +89,6 @@
     <string name="custom_amap_key_hint">输入您申请的高德地图 Key</string>
     <string name="custom_baidu_key">百度地图 API Key</string>
     <string name="custom_baidu_key_hint">输入您申请的百度地图 Key</string>
-    <string name="custom_baidu_style_id">个性化地图</string>
-    <string name="custom_baidu_style_id_hint">输入您发布的百度地图样式ID</string>
     <string name="custom_google_key">谷歌地图 API Key</string>
     <string name="custom_google_key_hint">输入您申请的谷歌地图 Key</string>
     <string name="copy">复制</string>
@@ -101,8 +98,6 @@
     <string name="check_updates_desc">从 GitHub 获取最新版本</string>
     <string name="update_dialog_title">版本更新</string>
     <string name="download">下载</string>
-    <string name="download_via_browser">浏览器下载</string>
-    <string name="no_browser_available">未找到可用的浏览器</string>
     <string name="install">安装</string>
     <string name="downloading">下载中: %1$d%%</string>
     <string name="version">版本: %1$s</string>
@@ -111,14 +106,12 @@
     <string name="no_updates_available">暂无更新</string>
     <string name="loading">加载中...</string>
     <string name="still">静止</string>
-    <string name="location_services_unavailable">位置服务不可用，请打开系统定位开关</string>
-    <string name="amap_restricted_fallback">%s定位受限，正在尝试原生GPS/基站定位...</string>
+    <string name="amap_restricted_fallback">高德定位受限，正在尝试原生GPS/基站定位...</string>
     <string name="waiting_gps_signal">系统未缓存位置，正在等待GPS信号(室内可能极慢或无信号)</string>
     <string name="native_location_success">原生定位成功！</string>
     <string name="location_permission_denied">未授予精准定位权限，无法获取位置</string>
     <string name="disable_continuous_scan_first">请先关闭“大面积扫街模式”再开启模拟定位</string>
     <string name="disable_continuous_scan_route_first">请先关闭“大面积扫街模式”再开启路线模拟</string>
-    <string name="turn_on_location_services_first">位置服务不可用，请“打开系统定位”再开启扫街模式</string>
     <string name="spoofing_active_cannot_collect">模拟定位已开启，无法采集真实物理环境</string>
     <string name="stop_spoofing_before_scan">请先停止模拟定位再开启扫街模式</string>
     <string name="export_success">导出成功</string>
@@ -127,8 +120,6 @@
     <string name="search_success_results">搜索成功：%1$d 个结果</string>
     <string name="search_error">搜索错误：%s</string>
     <string name="search_catch_error">搜索捕获错误：%s</string>
-    <string name="api_key_required_title">配置 API Key</string>
-    <string name="api_key_required_message">使用POI搜索功能需要先配置有效的%1$s API Key。请前往 设置 > %2$s 完成配置。</string>
     <string name="spoofing_service_title">位置模拟器</string>
     <string name="spoofing_service_content">正在模拟位置: %1$s, %2$s</string>
     <string name="spoofing_service_channel_name">位置模拟服务</string>

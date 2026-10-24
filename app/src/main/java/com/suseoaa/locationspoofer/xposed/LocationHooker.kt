@@ -1,6 +1,5 @@
 package com.suseoaa.locationspoofer.xposed
 
-import com.suseoaa.locationspoofer.BuildConfig
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface
@@ -303,8 +302,8 @@ class LocationHooker : XposedModule() {
         currentClassLoader = classLoader
 
         // 宿主App如果需要测试自身地图的摇杆效果，不能return
-        // if (pkg == BuildConfig.APPLICATION_ID) {
-        //     return
+        // if (pkg == "com.suseoaa.locationspoofer") {
+        //     return 
         // }
 
         // 防止注入到 SystemUI 导致崩溃
@@ -706,7 +705,7 @@ class LocationHooker : XposedModule() {
             val getLatHook = object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     // 宿主 App 需要从真实 Location 读取坐标（如"定位到当前位置"），不拦截
-                    if (currentPkg.substringBefore(":") == BuildConfig.APPLICATION_ID) return
+                    if (currentPkg.substringBefore(":") == "com.suseoaa.locationspoofer") return
                     val config = readConfig()
                     if (config != null && config.optBoolean("active", false)) {
                         val appSystems = config.optJSONObject("app_coordinate_systems")
@@ -735,7 +734,7 @@ class LocationHooker : XposedModule() {
 
             val getLngHook = object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    if (currentPkg.substringBefore(":") == BuildConfig.APPLICATION_ID) return
+                    if (currentPkg.substringBefore(":") == "com.suseoaa.locationspoofer") return
                     val config = readConfig()
                     if (config != null && config.optBoolean("active", false)) {
                         val appSystems = config.optJSONObject("app_coordinate_systems")
@@ -763,7 +762,7 @@ class LocationHooker : XposedModule() {
 
             val getAccHook = object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    if (currentPkg.substringBefore(":") == BuildConfig.APPLICATION_ID) return
+                    if (currentPkg.substringBefore(":") == "com.suseoaa.locationspoofer") return
                     val config = readConfig()
                     if (config != null && config.optBoolean("active", false)) {
                         param.result = getJitteredAccuracy()
@@ -1080,7 +1079,7 @@ class LocationHooker : XposedModule() {
                             // 宿主 App 自身需要获取真实位置（"定位到当前位置"功能）
                             // 不拦截宿主 App 的 getLastKnownLocation，只拦截目标 App 的
                             val hostPkg = currentPkg.substringBefore(":")
-                            if (hostPkg == BuildConfig.APPLICATION_ID) return
+                            if (hostPkg == "com.suseoaa.locationspoofer") return
 
                             val config = readConfig()
                             if (config == null || !config.optBoolean("active", false)) return
@@ -1138,7 +1137,7 @@ class LocationHooker : XposedModule() {
                 val amapHook = object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         // 宿主 App 使用 AMapLocationClient 获取真实位置，不拦截
-                        if (currentPkg.substringBefore(":") == BuildConfig.APPLICATION_ID) return
+                        if (currentPkg.substringBefore(":") == "com.suseoaa.locationspoofer") return
                         val config = readConfig()
                         if (config != null && config.optBoolean("active", false)) {
                             val baseLat = config.optDouble("lat", 0.0)
@@ -5263,8 +5262,8 @@ class LocationHooker : XposedModule() {
     @Volatile
     private var configPollIntervalMs = 1_000L
     private val pollingLock = Any()
-    private val localConfigPath = "/data/local/tmp/locationspoofer_config_fork.json"
-    private val systemConfigPath = "/data/system/locationspoofer_config_fork.json"
+    private val localConfigPath = "/data/local/tmp/locationspoofer_config.json"
+    private val systemConfigPath = "/data/system/locationspoofer_config.json"
 
     private fun logOpenCellConfigLoaded(source: String, config: JSONObject) {
         val cellArray = config.optJSONArray("cell_json")

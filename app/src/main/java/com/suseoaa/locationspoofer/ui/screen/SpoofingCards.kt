@@ -51,7 +51,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,10 +84,7 @@ import com.suseoaa.locationspoofer.ui.theme.AccentOrange
 import com.suseoaa.locationspoofer.ui.theme.AppColors
 import com.suseoaa.locationspoofer.viewmodel.MainViewModel
 import com.suseoaa.locationspoofer.BuildConfig
-import com.suseoaa.locationspoofer.utils.AbiHelper
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.drawWithCache
-import com.suseoaa.locationspoofer.data.model.RoutePlanStage
 import com.suseoaa.locationspoofer.ui.theme.*
 
 
@@ -119,8 +115,7 @@ fun WifiStatusCard(uiState: AppState) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.background)
-            .drawWithCache { onDrawBehind { drawRect(style.bgColor) } }
+            .background(style.bgColor)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -152,7 +147,7 @@ fun CoordinateInputCard(
 
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -249,17 +244,8 @@ fun ActionButtons(
             targetValue = MaterialTheme.colorScheme.error,
             animationSpec = tween(300), label = "stop_color"
         )
-        val isPlanning = uiState.routePlanStage == RoutePlanStage.RUNNING
-        val onClickAction: () -> Unit = {
-            if (isPlanning) {
-                viewModel.stopRoutePlanning()
-            } else {
-                viewModel.stopSpoofing()
-            }
-        }
-        val buttonText = stringResource(if (isPlanning) R.string.stop_planning else R.string.stop_simulation)
         Button(
-            onClick = onClickAction,
+            onClick = { viewModel.stopSpoofing() },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -269,7 +255,7 @@ fun ActionButtons(
             Icon(Icons.Rounded.Stop, null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                buttonText,
+                stringResource(R.string.stop_simulation),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -332,7 +318,7 @@ fun UpdateCheckCard(isDark: Boolean, onCheckClick: () -> Unit) {
 
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(0.dp),
         modifier = Modifier.clickable { onCheckClick() }
     ) {
@@ -404,7 +390,7 @@ fun SavedLocationsCard(
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column {
@@ -433,7 +419,7 @@ fun SavedLocationsCard(
                         Text(
                             "${loc.lat}, ${loc.lng}",
                             fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.outline
                         )
                     }
                     IconButton(onClick = { onDelete(loc) }, modifier = Modifier.size(32.dp)) {
@@ -696,7 +682,8 @@ fun ImportExportDataCard(isDark: Boolean, onImportClick: () -> Unit, onExportCli
 fun FooterLinks(isDark: Boolean) {
     Row(
         modifier = Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -707,7 +694,7 @@ fun FooterLinks(isDark: Boolean) {
             modifier = Modifier
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color(0xFF181717))
-                .clickable { uriHandler.openUri("https://github.com/boonlove/LocationSpoofer") }
+                .clickable { uriHandler.openUri("https://github.com/HuangZhuoRui/LocationSpoofer") }
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -733,8 +720,7 @@ fun FooterLinks(isDark: Boolean) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .drawWithCache { onDrawBehind { drawRect(if (isDark) Color(0xFF24A1DE).copy(alpha = 0.2f) else Color(0xFFE8F4FA)) } }
+                .background(if (isDark) Color(0xFF24A1DE).copy(alpha = 0.2f) else Color(0xFFE8F4FA))
                 .clickable { uriHandler.openUri("https://t.me/+CsxZGItXdW40ZWVl") }
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
@@ -758,27 +744,6 @@ fun FooterLinks(isDark: Boolean) {
 }
 
 @Composable
-fun AppInfoCard(isDark: Boolean, abiHelper: AbiHelper) {
-    // 软件信息：名称 版本名 (版本号) abi
-    val abi = abiHelper.appAbis?.firstOrNull() ?: "unknown"
-    val info = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) $abi"
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Text(
-            text = info,
-            color = AppColors.textSecondary(isDark),
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-        )
-    }
-}
-
-@Composable
 fun SearchModeCard(
     isDark: Boolean,
     searchMode: com.suseoaa.locationspoofer.data.model.SearchMode,
@@ -792,7 +757,7 @@ fun SearchModeCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -821,9 +786,7 @@ fun SearchModeCard(
 
             val isNetwork = searchMode == com.suseoaa.locationspoofer.data.model.SearchMode.NETWORK
             val activeColor = AccentBlue
-            val onActiveColor = OnAccentBlue
             val inactiveColor = MaterialTheme.colorScheme.surfaceVariant
-            val onInactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
 
             Row(modifier = Modifier.weight(1.5f), horizontalArrangement = Arrangement.End) {
                 Button(
@@ -838,7 +801,7 @@ fun SearchModeCard(
                     Text(
                         "网络检索",
                         fontSize = 11.sp,
-                        color = if (isNetwork) onActiveColor else onInactiveColor
+                        color = if (isNetwork) Color.White else MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Button(
@@ -853,7 +816,7 @@ fun SearchModeCard(
                     Text(
                         "本地采集",
                         fontSize = 11.sp,
-                        color = if (!isNetwork) onActiveColor else onInactiveColor
+                        color = if (!isNetwork) Color.White else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

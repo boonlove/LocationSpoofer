@@ -23,11 +23,9 @@ import com.suseoaa.locationspoofer.data.repository.SettingsRepository
 import com.suseoaa.locationspoofer.data.repository.WifiRepository
 import com.suseoaa.locationspoofer.provider.SpooferProvider
 import com.suseoaa.locationspoofer.service.SpoofingService
-import com.suseoaa.locationspoofer.ui.extensions.activeEngine
 import com.suseoaa.locationspoofer.ui.screen.AppPoiItem
 import com.suseoaa.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.suseoaa.locationspoofer.ui.screen.spoofing.SpoofingUiState
-import com.suseoaa.locationspoofer.utils.AbiHelper
 import com.suseoaa.locationspoofer.utils.EnvironmentScanner
 import com.suseoaa.locationspoofer.utils.LSPosedManager
 import com.suseoaa.locationspoofer.utils.OpenCellIdClient
@@ -55,7 +53,6 @@ class MainViewModel(
     private val environmentDao: EnvironmentDao,
     private val wifiRepository: WifiRepository,
     private val opencellidClient: OpenCellIdClient,
-    val abiHelper: AbiHelper,
     private val context: Context
 ) : ViewModel() {
     private var lastMapMoveTime = 0L
@@ -73,16 +70,6 @@ class MainViewModel(
             } catch (e: Exception) {
                 MapEngine.AUTO
             },
-            darkMode = try {
-                com.suseoaa.locationspoofer.data.model.DarkMode.valueOf(settingsRepository.getDarkMode())
-            } catch (e: Exception) {
-                com.suseoaa.locationspoofer.data.model.DarkMode.SYSTEM
-            },
-            keyColor = settingsRepository.getKeyColor().let { saved ->
-                if (saved != 0 && saved !in com.suseoaa.locationspoofer.ui.theme.keyColorOptions)
-                    com.suseoaa.locationspoofer.ui.theme.defaultKeyColor else saved
-            },
-            screenDensity = settingsRepository.getScreenDensity(),
             savedLocations = settingsRepository.getSavedLocations(),
             savedRoutes = emptyList(), // 将由 Room Flow 填充
             currentLanguage = settingsRepository.getLanguage(),
@@ -101,9 +88,7 @@ class MainViewModel(
     val uiState: StateFlow<AppState> = _uiState.asStateFlow()
 
     private val _spoofingUiState =
-        MutableStateFlow(SpoofingUiState(
-            isMapFullscreen = settingsRepository.spoofingScreenMapFullscreen
-        ))
+        MutableStateFlow(SpoofingUiState())
     val spoofingUiState: StateFlow<SpoofingUiState> =
         _spoofingUiState.asStateFlow()
 
@@ -155,11 +140,9 @@ class MainViewModel(
                     appSha1 = getAppSignatureSHA1()
                 )
             }
-            /**
             if (!settingsRepository.isSpoofingActive) {
                 fetchCurrentLocation(context)
             }
-            */
             refreshRecordCount()
             loadManageData()
         }
@@ -242,21 +225,6 @@ class MainViewModel(
     fun updateLanguage(langCode: String) {
         settingsRepository.setLanguage(langCode)
         _uiState.update { it.copy(currentLanguage = langCode) }
-    }
-
-    fun setDarkMode(mode: com.suseoaa.locationspoofer.data.model.DarkMode) {
-        settingsRepository.setDarkMode(mode.name)
-        _uiState.update { it.copy(darkMode = mode) }
-    }
-
-    fun setKeyColor(color: Int) {
-        settingsRepository.setKeyColor(color)
-        _uiState.update { it.copy(keyColor = color) }
-    }
-
-    fun setScreenDensity(density: Int) {
-        settingsRepository.setScreenDensity(density)
-        _uiState.update { it.copy(screenDensity = density) }
     }
 
     fun setMapType(type: AppMapType) {
@@ -377,41 +345,10 @@ class MainViewModel(
         return lang == "zh" || (lang.isEmpty() && java.util.Locale.getDefault().language == "zh")
     }
 
-    //  判断设备是否开启了位置服务（GPS/网络定位）
-
-    fun isLocationEnabled(ctx: Context): Boolean {
-        val locationManager = ctx.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
-        return locationManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
-                locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
-    }
-
-    private val activeEngine
-        get() = uiState.value.mapEngine.activeEngine(isDomesticEnvironment())
-
     fun fetchCurrentLocation(ctx: Context, forceCallback: ((Double, Double) -> Unit)? = null) {
         viewModelScope.launch(Dispatchers.Main) {
-            if (settingsRepository.isSpoofingActive) {
-                // 模拟定位中
-                val lastLat = settingsRepository.lastSpoofedLat.toDoubleOrNull() ?: 0.0
-                val lastLng = settingsRepository.lastSpoofedLng.toDoubleOrNull() ?: 0.0
-                if (lastLat != 0.0 && lastLng != 0.0) {
-                    forceCallback?.invoke(lastLat, lastLng)
-                }
-                return@launch
-            }
-            if (!isLocationEnabled(ctx)) {
-                // 定位服务不可用
-                if (forceCallback != null) {
-                    android.widget.Toast.makeText(ctx, ctx.getString(com.suseoaa.locationspoofer.R.string.location_services_unavailable), android.widget.Toast.LENGTH_LONG).show()
-                }
-                return@launch
-            }
-            if (activeEngine == MapEngine.AMAP) {
-                if (uiState.value.amapApiKey.isBlank()) {
-                    // 未配置 Api Key 时直接使用原生定位
-                    fallbackToNativeLocation(ctx, forceCallback, true)
-                    return@launch
-                }
+            val isDomestic = isDomesticEnvironment()
+            if (isDomestic) {
                 val client = try {
                     AMapLocationClient(ctx.applicationContext)
                 } catch (e: Exception) {
@@ -436,71 +373,12 @@ class MainViewModel(
                         }
                     } else {
                         // 如果鉴权失败(如 SERVICE_NOT_EXIST)或其他错误，回退到原生定位
-                        android.widget.Toast.makeText(
-                            ctx,
-                            ctx.getString(
-                                com.suseoaa.locationspoofer.R.string.amap_restricted_fallback,
-                                ctx.getString(com.suseoaa.locationspoofer.R.string.app_amap)
-                            ),
-                            android.widget.Toast.LENGTH_LONG
-                        ).show()
                         fallbackToNativeLocation(ctx, forceCallback, true)
                     }
                     client.stopLocation()
                     client.onDestroy()
                 }
                 client.startLocation()
-            } else if (activeEngine == MapEngine.BAIDU) {
-                if (uiState.value.baiduApiKey.isBlank()) {
-                    // 未配置 Api Key 时直接使用原生定位
-                    fallbackToNativeLocation(ctx, forceCallback, true)
-                    return@launch
-                }
-                val client = try {
-                    com.baidu.location.LocationClient(ctx.applicationContext)
-                } catch (e: Exception) {
-                    return@launch
-                }
-                client.setLocOption(com.baidu.location.LocationClientOption().apply {
-                    openGps = true                          // 打开GPS
-                    coorType = "gcj02"                      // GCJ02坐标(与地图SDK setCoordType一致)
-                    setOnceLocation(true)                   // 单次定位
-                    setIsNeedAddress(false)                 // 不需要地址信息
-                    scanSpan = 0                            // 单次定位间隔
-                    locationMode = com.baidu.location.LocationClientOption.LocationMode.Hight_Accuracy
-                })
-                val listener = object : com.baidu.location.BDAbstractLocationListener() {
-                    override fun onReceiveLocation(location: com.baidu.location.BDLocation?) {
-                        if (location != null &&
-                            location.locType != com.baidu.location.BDLocation.TypeNone &&
-                            location.locType != com.baidu.location.BDLocation.TypeCriteriaException &&
-                            (kotlin.math.abs(location.latitude) > 0.001 || kotlin.math.abs(location.longitude) > 0.001)
-                        ) {
-                            if (_uiState.value.longitudeInput.isEmpty() || _uiState.value.latitudeInput.isEmpty() || forceCallback != null) {
-                                _uiState.update {
-                                    it.copy(
-                                        latitudeInput = String.format("%.6f", location.latitude),
-                                        longitudeInput = String.format("%.6f", location.longitude),
-                                        showCoordinateError = false
-                                    )
-                                }
-                                forceCallback?.invoke(location.latitude, location.longitude)
-                            }
-                        } else {
-                            // 百度定位失败，回退到原生定位
-                            android.widget.Toast.makeText(
-                                ctx,
-                                ctx.getString(com.suseoaa.locationspoofer.R.string.amap_restricted_fallback, ctx.getString(com.suseoaa.locationspoofer.R.string.app_baidumap)),
-                                android.widget.Toast.LENGTH_LONG
-                            ).show()
-                            fallbackToNativeLocation(ctx, forceCallback, true)
-                        }
-                        client.unRegisterLocationListener(this)
-                        client.stop()
-                    }
-                }
-                client.registerLocationListener(listener)
-                client.start()
             } else {
                 // 海外直接使用原生定位(WGS84)
                 fallbackToNativeLocation(ctx, forceCallback, false)
@@ -515,6 +393,13 @@ class MainViewModel(
         convertToGcj: Boolean
     ) {
         try {
+            if (forceCallback != null && convertToGcj) {
+                android.widget.Toast.makeText(
+                    ctx,
+                    ctx.getString(com.suseoaa.locationspoofer.R.string.amap_restricted_fallback),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
             val locationManager =
                 ctx.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
             val provider =
@@ -609,26 +494,8 @@ class MainViewModel(
 
     private suspend fun fetchRealLocationSilent(ctx: Context): Pair<Double, Double>? =
         suspendCoroutine { cont ->
-            if (settingsRepository.isSpoofingActive) {
-                // 模拟定位中
-                val lastLat = settingsRepository.lastSpoofedLat.toDoubleOrNull() ?: 0.0
-                val lastLng = settingsRepository.lastSpoofedLng.toDoubleOrNull() ?: 0.0
-                if (lastLat != 0.0 && lastLng != 0.0) {
-                    cont.resume(Pair(lastLat, lastLng))
-                }
-                return@suspendCoroutine
-            }
-            if (!isLocationEnabled(ctx)) {
-                // 定位服务不可用
-                cont.resume(null)
-                return@suspendCoroutine
-            }
-            if (activeEngine == MapEngine.AMAP) {
-                if (uiState.value.amapApiKey.isBlank()) {
-                    // 未配置 Api Key 时直接使用原生定位
-                    fallbackToNativeLocationSilent(ctx, true, cont)
-                    return@suspendCoroutine
-                }
+            val isDomestic = isDomesticEnvironment()
+            if (isDomestic) {
                 val client = try {
                     com.amap.api.location.AMapLocationClient(ctx.applicationContext)
                 } catch (e: Exception) {
@@ -651,44 +518,6 @@ class MainViewModel(
                     client.onDestroy()
                 }
                 client.startLocation()
-            } else if (activeEngine == MapEngine.BAIDU) {
-                if (uiState.value.baiduApiKey.isBlank()) {
-                    // 未配置 Api Key 时直接使用原生定位
-                    fallbackToNativeLocationSilent(ctx, true, cont)
-                    return@suspendCoroutine
-                }
-                val client = try {
-                    com.baidu.location.LocationClient(ctx.applicationContext)
-                } catch (e: Exception) {
-                    cont.resume(null)
-                    return@suspendCoroutine
-                }
-                client.setLocOption(com.baidu.location.LocationClientOption().apply {
-                    openGps = true
-                    coorType = "gcj02"
-                    setOnceLocation(true)
-                    setIsNeedAddress(false)
-                    scanSpan = 0
-                    locationMode = com.baidu.location.LocationClientOption.LocationMode.Hight_Accuracy
-                })
-                val listener = object : com.baidu.location.BDAbstractLocationListener() {
-                    override fun onReceiveLocation(location: com.baidu.location.BDLocation?) {
-                        if (location != null &&
-                            location.locType != com.baidu.location.BDLocation.TypeNone &&
-                            location.locType != com.baidu.location.BDLocation.TypeCriteriaException &&
-                            (kotlin.math.abs(location.latitude) > 0.001 || kotlin.math.abs(location.longitude) > 0.001)
-                        ) {
-                            cont.resume(Pair(location.latitude, location.longitude))
-                        } else {
-                            // 百度定位失败，回退到原生定位
-                            fallbackToNativeLocationSilent(ctx, true, cont)
-                        }
-                        client.unRegisterLocationListener(this)
-                        client.stop()
-                    }
-                }
-                client.registerLocationListener(listener)
-                client.start()
             } else {
                 fallbackToNativeLocationSilent(ctx, false, cont)
             }
@@ -1337,13 +1166,6 @@ class MainViewModel(
         }
     }
 
-    /** 重置路点 */
-    fun resetRoutePoint() {
-        _uiState.update { state ->
-            state.copy(routePoints = emptyList())
-        }
-    }
-
     /** 结束选点 → READY */
     fun finishSelectingPoints() {
         if (_uiState.value.routePoints.size < 2) return
@@ -1476,42 +1298,77 @@ class MainViewModel(
         }
     }
 
-    /** 路线查询结果，携带路线点列表和异常状态码/消息 */
-    private data class RouteFetchResult(
-        val points: List<RoutePoint>?,
-        val errorCode: Int? = null,
-        val errorMsg: String? = null
-    )
-
     private fun fetchRealRouteAndStart(points: List<RoutePoint>, state: AppState) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                com.amap.api.services.core.ServiceSettings.updatePrivacyShow(context, true, true)
+                com.amap.api.services.core.ServiceSettings.updatePrivacyAgree(context, true)
+
+                val routeSearch = com.amap.api.services.route.RouteSearch(context)
                 val allRealPoints = mutableListOf<RoutePoint>()
                 var hasError = false
-                var lastErrorCode: Int? = null
-                var lastErrorMsg: String? = null
 
                 for (i in 0 until points.size - 1) {
-                    val fetcher = if (activeEngine == MapEngine.BAIDU) ::fetchBaiduDriveRoute else ::fetchAmapDriveRoute
-                    fetcher(points[i], points[i + 1]) { result ->
-                        if (result.points != null && result.points.isNotEmpty()) {
-                            allRealPoints.addAll(result.points)
-                        } else {
-                            hasError = true
-                            lastErrorCode = result.errorCode
-                            lastErrorMsg = result.errorMsg
+                    // 从起点到终点，中间点作为途经点
+                    val start = com.amap.api.services.core.LatLonPoint(points[i].lat, points[i].lng)
+                    val end =
+                        com.amap.api.services.core.LatLonPoint(points[i + 1].lat, points[i + 1].lng)
+                    val fromAndTo = com.amap.api.services.route.RouteSearch.FromAndTo(start, end)
+
+                    // 创建驾车路线查询 (0: 速度优先，不考虑路况)
+                    val query = com.amap.api.services.route.RouteSearch.DriveRouteQuery(
+                        fromAndTo,
+                        com.amap.api.services.route.RouteSearch.DrivingDefault,
+                        null,
+                        null,
+                        ""
+                    )
+
+                    val result = routeSearch.calculateDriveRoute(query)
+                    if (result != null && result.paths.isNotEmpty()) {
+                        val path = result.paths[0]
+                        val segmentPoints = mutableListOf<RoutePoint>()
+                        val stepEndIndices = mutableListOf<Int>()
+                        for (step in path.steps) {
+                            for (polyline in step.polyline) {
+                                segmentPoints.add(
+                                    RoutePoint(
+                                        polyline.latitude,
+                                        polyline.longitude,
+                                        0.0
+                                    )
+                                )
+                            }
+                            if (segmentPoints.isNotEmpty()) {
+                                stepEndIndices.add(segmentPoints.size - 1)
+                            }
                         }
+                        val trafficLights = path.totalTrafficlights
+                        if (trafficLights > 0 && stepEndIndices.isNotEmpty()) {
+                            stepEndIndices.shuffled().take(trafficLights).forEach { idx ->
+                                segmentPoints[idx] = segmentPoints[idx].copy(waitSec = 15.0)
+                            }
+                        }
+                        allRealPoints.addAll(segmentPoints)
+                    } else {
+                        hasError = true
+                        break
                     }
-                    if (hasError) break
                 }
 
-                withContext(Dispatchers.Main) {
-                    _uiState.update { it.copy(isFetchingRoute = false) }
-                    if (!hasError && allRealPoints.isNotEmpty()) {
+                if (!hasError && allRealPoints.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        _uiState.update { it.copy(isFetchingRoute = false) }
                         startSimulationWithPoints(allRealPoints, state)
-                    } else {
-                        val msg = formatRouteFetchError(lastErrorCode, lastErrorMsg)
-                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                } else {
+                    withContext(Dispatchers.Main) {
+                        _uiState.update { it.copy(isFetchingRoute = false) }
+                        android.widget.Toast.makeText(
+                            context,
+                            "路线规划失败或部分失败，使用直线模拟",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
                         startSimulationWithPoints(points, state)
                     }
                 }
@@ -1519,192 +1376,24 @@ class MainViewModel(
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
                     _uiState.update { it.copy(isFetchingRoute = false) }
-                    android.widget.Toast.makeText(context, "路线请求异常: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                    var msg = "路线请求异常: ${e.message}"
+                    if (e is com.amap.api.services.core.AMapException) {
+                        val errCode = e.errorCode
+                        val errMsg = e.errorMessage ?: ""
+                        msg = "高德API异常(码:$errCode): $errMsg"
+                        if (errCode == 10003 || errCode == 10012 || errCode == 10013 || errCode == 1800 || errCode == 18000 ||
+                            errMsg.contains("额度") || errMsg.contains("limit", ignoreCase = true)
+                        ) {
+                            msg =
+                                "高德API调用失败(可能是额度耗尽)，将退回直线模拟！\n错误详情: $errMsg"
+                        }
+                    }
+                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG)
+                        .show()
                     startSimulationWithPoints(points, state)
                 }
             }
         }
-    }
-
-    /** 根据引擎类型和错误码格式化路线查询失败提示 */
-    private fun formatRouteFetchError(errorCode: Int?, errorMsg: String?): String {
-        if (errorCode == null && errorMsg == null) {
-            return "路线规划失败或部分失败，使用直线模拟"
-        }
-        val msg = errorMsg ?: ""
-        return if (activeEngine == MapEngine.BAIDU) {
-            when {
-                msg.contains("KEY_ERROR") || msg.contains("PERMISSION") || msg.contains("NO_ADVANCED") ->
-                    "百度API调用失败(API不可用或权限不足)，将退回直线模拟！\n错误详情: $msg"
-                msg.contains("NETWORK") || msg.contains("超时") ->
-                    "百度API网络异常，将退回直线模拟！\n错误详情: $msg"
-                errorCode != null ->
-                    "百度API异常(码:$errorCode): $msg"
-                else ->
-                    "百度API调用失败，将退回直线模拟！\n错误详情: $msg"
-            }
-        } else {
-            when {
-                errorCode != null && (errorCode == 10003 || errorCode == 10012 || errorCode == 10013 ||
-                        errorCode == 1800 || errorCode == 18000 ||
-                        msg.contains("额度") || msg.contains("limit", ignoreCase = true)) ->
-                    "高德API调用失败(可能是额度耗尽)，将退回直线模拟！\n错误详情: $msg"
-                errorCode != null ->
-                    "高德API异常(码:$errorCode): $msg"
-                else ->
-                    "高德API调用失败，将退回直线模拟！\n错误详情: $msg"
-            }
-        }
-    }
-
-    /**
-     * 查询高德驾车路线并转换为 RoutePoint 列表（含红绿灯等待模拟）
-     * 高德 SDK 专用实现。内部捕获 AMapException 并通过 callback 返回状态码。
-     *
-     * @param start 起点坐标
-     * @param end   终点坐标
-     * @param callback 结果回调：成功返回 RouteFetchResult(points)，失败返回 RouteFetchResult(null, errCode, errMsg)
-     */
-    private suspend fun fetchAmapDriveRoute(
-        start: RoutePoint,
-        end: RoutePoint,
-        callback: (RouteFetchResult) -> Unit
-    ) {
-        try {
-            val startPoint = com.amap.api.services.core.LatLonPoint(start.lat, start.lng)
-            val endPoint = com.amap.api.services.core.LatLonPoint(end.lat, end.lng)
-            val fromAndTo = com.amap.api.services.route.RouteSearch.FromAndTo(startPoint, endPoint)
-
-            // 创建驾车路线查询 (0: 速度优先，不考虑路况)
-            val query = com.amap.api.services.route.RouteSearch.DriveRouteQuery(
-                fromAndTo,
-                com.amap.api.services.route.RouteSearch.DrivingDefault,
-                null,
-                null,
-                ""
-            )
-
-            val routeSearch = com.amap.api.services.route.RouteSearch(context)
-            val result = routeSearch.calculateDriveRoute(query)
-
-            if (result != null && result.paths.isNotEmpty()) {
-                val path = result.paths[0]
-                val segmentPoints = mutableListOf<RoutePoint>()
-                val stepEndIndices = mutableListOf<Int>()
-                for (step in path.steps) {
-                    for (polyline in step.polyline) {
-                        segmentPoints.add(RoutePoint(polyline.latitude, polyline.longitude, 0.0))
-                    }
-                    if (segmentPoints.isNotEmpty()) {
-                        stepEndIndices.add(segmentPoints.size - 1)
-                    }
-                }
-                val trafficLights = path.totalTrafficlights
-                if (trafficLights > 0 && stepEndIndices.isNotEmpty()) {
-                    stepEndIndices.shuffled().take(trafficLights).forEach { idx ->
-                        segmentPoints[idx] = segmentPoints[idx].copy(waitSec = 15.0)
-                    }
-                }
-                callback(RouteFetchResult(segmentPoints))
-            } else {
-                callback(RouteFetchResult(null))
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            if (e is com.amap.api.services.core.AMapException) {
-                callback(RouteFetchResult(null, e.errorCode, e.errorMessage ?: ""))
-            } else {
-                callback(RouteFetchResult(null, null, e.message))
-            }
-        }
-    }
-
-    /**
-     * 查询百度驾车路线并转换为 RoutePoint 列表（含红绿灯等待模拟）
-     * 百度地图 SDK 专用实现。百度 SDK 路线规划为异步回调，内部用 CountDownLatch 转同步。
-     * 内部捕获 API 异常状态（如 KEY_ERROR、PERMISSION_UNFINISHED 等）并通过 callback 返回。
-     *
-     * @param start 起点坐标
-     * @param end   终点坐标
-     * @param callback 结果回调：成功返回 RouteFetchResult(points)，失败返回 RouteFetchResult(null, errCode, errMsg)
-     */
-    private suspend fun fetchBaiduDriveRoute(
-        start: RoutePoint,
-        end: RoutePoint,
-        callback: (RouteFetchResult) -> Unit
-    ) {
-        val routePlanSearch = com.baidu.mapapi.search.route.RoutePlanSearch.newInstance()
-        val latch = java.util.concurrent.CountDownLatch(1)
-        var resultPoints: List<RoutePoint>? = null
-        var errorCode: Int? = null
-        var errorMsg: String? = null
-
-        routePlanSearch.setOnGetRoutePlanResultListener(object : com.baidu.mapapi.search.route.OnGetRoutePlanResultListener {
-            override fun onGetDrivingRouteResult(result: com.baidu.mapapi.search.route.DrivingRouteResult?) {
-                if (result != null && result.error == com.baidu.mapapi.search.core.SearchResult.ERRORNO.NO_ERROR
-                    && result.routeLines != null && result.routeLines.isNotEmpty()) {
-                    val line = result.routeLines[0]
-                    val segmentPoints = mutableListOf<RoutePoint>()
-                    val stepEndIndices = mutableListOf<Int>()
-                    for (step in line.allStep) {
-                        for (wayPoint in step.wayPoints) {
-                            segmentPoints.add(RoutePoint(wayPoint.latitude, wayPoint.longitude, 0.0))
-                        }
-                        if (segmentPoints.isNotEmpty()) {
-                            stepEndIndices.add(segmentPoints.size - 1)
-                        }
-                    }
-                    val trafficLights = line.lightNum
-                    if (trafficLights > 0 && stepEndIndices.isNotEmpty()) {
-                        stepEndIndices.shuffled().take(trafficLights).forEach { idx ->
-                            segmentPoints[idx] = segmentPoints[idx].copy(waitSec = 15.0)
-                        }
-                    }
-                    resultPoints = segmentPoints
-                } else if (result != null && result.error != com.baidu.mapapi.search.core.SearchResult.ERRORNO.NO_ERROR) {
-                    errorCode = result.error.ordinal
-                    errorMsg = result.error.name
-                }
-                latch.countDown()
-            }
-
-            override fun onGetWalkingRouteResult(p0: com.baidu.mapapi.search.route.WalkingRouteResult?) {}
-            override fun onGetTransitRouteResult(p0: com.baidu.mapapi.search.route.TransitRouteResult?) {}
-            override fun onGetMassTransitRouteResult(p0: com.baidu.mapapi.search.route.MassTransitRouteResult?) {}
-            override fun onGetIndoorRouteResult(p0: com.baidu.mapapi.search.route.IndoorRouteResult?) {}
-            override fun onGetBikingRouteResult(p0: com.baidu.mapapi.search.route.BikingRouteResult?) {}
-            override fun onGetIntegralRouteResult(p0: com.baidu.mapapi.search.route.IntegralRouteResult?) {}
-        })
-
-        try {
-            val startNode = com.baidu.mapapi.search.route.PlanNode.withLocation(
-                com.baidu.mapapi.model.LatLng(start.lat, start.lng)
-            )
-            val endNode = com.baidu.mapapi.search.route.PlanNode.withLocation(
-                com.baidu.mapapi.model.LatLng(end.lat, end.lng)
-            )
-
-            val option = com.baidu.mapapi.search.route.DrivingRoutePlanOption()
-                .from(startNode)
-                .to(endNode)
-                .policy(com.baidu.mapapi.search.route.DrivingRoutePlanOption.DrivingPolicy.ECAR_TIME_FIRST)
-                .trafficPolicy(com.baidu.mapapi.search.route.DrivingRoutePlanOption.DrivingTrafficPolicy.ROUTE_PATH)
-
-            routePlanSearch.drivingSearch(option)
-
-            if (!latch.await(15, java.util.concurrent.TimeUnit.SECONDS)) {
-                errorCode = -1
-                errorMsg = "百度路线请求超时"
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            errorCode = null
-            errorMsg = e.message
-        } finally {
-            routePlanSearch.destroy()
-        }
-
-        callback(RouteFetchResult(resultPoints, errorCode, errorMsg))
     }
 
     private fun startSimulationWithPoints(pointsToRun: List<RoutePoint>, state: AppState) {
@@ -1794,19 +1483,15 @@ class MainViewModel(
         } catch (e: Exception) {
             0
         }
-
-        if (uiState.value.mockWifi && wifiCount > 0) {
-            _uiState.update {
-                it.copy(
-                    collectedWifiJson = loc.wifiJson,
-                    collectedCellJson = loc.cellJson,
-                    wifiApCount = wifiCount,
-                    wifiLoadStatus = if (wifiCount > 0) com.suseoaa.locationspoofer.data.model.WifiLoadStatus.DONE else com.suseoaa.locationspoofer.data.model.WifiLoadStatus.IDLE
-                )
-            }
-            confirmMapPoint(loc.lat, loc.lng, true)
-        } else {
-            confirmMapPoint(loc.lat, loc.lng)
+        _uiState.update {
+            it.copy(
+                latitudeInput = String.format("%.6f", loc.lat),
+                longitudeInput = String.format("%.6f", loc.lng),
+                collectedWifiJson = loc.wifiJson,
+                collectedCellJson = loc.cellJson,
+                wifiApCount = wifiCount,
+                wifiLoadStatus = if (wifiCount > 0) com.suseoaa.locationspoofer.data.model.WifiLoadStatus.DONE else com.suseoaa.locationspoofer.data.model.WifiLoadStatus.IDLE
+            )
         }
     }
 
@@ -2093,10 +1778,10 @@ class MainViewModel(
 
 
     fun toggleContinuousScanning() {
-        if (!isLocationEnabled(context)) {
+        if (_uiState.value.isSpoofingActive) {
             android.widget.Toast.makeText(
                 context,
-                context.getString(com.suseoaa.locationspoofer.R.string.turn_on_location_services_first),
+                context.getString(com.suseoaa.locationspoofer.R.string.disable_continuous_scan_route_first),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
             return
@@ -2168,25 +1853,18 @@ class MainViewModel(
     fun loadManageData() {
         _uiState.update { it.copy(manageDataIsLoading = true) }
         viewModelScope.launch(Dispatchers.IO) {
-            refreshManageDataInternal()
-        }
-    }
-
-    /**
-     * 静默刷新 manageDataList，不触发 loading 状态。用于删除/编辑/清空等写操作后的数据同步
-     */
-    private suspend fun refreshManageDataInternal() {
-        val list = environmentDao.getAllCompleteLocations()
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(manageDataList = list, manageDataIsLoading = false) }
-            evaluateMockCapabilities()
+            val list = environmentDao.getAllCompleteLocations()
+            withContext(Dispatchers.Main) {
+                _uiState.update { it.copy(manageDataList = list, manageDataIsLoading = false) }
+                evaluateMockCapabilities()
+            }
         }
     }
 
     fun deleteManageData(ids: List<Long>) {
         viewModelScope.launch(Dispatchers.IO) {
             environmentDao.deleteLocations(ids)
-            refreshManageDataInternal()
+            loadManageData()
             refreshRecordCount()
         }
     }
@@ -2194,7 +1872,7 @@ class MainViewModel(
     fun deleteManageDataSingle(id: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             environmentDao.deleteLocation(id)
-            refreshManageDataInternal()
+            loadManageData()
             refreshRecordCount()
         }
     }
@@ -2216,14 +1894,14 @@ class MainViewModel(
                 selectedBluetoothAddress,
                 selectedCellKey
             )
-            refreshManageDataInternal()
+            loadManageData()
         }
     }
 
     fun clearAllManageData() {
         viewModelScope.launch(Dispatchers.IO) {
             environmentDao.clearAll()
-            refreshManageDataInternal()
+            loadManageData()
             refreshRecordCount()
         }
     }
@@ -2236,33 +1914,28 @@ class MainViewModel(
     }
 
     fun setAmapApiKey(key: String) {
-        val sanitizedKey = key.replace("\\s+".toRegex(), "")
-        settingsRepository.setAmapApiKey(sanitizedKey)
-        _uiState.update { it.copy(amapApiKey = sanitizedKey) }
+        settingsRepository.setAmapApiKey(key)
+        _uiState.update { it.copy(amapApiKey = key) }
     }
 
     fun setBaiduApiKey(key: String) {
-        val sanitizedKey = key.replace("\\s+".toRegex(), "")
-        settingsRepository.setBaiduApiKey(sanitizedKey)
-        _uiState.update { it.copy(baiduApiKey = sanitizedKey) }
+        settingsRepository.setBaiduApiKey(key)
+        _uiState.update { it.copy(baiduApiKey = key) }
     }
 
     fun setGoogleApiKey(key: String) {
-        val sanitizedKey = key.replace("\\s+".toRegex(), "")
-        settingsRepository.setGoogleApiKey(sanitizedKey)
-        _uiState.update { it.copy(googleApiKey = sanitizedKey) }
+        settingsRepository.setGoogleApiKey(key)
+        _uiState.update { it.copy(googleApiKey = key) }
     }
 
     fun setWigleApiToken(token: String) {
-        val sanitizedToken = token.replace("\\s+".toRegex(), "")
-        settingsRepository.setWigleApiToken(sanitizedToken)
-        _uiState.update { it.copy(wigleToken = sanitizedToken) }
+        settingsRepository.setWigleApiToken(token)
+        _uiState.update { it.copy(wigleToken = token) }
     }
 
     fun setOpencellidApiToken(token: String) {
-        val sanitizedToken = token.replace("\\s+".toRegex(), "")
-        settingsRepository.setOpencellidApiToken(sanitizedToken)
-        _uiState.update { it.copy(opencellidToken = sanitizedToken) }
+        settingsRepository.setOpencellidApiToken(token)
+        _uiState.update { it.copy(opencellidToken = token) }
     }
 
     @Suppress("DEPRECATION")
@@ -2753,12 +2426,6 @@ class MainViewModel(
 
     fun handleSpoofingIntent(intent: SpoofingIntent) {
         when (intent) {
-            is SpoofingIntent.SetApiKeyWarningVisible -> _spoofingUiState.update {
-                it.copy(
-                    showApiKeyWarningDialog = intent.visible
-                )
-            }
-
             is SpoofingIntent.SetSaveDialogVisible -> _spoofingUiState.update {
                 it.copy(
                     showSaveDialog = intent.visible
@@ -2801,18 +2468,6 @@ class MainViewModel(
                 )
             }
 
-            is SpoofingIntent.SetSheetState -> _spoofingUiState.update {
-                it.copy(
-                    sheetState = intent.sheetValue
-                )
-            }
-
-            is SpoofingIntent.SetScrollOffset -> _spoofingUiState.update {
-                it.copy(
-                    scrollOffset = intent.scrollValue
-                )
-            }
-
             is SpoofingIntent.SetSheetExpanded -> _spoofingUiState.update {
                 it.copy(
                     isSheetExpanded = intent.expanded
@@ -2847,15 +2502,6 @@ class MainViewModel(
                     searchResults = intent.results,
                     showSearchResults = intent.show
                 )
-            }
-
-            is SpoofingIntent.SetMapFullscreen -> {
-                settingsRepository.spoofingScreenMapFullscreen = intent.isFullScreen
-                _spoofingUiState.update {
-                    it.copy(
-                        isMapFullscreen = intent.isFullScreen
-                    )
-                }
             }
 
             is SpoofingIntent.ConfirmMapPoint -> confirmMapPoint(

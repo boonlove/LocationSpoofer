@@ -1,26 +1,25 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.0.21"
-coreKtx = "1.15.0"
-lifecycleRuntimeKtx = "2.10.0"
-activityCompose = "1.9.3"
-composeBom = "2025.10.00"
-koin = "3.5.6"
+agp = "8.7.0"
+kotlin = "1.9.23"
+coreKtx = "1.13.1"
+lifecycleRuntimeKtx = "2.7.0"
+activityCompose = "1.9.0"
+composeBom = "2024.10.00"
+koin = "3.5.3"
 libxposed = "102.0.0"
 libxposedService = "102.0.0"
 amap = "10.0.600"
-amapLocation = "11.2.000"
+amapLocation = "6.4.9"
 amapSearch = "9.7.0"
-baiduMap = "8.1.0"
-baiduLocation = "9.6.8"
+baiduMap = "7.6.4"
+baiduLocation = "9.6.4"
 okhttp = "4.12.0"
 googleMaps = "20.0.0"
 playServicesLocation = "21.2.0"
 places = "3.4.0"
 room = "2.6.1"
-ksp = "2.0.21-1.0.27"
+ksp = "1.9.23-1.0.20"
 kotlinxSerializationJson = "1.6.3"
-materialKolor = "2.1.1"
 
 [libraries]
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
@@ -53,10 +52,8 @@ androidx-material-icons-extended = { group = "androidx.compose.material", name =
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
-material-kolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-jetbrains-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -14,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,9 +22,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.suseoaa.locationspoofer.data.model.AppInfoItem
 import com.suseoaa.locationspoofer.data.model.AppState
-import com.suseoaa.locationspoofer.ui.extensions.isDark
-import com.suseoaa.locationspoofer.ui.theme.AppColors
-import com.suseoaa.locationspoofer.ui.theme.LocationSpooferTheme
 import com.suseoaa.locationspoofer.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,8 +31,6 @@ fun AppCoordinateScreen(
     uiState: AppState,
     onBack: () -> Unit
 ) {
-    val isDark = uiState.darkMode.isDark()
-
     var showSystemApps by remember { mutableStateOf(false) }
     var selectedApp by remember { mutableStateOf<AppInfoItem?>(null) }
 
@@ -48,10 +42,36 @@ fun AppCoordinateScreen(
         showSystemApps || !app.isSystem
     }
 
-    LocationSpooferTheme(
-        darkMode = uiState.darkMode,
-        keyColor = uiState.keyColor
-    ) {
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val milkyWhiteColorScheme = if (isDark) {
+        darkColorScheme(
+            background = androidx.compose.ui.graphics.Color(0xFF121212),
+            surface = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
+            onBackground = androidx.compose.ui.graphics.Color(0xFFE0E0E0),
+            onSurface = androidx.compose.ui.graphics.Color(0xFFE0E0E0),
+            surfaceVariant = androidx.compose.ui.graphics.Color(0xFF2D2D2D),
+            onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFB0B0B0),
+            primary = androidx.compose.ui.graphics.Color(0xFFE3C5A5),
+            onPrimary = androidx.compose.ui.graphics.Color(0xFF3E2711),
+            primaryContainer = androidx.compose.ui.graphics.Color(0xFF5E4226),
+            onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFF4E5D3)
+        )
+    } else {
+        lightColorScheme(
+            background = androidx.compose.ui.graphics.Color(0xFFFDFBF7),
+            surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+            onBackground = androidx.compose.ui.graphics.Color(0xFF2C2C2C),
+            onSurface = androidx.compose.ui.graphics.Color(0xFF2C2C2C),
+            surfaceVariant = androidx.compose.ui.graphics.Color(0xFFF5F0E6),
+            onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF4A4A4A),
+            primary = androidx.compose.ui.graphics.Color(0xFFC7A27C),
+            onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+            primaryContainer = androidx.compose.ui.graphics.Color(0xFFF4E5D3),
+            onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF5E4226)
+        )
+    }
+
+    MaterialTheme(colorScheme = milkyWhiteColorScheme) {
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -81,13 +101,12 @@ fun AppCoordinateScreen(
                             Spacer(Modifier.width(8.dp))
                             Switch(
                                 checked = showSystemApps,
-                                onCheckedChange = { showSystemApps = it },
-                                colors = AppColors.switchColors(isDark)
+                                onCheckedChange = { showSystemApps = it }
                             )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = MaterialTheme.colorScheme.surface,
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                         navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                     )
@@ -161,7 +180,7 @@ fun AppItem(
     ) {
         AppIconImage(
             packageName = appInfo.packageName,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.size(48.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {

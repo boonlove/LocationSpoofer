@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,15 +49,11 @@ import androidx.compose.ui.res.stringResource
 import com.suseoaa.locationspoofer.R
 import com.suseoaa.locationspoofer.data.model.AppState
 import com.suseoaa.locationspoofer.data.model.AppMapType
-import com.suseoaa.locationspoofer.data.model.MapEngine
 import com.suseoaa.locationspoofer.ui.components.MapTypeDialog
 import com.suseoaa.locationspoofer.data.model.RoutePoint
 import com.suseoaa.locationspoofer.data.model.RoutePlanStage
 import com.suseoaa.locationspoofer.data.model.RouteRunMode
 import com.suseoaa.locationspoofer.data.model.SimMode
-import com.suseoaa.locationspoofer.ui.components.Joystick
-import com.suseoaa.locationspoofer.ui.components.JoystickValue
-import com.suseoaa.locationspoofer.ui.extensions.activeEngine
 import com.suseoaa.locationspoofer.ui.theme.AccentBlue
 import com.suseoaa.locationspoofer.ui.theme.AccentGreen
 import com.suseoaa.locationspoofer.ui.theme.AccentOrange
@@ -89,9 +84,6 @@ fun FullScreenMapPage(
     var searchResults by remember { mutableStateOf<List<AppPoiItem>>(emptyList()) }
     var showSearchResults by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    var showApiKeyWarning by remember { mutableStateOf(false) }
-
-    val activeEngine = uiState.mapEngine.activeEngine(isDomestic)
 
     // 拦截返回键：如果有搜索结果，按返回键先关闭搜索结果
     BackHandler(enabled = showSearchResults) {
@@ -102,6 +94,11 @@ fun FullScreenMapPage(
     val isRunning = stage == RoutePlanStage.RUNNING
     val isManual = uiState.routeRunMode == RouteRunMode.MANUAL
     val routePoints = uiState.routePoints
+
+    // 同步地图类型
+    LaunchedEffect(mapRef, uiState.mapType) {
+        mapRef?.setMapType(uiState.mapType)
+    }
 
     // 同步路点标记和折线到地图
     var liveMarker by remember { mutableStateOf<AppMapMarker?>(null) }
@@ -191,23 +188,6 @@ fun FullScreenMapPage(
         }
     }
 
-    // 同步地图类型，地图引擎为高德地图时，需要额外并延迟设置一次地图中心点，否则地图中心点会定位在北京
-    LaunchedEffect(mapRef, uiState.mapType) {
-        mapRef?.setMapType(uiState.mapType)
-        if (activeEngine == MapEngine.AMAP && lat != null && lng != null) {
-            kotlinx.coroutines.delay(200)
-            mapRef?.moveCamera(lat, lng, 18f)
-        }
-    }
-
-    // 地图引擎为高德地图时，需要额外并延迟设置一次地图中心点，否则地图中心点会定位在北京
-    LaunchedEffect(Unit) {
-        if (activeEngine == MapEngine.AMAP && lat != null && lng != null) {
-            kotlinx.coroutines.delay(200)
-            mapRef?.moveCamera(lat, lng, 18f)
-        }
-    }
-
     // 就绪时弹出配置弹窗
     LaunchedEffect(stage) {
         if (stage == RoutePlanStage.READY) showConfigDialog = true
@@ -219,7 +199,6 @@ fun FullScreenMapPage(
         AppMapView(
             mapEngine = uiState.mapEngine,
             isDomestic = isDomestic,
-            isDark = isDark,
             modifier = Modifier.fillMaxSize()
         ) { map ->
             mapRef = map
@@ -242,7 +221,6 @@ fun FullScreenMapPage(
         }
 
         // 手动模式运行时的定位标志
-        /**
         if (isRunning && isManual) {
             Icon(
                 Icons.Rounded.PersonPin, null,
@@ -252,7 +230,6 @@ fun FullScreenMapPage(
                     .size(48.dp)
             )
         }
-        */
 
         // 顶部栏（含搜索）
         if (!isInPipMode) {
@@ -265,8 +242,7 @@ fun FullScreenMapPage(
                     isManual = isManual,
                     onBack = onClose,
                     canUndo = stage == RoutePlanStage.SELECTING && routePoints.isNotEmpty(),
-                    onUndo = { viewModel.undoLastRoutePoint() },
-                    onReset = { viewModel.resetRoutePoint() }
+                    onUndo = { viewModel.undoLastRoutePoint() }
                 )
                 // 搜索栏
                 if (stage == RoutePlanStage.SELECTING || stage == RoutePlanStage.IDLE) {
@@ -287,15 +263,10 @@ fun FullScreenMapPage(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = {
                                 focusManager.clearFocus()
-                                if (
-                                    (uiState.amapApiKey.isBlank() && activeEngine == MapEngine.AMAP) ||
-                                    (uiState.baiduApiKey.isBlank() && activeEngine == MapEngine.BAIDU)
-                                ) {
-                                    showApiKeyWarning = true
-                                } else if (searchQuery.isNotBlank()) {
+                                if (searchQuery.isNotBlank()) {
                                     performPoiSearch(
                                         context,
-                                        activeEngine,
+                                        uiState.mapEngine,
                                         searchQuery,
                                         isDomestic
                                     ) { r ->
@@ -394,7 +365,7 @@ fun FullScreenMapPage(
                                             Text(
                                                 poi.snippet,
                                                 fontSize = 10.sp,
-                                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                                                color = MaterialTheme.colorScheme.outline
                                             )
                                         }
                                     }
@@ -469,39 +440,15 @@ fun FullScreenMapPage(
             // 摇杆（仅手动模式运行中）
             AnimatedVisibility(
                 visible = isRunning && isManual,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 160.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 180.dp),
                 enter = slideInVertically(tween(250)) { it / 2 } + fadeIn(tween(250)),
                 exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(200))
             ) {
-                // 摇杆状态：按下时启动持续移动循环，抬起时 intensity=0 自动停止
-                var joystickValue by remember { mutableStateOf(JoystickValue()) }
-
-                LaunchedEffect(joystickValue) {
-                    if (joystickValue.active && joystickValue.intensity > 0) {
-                        while (true) {
-                            // atan2(y, x) 弧度 → 方位角（北为 0，顺时针）
-                            val bearing = (Math.toDegrees(joystickValue.angle.toDouble()) + 90 + 360) % 360
-                            viewModel.moveByJoystick(
-                                bearing,
-                                joystickValue.intensity,
-                                uiState.routeSimMode.speedMs.toFloat()
-                            )
-                            // 100ms 步长：与 moveByJoystick 内部 elapsedSec=0.05 匹配，
-                            // 保证每次经纬度变化超过 String.format("%.6f") 精度阈值；
-                            // 同时给 animateCamera 足够执行时间，避免高频更新导致动画被频繁取消
-                            kotlinx.coroutines.delay(100)
-                        }
-                    }
-                }
-
-                Joystick(
-                    radius = 90.dp,
-                    thumbRadius = 24.dp,
-                    holdEnabled = true,
-                    baseColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    baseStrokeColor = MaterialTheme.colorScheme.outline,
-                    thumbColor = AccentBlue,
-                    onValueChange = { joystickValue = it }
+                JoystickPanel(
+                    viewModel = viewModel,
+                    maxSpeedMs = uiState.routeSimMode.speedMs.toFloat()
                 )
             }
         }
@@ -557,11 +504,6 @@ fun FullScreenMapPage(
                 )
             }
         }
-    }
-
-    // API Key 警告弹窗
-    if (showApiKeyWarning) {
-        ApiKeyWarningDialog(isDomestic ,uiState.mapEngine) { showApiKeyWarning = false }
     }
 
     // 配置弹窗
@@ -733,7 +675,7 @@ fun FullScreenMapPage(
                                                 route.points.size
                                             ),
                                             fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                                            color = MaterialTheme.colorScheme.outline
                                         )
                                     }
                                     IconButton(onClick = { viewModel.deleteSavedRoute(route) }) {
@@ -778,8 +720,7 @@ private fun TopBar(
     isManual: Boolean,
     onBack: () -> Unit,
     canUndo: Boolean,
-    onUndo: () -> Unit,
-    onReset: () -> Unit
+    onUndo: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -840,25 +781,13 @@ private fun TopBar(
         }
 
         AnimatedVisibility(visible = canUndo) {
-            Row (
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MapFab(
-                    icon = Icons.AutoMirrored.Rounded.Undo,
-                    contentDescription = stringResource(R.string.undo),
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
-                    onClick = onUndo
-                )
-
-                MapFab(
-                    icon = Icons.Rounded.Delete,
-                    contentDescription = "重置",
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.error,
-                    onClick = onReset
-                )
-            }
+            MapFab(
+                icon = Icons.AutoMirrored.Rounded.Undo,
+                contentDescription = stringResource(R.string.undo),
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                onClick = onUndo
+            )
         }
     }
 }
