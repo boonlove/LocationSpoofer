@@ -14,17 +14,8 @@
 [![Compose](https://img.shields.io/badge/Jetpack-Compose-4285F4.svg)](https://developer.android.com/jetpack/compose)
 [![KernelSU](https://img.shields.io/badge/Root-KernelSU-orange.svg)](https://kernelsu.org)
 [![LSPosed](https://img.shields.io/badge/LSPosed-API%20101%2B-purple.svg)](https://github.com/LSPosed/LSPosed)
-[![Telegram](https://img.shields.io/badge/Telegram-交流群-blue.svg)](https://t.me/+CsxZGItXdW40ZWVl)
-
-[简体中文](README.md) | [English](README_EN.md)
 
 </div>
-
----
-
-> **📢 本项目由 [`HuangZhuoRui/LocationSpoofer`](https://github.com/HuangZhuoRui/LocationSpoofer) 分叉而来**。<br>
-
----
 
 ## 项目简介
 
@@ -270,7 +261,7 @@ git clone https://github.com/your-username/LocationSpoofer.git
 
 ## 鸣谢
 
-- [LocationSpoofer](https://github.com/HuangZhuoRui/LocationSpoofer): 上游
+- [HuangZhuoRui/LocationSpoofer](https://github.com/HuangZhuoRui/LocationSpoofer): 上游
 
 ---
 
@@ -285,7 +276,3 @@ git clone https://github.com/your-username/LocationSpoofer.git
 ## 开源协议
 
 本项目基于 [GNU General Public License v3.0](LICENSE) 协议开源。
-
-```
-Copyright (C) 2026 SuseOAA
-```

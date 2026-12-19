@@ -3,6 +3,7 @@
 .opencode
 .claude
 .idea/
+.kotlin
 *.iml
 AGENTS.md
 local.properties
