@@ -1,12 +1,24 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import android.app.DownloadManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,8 +26,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,9 +51,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vincenthzr.locationspoofer.data.model.GithubRelease
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.data.model.GithubRelease
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
@@ -39,9 +63,9 @@ import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.UpdateViewModel
 import com.vincenthzr.locationspoofer.viewmodel.setCheckBetaUpdates
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
 fun UpdateScreen(
@@ -286,6 +310,8 @@ private fun CurrentVersionHeroCard(
     onCancelDownload: () -> Unit,
     onIgnore: (String) -> Unit
 ) {
+    val context = LocalContext.current
+
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
@@ -468,26 +494,97 @@ private fun CurrentVersionHeroCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    val latestDownloadUrl = latestRelease.downloadUrl
+                    val latestDownloadUrl32Bit = latestRelease.downloadUrl32Bit
+
+                    Column (
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val latestDownloadUrl = latestRelease.downloadUrl
-                        val latestDownloadUrl32Bit = latestRelease.downloadUrl32Bit
+
+                        if (latestDownloadUrl != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        onDownload(latestDownloadUrl, latestRelease.versionName)
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 20.dp,
+                                        vertical = 8.dp
+                                    ),
+                                    modifier = Modifier.height(40.dp)
+                                ) {
+                                    Text(
+                                        text = if (latestDownloadUrl32Bit != null) stringResource(R.string.update_now_64) else stringResource(
+                                            R.string.update_now
+                                        ), fontSize = 14.sp, fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        if (latestDownloadUrl32Bit != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        onDownload(
+                                            latestDownloadUrl32Bit,
+                                            "${latestRelease.versionName}_32bit"
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                    modifier = Modifier.height(40.dp)
+                                ) {
+                                    Text(stringResource(R.string.download_32_compat), fontSize = 13.sp, color = AccentBlue)
+                                }
+                            }
+                        }
+                    }
+
+                    Column (
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         if (latestDownloadUrl != null) {
                             Button(
                                 onClick = {
-                                    onDownload(latestDownloadUrl, latestRelease.versionName)
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(latestDownloadUrl)
+                                    ).apply {
+                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.no_browser_found,
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 20.dp,
+                                    vertical = 8.dp
+                                ),
                                 modifier = Modifier.height(40.dp)
                             ) {
                                 Text(
-                                    text = if (latestDownloadUrl32Bit != null) stringResource(R.string.update_now_64) else stringResource(R.string.update_now),
+                                    text = if (latestDownloadUrl32Bit != null) stringResource(R.string.browser_download_64) else stringResource(R.string.browser_download),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -497,19 +594,32 @@ private fun CurrentVersionHeroCard(
                         if (latestDownloadUrl32Bit != null) {
                             OutlinedButton(
                                 onClick = {
-                                    onDownload(
-                                        latestDownloadUrl32Bit,
-                                        "${latestRelease.versionName}_32bit"
-                                    )
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(latestDownloadUrl32Bit)
+                                    ).apply {
+                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.no_browser_found,
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 modifier = Modifier.height(40.dp)
                             ) {
-                                Text(stringResource(R.string.download_32_compat), fontSize = 13.sp, color = AccentBlue)
+                                Text(stringResource(R.string.browser_download_32), fontSize = 13.sp, color = AccentBlue)
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.weight(1f))
 
                     // 仅最新版显示“忽略此版本”
                     Text(
@@ -544,6 +654,8 @@ private fun ReleaseItemCard(
     uiState: UpdateUiState,
     onDownload: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
+
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
@@ -637,17 +749,22 @@ private fun ReleaseItemCard(
             // 操作按键（历史版本仅提供下载操作，不显示忽略）
             if (!isCurrentVersion && (release.downloadUrl != null || release.downloadUrl32Bit != null)) {
                 Spacer(Modifier.height(2.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.spacedBy(
+                        8.dp,
+                        alignment = Alignment.End
+                    ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    val releaseDownloadUrl = release.downloadUrl
+                    val releaseDownloadUrl32Bit = release.downloadUrl32Bit
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val releaseDownloadUrl = release.downloadUrl
-                        val releaseDownloadUrl32Bit = release.downloadUrl32Bit
                         if (releaseDownloadUrl != null) {
                             Button(
                                 onClick = {
@@ -655,11 +772,77 @@ private fun ReleaseItemCard(
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 16.dp, vertical = 6.dp
+                                ),
                                 modifier = Modifier.height(34.dp)
                             ) {
                                 Text(
-                                    text = if (releaseDownloadUrl32Bit != null) stringResource(R.string.download_64) else stringResource(R.string.download),
+                                    text = if (releaseDownloadUrl32Bit != null) stringResource(R.string.download_64) else stringResource(
+                                        R.string.download
+                                    ), fontSize = 12.5.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        // 仅当包含 32 位安装包时展示
+                        if (releaseDownloadUrl32Bit != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        onDownload(
+                                            releaseDownloadUrl32Bit, "${release.versionName}_32bit"
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 12.dp, vertical = 6.dp
+                                    ),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(
+                                        stringResource(R.string.download_32),
+                                        fontSize = 12.sp,
+                                        color = AccentBlue
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (releaseDownloadUrl != null) {
+                            Button(
+                                onClick = {
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(releaseDownloadUrl)
+                                    ).apply {
+                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        Toast.makeText(
+                                            context, R.string.no_browser_found, Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
+                                contentPadding = PaddingValues(
+                                    horizontal = 16.dp, vertical = 6.dp
+                                ),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Text(
+                                    text = if (releaseDownloadUrl32Bit != null) stringResource(R.string.browser_download_64) else stringResource(R.string.browser_download),
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -670,16 +853,29 @@ private fun ReleaseItemCard(
                         if (releaseDownloadUrl32Bit != null) {
                             OutlinedButton(
                                 onClick = {
-                                    onDownload(
-                                        releaseDownloadUrl32Bit,
-                                        "${release.versionName}_32bit"
-                                    )
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(releaseDownloadUrl32Bit)
+                                    ).apply {
+                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        Toast.makeText(
+                                            context, R.string.no_browser_found, Toast.LENGTH_LONG
+                                        ).show()
+                                    }
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 12.dp, vertical = 6.dp
+                                ),
                                 modifier = Modifier.height(34.dp)
                             ) {
-                                Text(stringResource(R.string.download_32), fontSize = 12.sp, color = AccentBlue)
+                                Text(
+                                    stringResource(R.string.browser_download_32), fontSize = 12.sp, color = AccentBlue
+                                )
                             }
                         }
                     }

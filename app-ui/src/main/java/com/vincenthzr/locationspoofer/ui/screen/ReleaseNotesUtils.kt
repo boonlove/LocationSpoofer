@@ -17,12 +17,12 @@ fun parseAndCategorizeReleaseNotes(releases: List<GithubRelease>): GroupedReleas
 
     val featureHeaderKeywords = listOf(
         "feature", "feat", "add", "new", "improve", "optimize", "enhancement",
-        "功能", "新增", "特性", "新功能", "优化", "改进", "提速", "增强",
+        "功能", "新增", "特性", "新功能", "优化", "改进", "提速", "增强", "\u2728 新增功能", "\u2728 功能特性", "\uD83D\uDD27 优化与改进",
         "ميزة", "جديد", "تحسين", "ترقية", "إضافة"
     )
     val fixHeaderKeywords = listOf(
         "fix", "bug", "crash", "issue", "solve", "repair",
-        "修复", "解决", "崩溃", "问题", "纠正", "故障",
+        "修复", "解决", "崩溃", "问题", "纠正", "故障", "\uD83D\uDC1B 问题修复",
         "إصلاح", "حل", "تصحيح", "عطل"
     )
 

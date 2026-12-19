@@ -68,9 +68,10 @@ class UpdateViewModel(private val context: Context) : ViewModel() {
                         for (j in 0 until assets.length()) {
                             val asset = assets.getJSONObject(j)
                             val assetName = asset.optString("name", "")
-                            if (assetName.endsWith(".apk") && isAssetForCurrentScheme(assetName)) {
+                            if (assetName.endsWith(".apk") && (isAssetForNonScheme(assetName) || isAssetForCurrentScheme(assetName))) {
                                 val url = asset.optString("browser_download_url")
-                                if (assetName.contains("armeabi-v7a") || assetName.contains("32")) {
+                                // 仅以标准 ABI 名判定
+                                if (assetName.contains("armeabi-v7a")) {
                                     downloadUrl32Bit = url
                                 } else if (assetName.contains("arm64-v8a")) {
                                     downloadUrl = url
@@ -170,11 +171,16 @@ class UpdateViewModel(private val context: Context) : ViewModel() {
 }
 
 /**
- * 同一个 Release 里同时挂着两个模拟方案的 APK，文件名形如 LocationSpoofer-<scheme>-<abi>-<tag>.apk
- * （见 .github/workflows/release.yml），只挑和当前安装的方案一致的那一个。
+ * 同一个 Release 里同时挂着两个模拟方案的 APK，文件名形如 LocationSpoofer-<versionName>-<versiomCode>-<scheme>-<abi>-release.apk
+ * ，只挑和当前安装的方案一致的那一个。
  * 引入 scheme 变体之前的旧 Release 文件名里没有方案标记，那时发布的都是非全局（scoped）方案。
  */
 private fun isAssetForCurrentScheme(assetName: String): Boolean {
     val markedGlobal = assetName.contains("-global-")
     return if (BuildConfig.GLOBAL_SCHEME) markedGlobal else !markedGlobal
+}
+
+private fun isAssetForNonScheme(assetName: String): Boolean {
+    return !assetName.contains("-global-") &&
+            !assetName.contains("-scoped-")
 }
