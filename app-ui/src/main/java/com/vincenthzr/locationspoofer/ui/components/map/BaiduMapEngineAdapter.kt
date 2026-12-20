@@ -19,7 +19,8 @@ import com.vincenthzr.locationspoofer.ui.components.MarkerType
 class BaiduMapControllerImpl(
     private val map: BaiduMap,
     private val mapView: TextureMapView,
-    private val context: Context
+    private val context: Context,
+    private val styleId: String = ""
 ) : AppMapController {
     private var isDarkMode: Boolean = false
     private var currentMapType: AppMapType = AppMapType.NORMAL
@@ -27,8 +28,8 @@ class BaiduMapControllerImpl(
     override fun setDarkMode(isDark: Boolean, context: Context) {
         isDarkMode = isDark
         val customStyleOptions = com.baidu.mapapi.map.MapCustomStyleOptions()
-        if (isDark) {
-            customStyleOptions.customStyleId("ed7541b0077ffda0205ff36f2a5633b1")
+        if (isDark && styleId.isNotBlank()) {
+            customStyleOptions.customStyleId(styleId)
             mapView.setMapCustomStyle(
                 customStyleOptions,
                 object : com.baidu.mapapi.map.CustomMapStyleCallBack {
@@ -288,7 +289,9 @@ fun BaiduMapViewContainer(
             baiduMapView.apply {
                 setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
                 map.setOnMapLoadedCallback {
-                    val controller = BaiduMapControllerImpl(map, this, context)
+                    val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+                    val styleId = prefs.getString("baidu_style_id", "") ?: ""
+                    val controller = BaiduMapControllerImpl(map, this, context, styleId)
                     onControllerCreated(controller)
                     controller.setDarkMode(isDark, context)
                     onMapReady(controller)

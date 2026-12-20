@@ -51,6 +51,10 @@ class SettingsManager(context: Context) {
         get() = prefs.getString("baidu_api_key", "") ?: ""
         set(value) = prefs.edit().putString("baidu_api_key", value).apply()
 
+    var baiduStyleId: String
+        get() = prefs.getString("baidu_style_id", "") ?: ""
+        set(value) = prefs.edit().putString("baidu_style_id", value).apply()
+
     var googleApiKey: String
         get() = prefs.getString("google_api_key", "") ?: ""
         set(value) = prefs.edit().putString("google_api_key", value).apply()

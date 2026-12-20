@@ -44,6 +44,7 @@ import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.setAmapApiKey
 import com.vincenthzr.locationspoofer.viewmodel.setBaiduApiKey
+import com.vincenthzr.locationspoofer.viewmodel.setBaiduStyleId
 import com.vincenthzr.locationspoofer.viewmodel.setGoogleApiKey
 import com.vincenthzr.locationspoofer.viewmodel.setKeepLastMapPosition
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
@@ -59,6 +60,7 @@ fun MapEngineSettingsScreen(
     val context = LocalContext.current
     var localAmapApiKey by remember(uiState.amapApiKey) { mutableStateOf(uiState.amapApiKey) }
     var localBaiduApiKey by remember(uiState.baiduApiKey) { mutableStateOf(uiState.baiduApiKey) }
+    var localBaiduStyleId by remember(uiState.baiduStyleId) { mutableStateOf(uiState.baiduStyleId) }
     var localGoogleApiKey by remember(uiState.googleApiKey) { mutableStateOf(uiState.googleApiKey) }
 
     BackHandler(onBack = onClose)
@@ -230,13 +232,22 @@ fun MapEngineSettingsScreen(
                                     }
 
                                     MapEngine.BAIDU -> {
-                                        ModernSettingsInput(
-                                            label = stringResource(R.string.custom_baidu_key),
-                                            value = localBaiduApiKey,
-                                            onValueChange = { localBaiduApiKey = it },
-                                            placeholder = stringResource(R.string.custom_baidu_key_hint),
-                                            isDark = isDark
-                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            ModernSettingsInput(
+                                                label = stringResource(R.string.custom_baidu_key),
+                                                value = localBaiduApiKey,
+                                                onValueChange = { localBaiduApiKey = it },
+                                                placeholder = stringResource(R.string.custom_baidu_key_hint),
+                                                isDark = isDark
+                                            )
+                                            ModernSettingsInput(
+                                                label = stringResource(R.string.custom_baidu_style_id),
+                                                value = localBaiduStyleId,
+                                                onValueChange = { localBaiduStyleId = it },
+                                                placeholder = stringResource(R.string.custom_baidu_style_id_hint),
+                                                isDark = isDark
+                                            )
+                                        }
                                     }
 
                                     MapEngine.GOOGLE -> {
@@ -259,6 +270,7 @@ fun MapEngineSettingsScreen(
                         onClick = {
                             viewModel.setAmapApiKey(localAmapApiKey)
                             viewModel.setBaiduApiKey(localBaiduApiKey)
+                            viewModel.setBaiduStyleId(localBaiduStyleId)
                             viewModel.setGoogleApiKey(localGoogleApiKey)
                             Toast.makeText(
                                 context,

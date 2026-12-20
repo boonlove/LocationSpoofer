@@ -161,6 +161,8 @@
     <string name="custom_amap_key_hint">输入您申请的高德地图 Key</string>
     <string name="custom_baidu_key">自定义百度 API 密钥</string>
     <string name="custom_baidu_key_hint">输入您的百度地图密钥...</string>
+    <string name="custom_baidu_style_id">个性化地图</string>
+    <string name="custom_baidu_style_id_hint">输入您发布的百度地图样式ID</string>
     <string name="custom_google_key">自定义谷歌 API 密钥</string>
     <string name="custom_google_key_hint">输入您的谷歌地图密钥...</string>
     <string name="google_key_required_hint">使用谷歌地图需先在设置中配置个人 Google API 密钥</string>

@@ -66,6 +66,7 @@ internal fun MainViewModel.initialize() {
                 routePlanStage = RoutePlanStage.IDLE,
                 amapApiKey = settingsRepository.getAmapApiKey(),
                 baiduApiKey = settingsRepository.getBaiduApiKey(),
+                baiduStyleId = settingsRepository.getBaiduStyleId(),
                 googleApiKey = settingsRepository.getGoogleApiKey(),
                 appSha1 = getAppSignatureSHA1(),
                 checkBetaUpdates = settingsRepository.checkBetaUpdates
@@ -466,6 +467,11 @@ internal fun MainViewModel.setAmapApiKey(key: String) {
 internal fun MainViewModel.setBaiduApiKey(key: String) {
     settingsRepository.setBaiduApiKey(key)
     _uiState.update { it.copy(baiduApiKey = key) }
+}
+
+internal fun MainViewModel.setBaiduStyleId(styleId: String) {
+    settingsRepository.setBaiduStyleId(styleId)
+    _uiState.update { it.copy(baiduStyleId = styleId) }
 }
 
 internal fun MainViewModel.setGoogleApiKey(key: String) {

@@ -44,6 +44,12 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         settingsManager.baiduApiKey = value
     }
 
+    fun getBaiduStyleId(): String = settingsManager.baiduStyleId
+
+    fun setBaiduStyleId(value: String) {
+        settingsManager.baiduStyleId = value
+    }
+
     fun getGoogleApiKey(): String = settingsManager.googleApiKey
 
     fun setGoogleApiKey(value: String) {

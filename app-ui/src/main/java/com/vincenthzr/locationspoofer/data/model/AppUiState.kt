@@ -123,6 +123,7 @@ data class AppState(
     val mapConfirmedPoint: Pair<Double, Double>? = null,
     val amapApiKey: String = "",
     val baiduApiKey: String = "",
+    val baiduStyleId: String = "",
     val googleApiKey: String = "",
     val wigleToken: String = "",
     val opencellidToken: String = "",
