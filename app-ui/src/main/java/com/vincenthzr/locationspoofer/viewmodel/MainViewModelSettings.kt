@@ -460,33 +460,39 @@ internal fun MainViewModel.cellSignalDbm(cell: org.json.JSONObject, index: Int):
 @android.annotation.SuppressLint("MissingPermission")
 
 internal fun MainViewModel.setAmapApiKey(key: String) {
-    settingsRepository.setAmapApiKey(key)
-    _uiState.update { it.copy(amapApiKey = key) }
+    val sanitizedKey = key.replace("\\s+".toRegex(), "")
+    settingsRepository.setAmapApiKey(sanitizedKey)
+    _uiState.update { it.copy(amapApiKey = sanitizedKey) }
 }
 
 internal fun MainViewModel.setBaiduApiKey(key: String) {
-    settingsRepository.setBaiduApiKey(key)
-    _uiState.update { it.copy(baiduApiKey = key) }
+    val sanitizedKey = key.replace("\\s+".toRegex(), "")
+    settingsRepository.setBaiduApiKey(sanitizedKey)
+    _uiState.update { it.copy(baiduApiKey = sanitizedKey) }
 }
 
 internal fun MainViewModel.setBaiduStyleId(styleId: String) {
-    settingsRepository.setBaiduStyleId(styleId)
-    _uiState.update { it.copy(baiduStyleId = styleId) }
+    val sanitizedStyleId = styleId.replace("\\s+".toRegex(), "")
+    settingsRepository.setBaiduStyleId(sanitizedStyleId)
+    _uiState.update { it.copy(baiduStyleId = sanitizedStyleId) }
 }
 
 internal fun MainViewModel.setGoogleApiKey(key: String) {
-    settingsRepository.setGoogleApiKey(key)
-    _uiState.update { it.copy(googleApiKey = key) }
+    val sanitizedKey = key.replace("\\s+".toRegex(), "")
+    settingsRepository.setGoogleApiKey(sanitizedKey)
+    _uiState.update { it.copy(googleApiKey = sanitizedKey) }
 }
 
 internal fun MainViewModel.setWigleApiToken(token: String) {
-    settingsRepository.setWigleApiToken(token)
-    _uiState.update { it.copy(wigleToken = token) }
+    val sanitizedToken = token.replace("\\s+".toRegex(), "")
+    settingsRepository.setWigleApiToken(sanitizedToken)
+    _uiState.update { it.copy(wigleToken = sanitizedToken) }
 }
 
 internal fun MainViewModel.setOpencellidApiToken(token: String) {
-    settingsRepository.setOpencellidApiToken(token)
-    _uiState.update { it.copy(opencellidToken = token) }
+    val sanitizedToken = token.replace("\\s+".toRegex(), "")
+    settingsRepository.setOpencellidApiToken(sanitizedToken)
+    _uiState.update { it.copy(opencellidToken = sanitizedToken) }
 }
 
 @Suppress("DEPRECATION")
