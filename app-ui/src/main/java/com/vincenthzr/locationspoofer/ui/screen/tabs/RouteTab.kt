@@ -85,6 +85,7 @@ import com.vincenthzr.locationspoofer.viewmodel.toggleMockBluetooth
 import com.vincenthzr.locationspoofer.viewmodel.toggleMockCell
 import com.vincenthzr.locationspoofer.viewmodel.toggleMockWifi
 import com.vincenthzr.locationspoofer.viewmodel.undoLastRoutePoint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -167,10 +168,21 @@ fun RouteTab(
 
     val density = LocalDensity.current
     val bottomActionHeightDp = with(density) { bottomActionHeightPx.toDp() }
+    val isAmapEngine = uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO
+    val lat = uiState.latitudeInput.toDoubleOrNull()
+    val lng = uiState.longitudeInput.toDoubleOrNull()
 
     LaunchedEffect(mapController, uiState.mapType, isActive) {
         if (!isActive) return@LaunchedEffect
         mapController?.setMapType(uiState.mapType)
+        // 高德地图切换地图类型后会把镜头重置到默认位置，需要延迟重新定位到当前坐标
+        val shouldFitRouteBounds = (uiState.routePlanStage == RoutePlanStage.RUNNING ||
+                (uiState.routePlanStage == RoutePlanStage.READY && uiState.selectedCollectionRouteId != null)) &&
+                routePoints.size >= 2
+        if (isAmapEngine && mapController != null && !shouldFitRouteBounds && lat != null && lng != null) {
+            delay(100)
+            mapController?.moveCamera(lat, lng, 15f)
+        }
     }
 
     val manageDataList = manageDataViewModel.uiState.collectAsState().value.dataList
@@ -230,8 +242,6 @@ fun RouteTab(
         }
     }
 
-    val lat = uiState.latitudeInput.toDoubleOrNull()
-    val lng = uiState.longitudeInput.toDoubleOrNull()
     LaunchedEffect(lat, lng, uiState.isSpoofingActive, uiState.routePlanStage) {
         if (uiState.isSpoofingActive && lat != null && lng != null) {
             if (uiState.routePlanStage != RoutePlanStage.RUNNING) {

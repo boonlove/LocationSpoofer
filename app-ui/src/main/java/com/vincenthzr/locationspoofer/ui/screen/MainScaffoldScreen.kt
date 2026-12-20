@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
@@ -39,6 +40,7 @@ import com.vincenthzr.locationspoofer.viewmodel.getIgnoredVersion
 import com.vincenthzr.locationspoofer.viewmodel.handleSpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
+import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -140,6 +142,15 @@ fun MainScaffoldScreen(
         if (selectedTab == 0) {
             mapController?.clear()
             mapController?.setMapType(uiState.mapType)
+            // 同步地图类型，地图引擎为高德地图时，需要并延迟设置地图中心点，否则地图中心点会定位在北京
+            if (mapController != null && (uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO)) {
+                val lat = uiState.latitudeInput.toDoubleOrNull()
+                val lng = uiState.longitudeInput.toDoubleOrNull()
+                if (lat != null && lng != null) {
+                    delay(100)
+                    mapController?.moveCamera(lat, lng, 15f)
+                }
+            }
         }
     }
 

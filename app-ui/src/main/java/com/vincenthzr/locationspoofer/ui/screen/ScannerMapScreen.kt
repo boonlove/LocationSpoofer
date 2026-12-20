@@ -26,11 +26,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.serialization.encodeToString
 import com.vincenthzr.locationspoofer.ui.components.CollectionRouteMapHelper
 import com.vincenthzr.locationspoofer.data.db.CollectionRouteRecord
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.components.MapTypeDialog
@@ -73,6 +75,15 @@ fun ScannerMapScreen(
     // 同步地图类型
     LaunchedEffect(mapController, uiState.mapType) {
         mapController?.setMapType(uiState.mapType)
+        // 同步地图类型，地图引擎为高德地图时，需要并延迟设置地图中心点，否则地图中心点会定位在北京
+        if (mapController != null && (uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO)) {
+            val currentLat = uiState.latitudeInput.toDoubleOrNull()
+            val currentLng = uiState.longitudeInput.toDoubleOrNull()
+            if (currentLat != null && currentLng != null) {
+                delay(100)
+                mapController?.moveCamera(currentLat, currentLng, 16.5f)
+            }
+        }
     }
 
     // 数据变化时刷新覆盖范围，包括数量不变的坐标编辑和重复采集。
