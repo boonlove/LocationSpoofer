@@ -1,5 +1,6 @@
 package com.vincenthzr.locationspoofer.utils
 
+import com.vincenthzr.locationspoofer.data.BuildConfig
 import com.vincenthzr.locationspoofer.data.model.RootSetupTestResult
 import com.vincenthzr.locationspoofer.data.model.RootSolution
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +19,7 @@ class RootManager {
             hasRoot
         }
 
-    suspend fun applyRootBackgroundExemptions(packageName: String = "com.vincenthzr.locationspoofer"): Boolean =
+    suspend fun applyRootBackgroundExemptions(packageName: String = BuildConfig.APPLICATION_ID): Boolean =
         withContext(Dispatchers.IO) {
             val cmds = """
                 dumpsys deviceidle whitelist +$packageName 2>/dev/null || true
@@ -70,13 +71,13 @@ class RootManager {
 
     suspend fun grantMockLocation(): Boolean = withContext(Dispatchers.IO) {
         val result =
-            executeCommand("appops set com.vincenthzr.locationspoofer android:mock_location allow")
+            executeCommand("appops set ${BuildConfig.APPLICATION_ID} android:mock_location allow")
         result != "ERROR"
     }
 
     suspend fun revokeMockLocation(): Boolean = withContext(Dispatchers.IO) {
         val result =
-            executeCommand("appops set com.vincenthzr.locationspoofer android:mock_location default")
+            executeCommand("appops set ${BuildConfig.APPLICATION_ID} android:mock_location default")
         result != "ERROR"
     }
 

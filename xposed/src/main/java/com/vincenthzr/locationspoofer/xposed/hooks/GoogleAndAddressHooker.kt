@@ -16,6 +16,7 @@
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
+import com.vincenthzr.locationspoofer.xposed.BuildConfig
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
 import com.vincenthzr.locationspoofer.xposed.utils.*
 import com.vincenthzr.locationspoofer.xposed.hooks.*
@@ -124,7 +125,7 @@ internal fun LocationHooker.hookGoogleFusedLocation(classLoader: ClassLoader) {
                         XposedHelpers.hookAllMethods(callbackClazz, "onLocationResult") { lChain, _ ->
                             val config = readConfig()
                             if (config != null && config.optBoolean("active", false) &&
-                                currentPackageName.substringBefore(":") != "com.vincenthzr.locationspoofer"
+                                currentPackageName.substringBefore(":") != BuildConfig.APPLICATION_ID
                             ) {
                                 val resultArg = lChain.args.getOrNull(0)
                                 if (resultArg != null) {
@@ -174,7 +175,7 @@ internal fun LocationHooker.hookGoogleFusedLocation(classLoader: ClassLoader) {
                 if (result is android.location.Location) {
                     val config = readConfig()
                     if (config != null && config.optBoolean("active", false) &&
-                        currentPackageName.substringBefore(":") != "com.vincenthzr.locationspoofer"
+                        currentPackageName.substringBefore(":") != BuildConfig.APPLICATION_ID
                     ) {
                         val motion = getCurrentSpoofedMotion("WGS-84")
                         if (motion != null) {

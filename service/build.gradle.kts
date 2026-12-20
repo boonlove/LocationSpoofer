@@ -9,6 +9,7 @@ plugins {
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
 val androidNameSpace = rootProject.extra["androidNameSpace"] as String
+val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 
 android {
     namespace = "${androidNameSpace}.service"
@@ -19,6 +20,9 @@ android {
         // service 本身不区分模拟方案，只是依赖了带 scheme 维度的 :core-data；
         // 最终打进 APK 的 core-data 变体由 :app 的 flavor 决定，这里只影响编译期解析
         missingDimensionStrategy("scheme", "scoped")
+
+        manifestPlaceholders["APPLICATION_ID"] = androidApplicationId
+        buildConfigField("String", "APPLICATION_ID", "\"${androidApplicationId}\"")
     }
 
     compileOptions {
@@ -27,6 +31,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

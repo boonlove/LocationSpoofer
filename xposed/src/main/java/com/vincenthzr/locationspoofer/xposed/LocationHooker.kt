@@ -698,7 +698,7 @@ class LocationHooker : XposedModule() {
                                     lastSpoofedLng = motion.lng
 
                                     val basePkg = currentPackageName.substringBefore(":")
-                                    if (basePkg == "com.vincenthzr.locationspoofer") {
+                                    if (basePkg == BuildConfig.APPLICATION_ID) {
                                         continue
                                     }
 

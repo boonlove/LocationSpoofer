@@ -62,7 +62,7 @@ android {
 
     defaultConfig {
         applicationId = androidApplicationId
-        testInstrumentationRunner = "${androidApplicationId}.SystemFilesInstrumentation"
+        testInstrumentationRunner = "${androidNameSpace}.SystemFilesInstrumentation"
         minSdk = androidMinSdkVersion
         targetSdk = androidTargetSdkVersion
         versionCode = androidVersionCode

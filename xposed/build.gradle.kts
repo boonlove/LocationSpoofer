@@ -8,6 +8,7 @@ plugins {
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
 val androidNameSpace = rootProject.extra["androidNameSpace"] as String
+val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 
 android {
     namespace = "${androidNameSpace}.xposed"
@@ -15,6 +16,8 @@ android {
 
     defaultConfig {
         minSdk = androidMinSdkVersion
+
+        buildConfigField("String", "APPLICATION_ID", "\"${androidApplicationId}\"")
     }
 
     // 与 app/build.gradle.kts 中的 scheme 维度保持一致。

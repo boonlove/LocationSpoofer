@@ -13,8 +13,8 @@ import org.koin.core.component.inject
 
 /**
  * 供 Tasker/MacroDroid 等自动化 App 通过发送广播开启/关闭模拟定位：
- * - com.vincenthzr.locationspoofer.START（附带 int extra "favorite"：收藏列表里的索引，从 0 开始）
- * - com.vincenthzr.locationspoofer.STOP
+ * - ${BuildConfig.APPLICATION_ID}.START（附带 int extra "favorite"：收藏列表里的索引，从 0 开始）
+ * - ${BuildConfig.APPLICATION_ID}.STOP
  * 只能从用户自己已保存的收藏点里选一个启动，不接受外部传入的任意坐标。
  */
 class SpoofingControlReceiver : BroadcastReceiver(), KoinComponent {
@@ -22,8 +22,8 @@ class SpoofingControlReceiver : BroadcastReceiver(), KoinComponent {
     private val settingsRepository: SettingsRepository by inject()
 
     companion object {
-        const val ACTION_START = "com.vincenthzr.locationspoofer.START"
-        const val ACTION_STOP = "com.vincenthzr.locationspoofer.STOP"
+        const val ACTION_START = "${BuildConfig.APPLICATION_ID}.START"
+        const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.STOP"
         const val EXTRA_FAVORITE = "favorite"
     }
 
