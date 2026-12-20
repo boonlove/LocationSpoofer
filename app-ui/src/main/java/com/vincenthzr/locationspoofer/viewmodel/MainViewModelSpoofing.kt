@@ -1,5 +1,6 @@
 package com.vincenthzr.locationspoofer.viewmodel
 
+import android.widget.Toast
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import androidx.lifecycle.viewModelScope
 import com.vincenthzr.locationspoofer.ui.R
@@ -212,6 +213,11 @@ private fun MainViewModel.syncMockSettings() {
 
 internal fun MainViewModel.toggleContinuousScanning() {
     val state = _uiState.value
+    // 定位服务不可用
+    if (!isLocationEnabled(context)) {
+        Toast.makeText(context, context.getString(R.string.location_service_unavailable), Toast.LENGTH_LONG).show()
+        return
+    }
     if (state.isStoppingCollection || state.pendingCollectionLocations.isNotEmpty() || state.pendingCollectionRoute != null) return
     if (state.isSpoofingActive) {
         android.widget.Toast.makeText(

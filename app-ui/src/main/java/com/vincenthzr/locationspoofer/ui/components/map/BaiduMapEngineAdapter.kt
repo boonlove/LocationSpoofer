@@ -258,7 +258,9 @@ fun BaiduMapViewContainer(
     onControllerCreated: (AppMapController) -> Unit
 ) {
     val baiduMapView = remember {
-        TextureMapView(context)
+        TextureMapView(context).apply {
+            showZoomControls(false)
+        }
     }
 
     DisposableEffect(lifecycleOwner.lifecycle, baiduMapView) {

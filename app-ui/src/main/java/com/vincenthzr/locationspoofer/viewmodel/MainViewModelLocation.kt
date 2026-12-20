@@ -1,6 +1,7 @@
 package com.vincenthzr.locationspoofer.viewmodel
 
 import android.content.Context
+import android.widget.Toast
 import java.util.Locale
 import androidx.lifecycle.viewModelScope
 import com.amap.api.location.AMapLocationClient
@@ -20,6 +21,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 // 当前位置获取
 internal fun MainViewModel.fetchCurrentLocation(ctx: Context, forceCallback: ((Double, Double) -> Unit)? = null) {
+    if (!isLocationEnabled(ctx)) {
+        // 定位服务不可用
+        if (forceCallback != null) {
+            Toast.makeText(ctx, ctx.getString(R.string.location_service_unavailable), android.widget.Toast.LENGTH_LONG).show()
+        }
+        return
+    }
     viewModelScope.launch(Dispatchers.Main) {
         val client = try {
             AMapLocationClient(ctx.applicationContext)
@@ -156,6 +164,10 @@ private fun MainViewModel.applyNativeLocation(
 }
 
 internal suspend fun MainViewModel.fetchRealLocationSilent(ctx: Context): Pair<Double, Double>? {
+    if (!isLocationEnabled(ctx)) {
+        // 定位服务不可用
+        return null
+    }
     val amapResult = withTimeoutOrNull(15_000) {
         suspendCancellableCoroutine<Pair<Double, Double>?> { cont ->
             val client = try {
@@ -227,6 +239,13 @@ private suspend fun MainViewModel.fallbackToNativeLocationSilent(
             if (cont.isActive) cont.resume(null)
         }
     }
+}
+
+//  判断设备是否开启了位置服务（GPS/网络定位）
+internal fun MainViewModel.isLocationEnabled(ctx: Context): Boolean {
+    val locationManager = ctx.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+    return locationManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
+            locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
 }
 
 private fun MainViewModel.getNativeConverted(
