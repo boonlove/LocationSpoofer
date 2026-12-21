@@ -4,6 +4,7 @@
 .claude
 .idea/
 .kotlin
+reference
 *.iml
 AGENTS.md
 local.properties
