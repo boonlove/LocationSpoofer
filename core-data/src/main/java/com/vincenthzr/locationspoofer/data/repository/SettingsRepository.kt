@@ -106,13 +106,11 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
 
     fun getAppCoordinateSystems(): Map<String, String> = settingsManager.getAppCoordinateSystems()
 
-    fun setAppCoordinateSystems(map: Map<String, String>) =
-        settingsManager.setAppCoordinateSystems(map)
+    fun setAppCoordinateSystems(map: Map<String, String>) = settingsManager.setAppCoordinateSystems(map)
 
     fun getSystemHookPackages(): Set<String> = settingsManager.getSystemHookPackages()
 
-    fun setSystemHookPackages(packages: Set<String>) =
-        settingsManager.setSystemHookPackages(packages)
+    fun setSystemHookPackages(packages: Set<String>) = settingsManager.setSystemHookPackages(packages)
 
     var isSystemHookGlobalMode: Boolean
         get() = settingsManager.isSystemHookGlobalMode
@@ -122,7 +120,9 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
 
     var forceLocationEnabled: Boolean
         get() = settingsManager.forceLocationEnabled
-        set(value) { settingsManager.forceLocationEnabled = value }
+        set(value) {
+            settingsManager.forceLocationEnabled = value
+        }
 
     var isSpoofingActive: Boolean
         get() = settingsManager.isSpoofingActive

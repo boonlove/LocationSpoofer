@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 object CoordinateUtils {
 
     private const val PI = Math.PI
-    private const val A = 6378245.0           // 克拉索夫斯基椭球体长半轴
+    private const val A = 6378245.0 // 克拉索夫斯基椭球体长半轴
     private const val EE = 0.00669342162296594 // 偏心率平方
     private const val BD_PI = PI * 3000.0 / 180.0
 
@@ -90,7 +90,5 @@ object CoordinateUtils {
         return ret
     }
 
-    private fun outOfChina(lat: Double, lng: Double): Boolean {
-        return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271
-    }
+    private fun outOfChina(lat: Double, lng: Double): Boolean = lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271
 }

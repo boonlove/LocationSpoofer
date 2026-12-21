@@ -2,7 +2,9 @@ package com.vincenthzr.locationspoofer.ui.components.map
 
 import android.content.Context
 import android.os.Bundle
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -23,7 +25,7 @@ import com.vincenthzr.locationspoofer.ui.components.MarkerType
 
 class AMapControllerImpl(
     private val map: AMap,
-    private val context: Context
+    private val context: Context,
 ) : AppMapController {
     private var isDarkMode: Boolean = false
     private var currentMapType: AppMapType = AppMapType.NORMAL
@@ -41,7 +43,7 @@ class AMapControllerImpl(
         map.addPolyline(
             AMapPolylineOptions().color(colorInt).width(width).apply {
                 points.forEach { add(AMapLatLng(it.first, it.second)) }
-            }
+            },
         )
     }
 
@@ -51,7 +53,7 @@ class AMapControllerImpl(
         radius: Double,
         fillColorInt: Int,
         strokeColorInt: Int,
-        strokeWidth: Float
+        strokeWidth: Float,
     ) {
         map.addCircle(
             com.amap.api.maps.model.CircleOptions()
@@ -59,7 +61,7 @@ class AMapControllerImpl(
                 .radius(radius)
                 .fillColor(fillColorInt)
                 .strokeColor(strokeColorInt)
-                .strokeWidth(strokeWidth)
+                .strokeWidth(strokeWidth),
         )
     }
 
@@ -67,7 +69,7 @@ class AMapControllerImpl(
         lat: Double,
         lng: Double,
         title: String,
-        type: MarkerType
+        type: MarkerType,
     ): AppMapMarker {
         val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, title, type)
         val marker = map.addMarker(
@@ -75,7 +77,7 @@ class AMapControllerImpl(
                 .position(AMapLatLng(lat, lng))
                 .title(title)
                 .icon(BitmapDescriptorFactory.fromBitmap(bitmap))
-                .anchor(0.5f, 0.9f)
+                .anchor(0.5f, 0.9f),
         )
         return object : AppMapMarker {
             override fun setPosition(lat: Double, lng: Double) {
@@ -85,13 +87,16 @@ class AMapControllerImpl(
     }
 
     override fun animateCamera(lat: Double, lng: Double, zoom: Float?) {
-        if (zoom != null) map.animateCamera(
-            CameraUpdateFactory.newLatLngZoom(
-                AMapLatLng(lat, lng),
-                zoom
+        if (zoom != null) {
+            map.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    AMapLatLng(lat, lng),
+                    zoom,
+                ),
             )
-        )
-        else map.animateCamera(CameraUpdateFactory.newLatLng(AMapLatLng(lat, lng)))
+        } else {
+            map.animateCamera(CameraUpdateFactory.newLatLng(AMapLatLng(lat, lng)))
+        }
     }
 
     override fun fitBounds(points: List<Pair<Double, Double>>, padding: Int) {
@@ -103,7 +108,7 @@ class AMapControllerImpl(
         paddingLeft: Int,
         paddingTop: Int,
         paddingRight: Int,
-        paddingBottom: Int
+        paddingBottom: Int,
     ) {
         if (points.isEmpty()) return
         val builder = com.amap.api.maps.model.LatLngBounds.Builder()
@@ -117,15 +122,15 @@ class AMapControllerImpl(
                         paddingLeft,
                         paddingRight,
                         paddingTop,
-                        paddingBottom
-                    )
+                        paddingBottom,
+                    ),
                 )
             } catch (t: Throwable) {
                 map.animateCamera(
                     CameraUpdateFactory.newLatLngBounds(
                         bounds,
-                        maxOf(paddingLeft, paddingRight, paddingTop, paddingBottom)
-                    )
+                        maxOf(paddingLeft, paddingRight, paddingTop, paddingBottom),
+                    ),
                 )
             }
         } catch (e: Exception) {
@@ -134,13 +139,16 @@ class AMapControllerImpl(
     }
 
     override fun moveCamera(lat: Double, lng: Double, zoom: Float?) {
-        if (zoom != null) map.moveCamera(
-            CameraUpdateFactory.newLatLngZoom(
-                AMapLatLng(lat, lng),
-                zoom
+        if (zoom != null) {
+            map.moveCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    AMapLatLng(lat, lng),
+                    zoom,
+                ),
             )
-        )
-        else map.moveCamera(CameraUpdateFactory.newLatLng(AMapLatLng(lat, lng)))
+        } else {
+            map.moveCamera(CameraUpdateFactory.newLatLng(AMapLatLng(lat, lng)))
+        }
     }
 
     override val cameraTargetLat: Double? get() = map.cameraPosition?.target?.latitude
@@ -186,7 +194,7 @@ class AMapControllerImpl(
                     cameraPosition.target,
                     cameraPosition.zoom,
                     0f,
-                    cameraPosition.bearing
+                    cameraPosition.bearing,
                 )
                 map.moveCamera(CameraUpdateFactory.newCameraPosition(newCam))
             }
@@ -198,7 +206,7 @@ class AMapControllerImpl(
                     cameraPosition.target,
                     cameraPosition.zoom,
                     0f,
-                    cameraPosition.bearing
+                    cameraPosition.bearing,
                 )
                 map.moveCamera(CameraUpdateFactory.newCameraPosition(newCam))
             }
@@ -210,7 +218,7 @@ class AMapControllerImpl(
                     cameraPosition.target,
                     cameraPosition.zoom,
                     45f,
-                    cameraPosition.bearing
+                    cameraPosition.bearing,
                 )
                 map.moveCamera(CameraUpdateFactory.newCameraPosition(newCam))
             }
@@ -223,9 +231,9 @@ fun AMapViewContainer(
     context: Context,
     lifecycleOwner: LifecycleOwner,
     isDark: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
 ) {
     val amapView = remember {
         val view = TextureMapView(context)
@@ -256,7 +264,10 @@ fun AMapViewContainer(
     AndroidView(
         factory = {
             amapView.apply {
-                setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
+                setOnTouchListener { v, _ ->
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    false
+                }
                 map.setOnMapLoadedListener {
                     val controller = AMapControllerImpl(map, context)
                     onControllerCreated(controller)
@@ -265,6 +276,6 @@ fun AMapViewContainer(
                 }
             }
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }

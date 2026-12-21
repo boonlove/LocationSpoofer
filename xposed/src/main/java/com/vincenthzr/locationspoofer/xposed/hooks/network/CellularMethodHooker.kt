@@ -11,27 +11,23 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks.network
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.Member
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import io.github.libxposed.api.XposedInterface
 
 /**
  * 蜂窝网络环境伪造模块 (Cellular Environment Hooker - 基站数据)
- * 
+ *
  * 上下文:
  * 现代手机定位是 "融合定位"。如果我们在北京，但手机连着的 4G/5G 手机基站显示在上海，
  * 地图 SDK 会立刻判定定位异常 (坐标在北京和上海之间横跳)。
- * 
+ *
  * 作用:
  * 把设备的基站 (CellInfo, CellLocation, ServiceState) 强制篡改为与伪造位置相符的数据。
  * 关键部分解释:
@@ -44,7 +40,7 @@ import io.github.libxposed.api.*
 
 internal fun LocationHooker.hookCellEnvironment(
     classLoader: ClassLoader,
-    isCoreSystemProcess: Boolean = false
+    isCoreSystemProcess: Boolean = false,
 ) {
     XposedBridge.logOpenCellId("Installing cell hooks classLoader=$classLoader")
 
@@ -56,7 +52,7 @@ internal fun LocationHooker.hookCellEnvironment(
             XposedBridge.logOpenCellIdEvery(
                 "$methodName:config-null",
                 "$methodName skipped: config=null",
-                30_000L
+                30_000L,
             )
             return chain.proceed(chain.args.toTypedArray())
         }
@@ -64,7 +60,7 @@ internal fun LocationHooker.hookCellEnvironment(
             XposedBridge.logOpenCellIdEvery(
                 "$methodName:inactive",
                 "$methodName skipped: active=false",
-                30_000L
+                30_000L,
             )
             return chain.proceed(chain.args.toTypedArray())
         }
@@ -74,7 +70,7 @@ internal fun LocationHooker.hookCellEnvironment(
         val cellCountForLog = config.optJSONArray("cell_json")?.length() ?: 0
         XposedBridge.logOpenCellIdEvery(
             "$methodName:called:$mockCellForLog:$cellCountForLog",
-            "$methodName called active=true mockCell=$mockCellForLog cellJsonCount=$cellCountForLog lat=$lat lng=$lng"
+            "$methodName called active=true mockCell=$mockCellForLog cellJsonCount=$cellCountForLog lat=$lat lng=$lng",
         )
 
         when (methodName) {
@@ -83,7 +79,8 @@ internal fun LocationHooker.hookCellEnvironment(
                     val mockCell = config.optBoolean("mock_cell", true)
                     if (mockCell) {
                         val gsmCellLocationClass = XposedHelpers.findClass(
-                            "android.telephony.gsm.GsmCellLocation", classLoader
+                            "android.telephony.gsm.GsmCellLocation",
+                            classLoader,
                         )
                         val fakeLocation = XposedHelpers.newInstance(gsmCellLocationClass)
                         val cellArray = config.optJSONArray("cell_json")
@@ -116,7 +113,7 @@ internal fun LocationHooker.hookCellEnvironment(
                         val fakeCells = buildFakeCellInfoList(classLoader, lat, lng, config)
                         XposedBridge.logOpenCellIdEvery(
                             "getAllCellInfo:return:${fakeCells.size}",
-                            "getAllCellInfo returning fakeCells=${fakeCells.size}"
+                            "getAllCellInfo returning fakeCells=${fakeCells.size}",
                         )
                         return fakeCells
                     } else {
@@ -141,19 +138,19 @@ internal fun LocationHooker.hookCellEnvironment(
         XposedHelpers.hookMethod(
             "android.telephony.TelephonyManager",
             classLoader,
-            "getAllCellInfo"
+            "getAllCellInfo",
         ) { chain, method -> return@hookMethod handleCellMethod(chain, method) }
 
         XposedHelpers.hookMethod(
             "android.telephony.TelephonyManager",
             classLoader,
-            "getCellLocation"
+            "getCellLocation",
         ) { chain, method -> return@hookMethod handleCellMethod(chain, method) }
 
         XposedHelpers.hookMethod(
             "android.telephony.TelephonyManager",
             classLoader,
-            "getNeighboringCellInfo"
+            "getNeighboringCellInfo",
         ) { chain, method -> return@hookMethod handleCellMethod(chain, method) }
         XposedBridge.logOpenCellId("Installed TelephonyManager getAllCellInfo/getCellLocation/getNeighboringCellInfo hooks")
     } catch (e: Throwable) {
@@ -165,7 +162,7 @@ internal fun LocationHooker.hookCellEnvironment(
     // 高德用 getNetworkOperator() 验证基站数据是否与 GPS 位置地理一致
     fun handleTelephonyMeta(
         chain: XposedInterface.Chain,
-        method: java.lang.reflect.Executable
+        method: java.lang.reflect.Executable,
     ): Any? {
         val methodName = method.name
         val config = readConfig()
@@ -173,7 +170,7 @@ internal fun LocationHooker.hookCellEnvironment(
             XposedBridge.logOpenCellIdEvery(
                 "$methodName:config-null",
                 "$methodName skipped: config=null",
-                30_000L
+                30_000L,
             )
             return chain.proceed(chain.args.toTypedArray())
         }
@@ -181,7 +178,7 @@ internal fun LocationHooker.hookCellEnvironment(
             XposedBridge.logOpenCellIdEvery(
                 "$methodName:inactive",
                 "$methodName skipped: active=false",
-                30_000L
+                30_000L,
             )
             return chain.proceed(chain.args.toTypedArray())
         }
@@ -189,7 +186,7 @@ internal fun LocationHooker.hookCellEnvironment(
         val cellArray = if (mockCell) config.optJSONArray("cell_json") else null
         XposedBridge.logOpenCellIdEvery(
             "$methodName:called:$mockCell:${cellArray?.length() ?: 0}",
-            "$methodName called mockCell=$mockCell cellJsonCount=${cellArray?.length() ?: 0}"
+            "$methodName called mockCell=$mockCell cellJsonCount=${cellArray?.length() ?: 0}",
         )
         when (methodName) {
             "getNetworkOperator" -> {
@@ -200,7 +197,7 @@ internal fun LocationHooker.hookCellEnvironment(
                     val operator = String.format(java.util.Locale.US, "%d%02d", mcc, mnc)
                     XposedBridge.logOpenCellIdEvery(
                         "getNetworkOperator:return:$operator",
-                        "getNetworkOperator returning $operator"
+                        "getNetworkOperator returning $operator",
                     )
                     return operator
                 } else if (!mockCell) {
@@ -214,7 +211,7 @@ internal fun LocationHooker.hookCellEnvironment(
                         cellArray.getJSONObject(0),
                         "mnc",
                         "net",
-                        default = 0
+                        default = 0,
                     )
                     val result = when (mnc) {
                         0, 2, 7 -> "中国移动"
@@ -223,8 +220,8 @@ internal fun LocationHooker.hookCellEnvironment(
                         else -> "中国移动"
                     }
                     XposedBridge.logOpenCellIdEvery(
-                        "getNetworkOperatorName:return:${result}",
-                        "getNetworkOperatorName returning ${result}"
+                        "getNetworkOperatorName:return:$result",
+                        "getNetworkOperatorName returning $result",
                     )
                     return result
                 } else if (!mockCell) {
@@ -232,32 +229,42 @@ internal fun LocationHooker.hookCellEnvironment(
                 }
             }
 
-            "getSimOperator" -> { /* 保留真实值 */
+            "getSimOperator" -> {
+                /* 保留真实值 */
             }
 
-            "getSimOperatorName" -> { /* 保留真实值 */
+            "getSimOperatorName" -> {
+                /* 保留真实值 */
             }
 
             "getNetworkType" -> return if (mockCell) 13 else 0
+
             "getDataNetworkType" -> return if (mockCell) 13 else 0
-            "getPhoneType" -> return 1      // GSM 电话类型
+
+            "getPhoneType" -> return 1
+
+            // GSM 电话类型
             "getServiceState", "getServiceStateForSlot" -> {
-                if (mockCell) buildFakeServiceState(classLoader, cellArray)?.let {
-                    XposedBridge.logOpenCellIdEvery(
-                        "$methodName:return-service-state",
-                        "$methodName returning fake ServiceState"
-                    )
-                    return it
+                if (mockCell) {
+                    buildFakeServiceState(classLoader, cellArray)?.let {
+                        XposedBridge.logOpenCellIdEvery(
+                            "$methodName:return-service-state",
+                            "$methodName returning fake ServiceState",
+                        )
+                        return it
+                    }
                 }
             }
 
             "getSignalStrength" -> {
-                if (mockCell) buildFakeSignalStrength(classLoader, config)?.let {
-                    XposedBridge.logOpenCellIdEvery(
-                        "getSignalStrength:return-signal-strength",
-                        "getSignalStrength returning fake SignalStrength"
-                    )
-                    return it
+                if (mockCell) {
+                    buildFakeSignalStrength(classLoader, config)?.let {
+                        XposedBridge.logOpenCellIdEvery(
+                            "getSignalStrength:return-signal-strength",
+                            "getSignalStrength returning fake SignalStrength",
+                        )
+                        return it
+                    }
                 }
             }
         }
@@ -265,15 +272,20 @@ internal fun LocationHooker.hookCellEnvironment(
     }
 
     val telephonyMetaMethods = listOf(
-        "getNetworkOperator", "getNetworkOperatorName",
-        "getNetworkType", "getDataNetworkType", "getPhoneType",
-        "getServiceState", "getServiceStateForSlot", "getSignalStrength"
+        "getNetworkOperator",
+        "getNetworkOperatorName",
+        "getNetworkType",
+        "getDataNetworkType",
+        "getPhoneType",
+        "getServiceState",
+        "getServiceStateForSlot",
+        "getSignalStrength",
     )
     for (method in telephonyMetaMethods) {
         try {
             XposedHelpers.hookAllMethods(
                 XposedHelpers.findClass("android.telephony.TelephonyManager", classLoader),
-                method
+                method,
             ) { chain, method -> return@hookAllMethods handleTelephonyMeta(chain, method) }
             XposedBridge.logOpenCellId("Installed TelephonyManager.$method hook")
         } catch (e: Throwable) {
@@ -286,16 +298,18 @@ internal fun LocationHooker.hookCellEnvironment(
     // 绕过 getAllCellInfo() 的 Hook 获取真实基站数据
     try {
         XposedHelpers.hookMethod(
-            "android.telephony.TelephonyManager", classLoader, "listen",
+            "android.telephony.TelephonyManager",
+            classLoader,
+            "listen",
             "android.telephony.PhoneStateListener",
-            Int::class.javaPrimitiveType!!
+            Int::class.javaPrimitiveType!!,
         ) { chain, method ->
             val config = readConfig()
             if (config == null) {
                 XposedBridge.logOpenCellIdEvery(
                     "listen:config-null",
                     "TelephonyManager.listen skipped: config=null",
-                    30_000L
+                    30_000L,
                 )
                 return@hookMethod chain.proceed(chain.args.toTypedArray())
             }
@@ -303,7 +317,7 @@ internal fun LocationHooker.hookCellEnvironment(
                 XposedBridge.logOpenCellIdEvery(
                     "listen:inactive",
                     "TelephonyManager.listen skipped: active=false",
-                    30_000L
+                    30_000L,
                 )
                 return@hookMethod chain.proceed(chain.args.toTypedArray())
             }
@@ -325,9 +339,9 @@ internal fun LocationHooker.hookCellEnvironment(
                 "listen:called:${listener.javaClass.name}:$originalEvents:$mockCell:$cellJsonCount",
                 "TelephonyManager.listen called listener=${listener.javaClass.name} events=0x${
                     originalEvents.toString(
-                        16
+                        16,
                     )
-                } mockCell=$mockCell cellJsonCount=$cellJsonCount"
+                } mockCell=$mockCell cellJsonCount=$cellJsonCount",
             )
             val fakeCells by lazy {
                 if (mockCell) {
@@ -340,7 +354,8 @@ internal fun LocationHooker.hookCellEnvironment(
                 try {
                     if (mockCell) {
                         val gsmCellLocationClass = XposedHelpers.findClass(
-                            "android.telephony.gsm.GsmCellLocation", classLoader
+                            "android.telephony.gsm.GsmCellLocation",
+                            classLoader,
                         )
                         val fakeLocation =
                             XposedHelpers.newInstance(gsmCellLocationClass)
@@ -359,16 +374,16 @@ internal fun LocationHooker.hookCellEnvironment(
                             fakeLocation,
                             "setLacAndCid",
                             lac,
-                            cid
+                            cid,
                         )
                         XposedHelpers.callMethod(
                             listener,
                             "onCellLocationChanged",
-                            fakeLocation
+                            fakeLocation,
                         )
                         XposedBridge.logOpenCellIdEvery(
                             "listen:onCellLocationChanged:$lac:$cid",
-                            "listen dispatched onCellLocationChanged lac=$lac cid=$cid"
+                            "listen dispatched onCellLocationChanged lac=$lac cid=$cid",
                         )
                     }
                 } catch (e: Throwable) {
@@ -380,7 +395,7 @@ internal fun LocationHooker.hookCellEnvironment(
                     XposedHelpers.callMethod(listener, "onCellInfoChanged", fakeCells)
                     XposedBridge.logOpenCellIdEvery(
                         "listen:onCellInfoChanged:${fakeCells.size}",
-                        "listen dispatched onCellInfoChanged fakeCells=${fakeCells.size}"
+                        "listen dispatched onCellInfoChanged fakeCells=${fakeCells.size}",
                     )
                 } catch (e: Throwable) {
                     XposedBridge.logOpenCellId("listen onCellInfoChanged failed: $e")
@@ -393,12 +408,12 @@ internal fun LocationHooker.hookCellEnvironment(
                             XposedHelpers.callMethod(
                                 listener,
                                 "onServiceStateChanged",
-                                it
+                                it,
                             )
                         }
                     XposedBridge.logOpenCellIdEvery(
                         "listen:onServiceStateChanged",
-                        "listen dispatched onServiceStateChanged"
+                        "listen dispatched onServiceStateChanged",
                     )
                 } catch (e: Throwable) {
                     XposedBridge.logOpenCellId("listen onServiceStateChanged failed: $e")
@@ -411,12 +426,12 @@ internal fun LocationHooker.hookCellEnvironment(
                             XposedHelpers.callMethod(
                                 listener,
                                 "onSignalStrengthsChanged",
-                                it
+                                it,
                             )
                         }
                     XposedBridge.logOpenCellIdEvery(
                         "listen:onSignalStrengthsChanged",
-                        "listen dispatched onSignalStrengthsChanged"
+                        "listen dispatched onSignalStrengthsChanged",
                     )
                 } catch (e: Throwable) {
                     XposedBridge.logOpenCellId("listen onSignalStrengthsChanged failed: $e")
@@ -425,17 +440,17 @@ internal fun LocationHooker.hookCellEnvironment(
             var events = originalEvents
             // 移除会泄漏真实蜂窝环境的标志位
             // 这样系统就不会将真实的基站变更回调给应用
-            events = events and 0x1.inv()    // 监听服务状态
-            events = events and 0x10.inv()   // 监听基站位置
-            events = events and 0x100.inv()  // 监听信号强度
-            events = events and 0x400.inv()  // 监听基站信息
+            events = events and 0x1.inv() // 监听服务状态
+            events = events and 0x10.inv() // 监听基站位置
+            events = events and 0x100.inv() // 监听信号强度
+            events = events and 0x400.inv() // 监听基站信息
             val newArgs = chain.args.toTypedArray().clone()
             if (newArgs.size > 1) {
                 newArgs[1] = events
             }
             XposedBridge.logOpenCellIdEvery(
                 "listen:sanitized:$originalEvents:$events",
-                "TelephonyManager.listen sanitized events=0x${events.toString(16)}"
+                "TelephonyManager.listen sanitized events=0x${events.toString(16)}",
             )
             return@hookMethod chain.proceed(newArgs)
         }
@@ -448,14 +463,14 @@ internal fun LocationHooker.hookCellEnvironment(
     try {
         XposedHelpers.hookAllMethods(
             XposedHelpers.findClass("android.telephony.TelephonyManager", classLoader),
-            "requestCellInfoUpdate"
+            "requestCellInfoUpdate",
         ) { chain, method ->
             val config = readConfig()
             if (config == null) {
                 XposedBridge.logOpenCellIdEvery(
                     "requestCellInfoUpdate:config-null",
                     "requestCellInfoUpdate skipped: config=null",
-                    30_000L
+                    30_000L,
                 )
                 return@hookAllMethods chain.proceed(chain.args.toTypedArray())
             }
@@ -463,7 +478,7 @@ internal fun LocationHooker.hookCellEnvironment(
                 XposedBridge.logOpenCellIdEvery(
                     "requestCellInfoUpdate:inactive",
                     "requestCellInfoUpdate skipped: active=false",
-                    30_000L
+                    30_000L,
                 )
                 return@hookAllMethods chain.proceed(chain.args.toTypedArray())
             }
@@ -473,7 +488,7 @@ internal fun LocationHooker.hookCellEnvironment(
             val callback = chain.args[1] ?: return@hookAllMethods null
             XposedBridge.logOpenCellIdEvery(
                 "requestCellInfoUpdate:called:${callback.javaClass.name}",
-                "requestCellInfoUpdate called callback=${callback.javaClass.name} args=${chain.args.size}"
+                "requestCellInfoUpdate called callback=${callback.javaClass.name} args=${chain.args.size}",
             )
 
             val mockCell = config.optBoolean("mock_cell", true)
@@ -509,14 +524,14 @@ internal fun LocationHooker.hookCellEnvironment(
     try {
         XposedHelpers.hookAllMethods(
             XposedHelpers.findClass("android.telephony.TelephonyManager", classLoader),
-            "registerTelephonyCallback"
+            "registerTelephonyCallback",
         ) { chain, method ->
             val config = readConfig()
             if (config == null) {
                 XposedBridge.logOpenCellIdEvery(
                     "registerTelephonyCallback:config-null",
                     "registerTelephonyCallback skipped: config=null",
-                    30_000L
+                    30_000L,
                 )
                 return@hookAllMethods chain.proceed(chain.args.toTypedArray())
             }
@@ -524,19 +539,21 @@ internal fun LocationHooker.hookCellEnvironment(
                 XposedBridge.logOpenCellIdEvery(
                     "registerTelephonyCallback:inactive",
                     "registerTelephonyCallback skipped: active=false",
-                    30_000L
+                    30_000L,
                 )
                 return@hookAllMethods chain.proceed(chain.args.toTypedArray())
             }
 
             // 找到 TelephonyCallback 实例参数
             val callback = chain.args.firstOrNull { arg ->
-                arg != null && (arg.javaClass.interfaces.any { iface ->
-                    iface.name.contains("TelephonyCallback")
-                } || LocationHooker.hasTypeByName(
-                    arg.javaClass,
-                    "android.telephony.TelephonyCallback"
-                ))
+                arg != null && (
+                    arg.javaClass.interfaces.any { iface ->
+                        iface.name.contains("TelephonyCallback")
+                    } || LocationHooker.hasTypeByName(
+                        arg.javaClass,
+                        "android.telephony.TelephonyCallback",
+                    )
+                    )
             }
             if (callback == null) {
                 XposedBridge.logOpenCellId("registerTelephonyCallback called but callback not found args=${chain.args.map { it?.javaClass?.name }}")
@@ -546,39 +563,41 @@ internal fun LocationHooker.hookCellEnvironment(
             val callbackClass = callback.javaClass
             XposedBridge.logOpenCellIdEvery(
                 "registerTelephonyCallback:called:${callbackClass.name}",
-                "registerTelephonyCallback called callback=${callbackClass.name} interfaces=${callbackClass.interfaces.joinToString { it.name }}"
+                "registerTelephonyCallback called callback=${callbackClass.name} interfaces=${callbackClass.interfaces.joinToString { it.name }}",
             )
 
             if (isTelephonyCallbackListener(
                     classLoader,
                     callback,
-                    "CellInfoListener"
+                    "CellInfoListener",
                 )
             ) {
                 XposedBridge.logOpenCellIdEvery(
                     "registerTelephonyCallback:CellInfoListener:${callbackClass.name}",
                     "registerTelephonyCallback installing CellInfoListener hook on ${callbackClass.name}",
-                    60_000L
+                    60_000L,
                 )
                 XposedHelpers.hookAllMethods(
                     callbackClass,
-                    "onCellInfoChanged"
+                    "onCellInfoChanged",
                 ) { innerChain, _ ->
                     val freshConfig = readConfig() ?: return@hookAllMethods innerChain.proceed(
-                        innerChain.args.toTypedArray()
+                        innerChain.args.toTypedArray(),
                     )
                     if (!freshConfig.optBoolean(
                             "active",
-                            false
+                            false,
                         )
-                    ) return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
+                    ) {
+                        return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
+                    }
                     val lat = freshConfig.optDouble("lat", 0.0)
                     val lng = freshConfig.optDouble("lng", 0.0)
                     val fakeCells = buildFakeCellInfoList(
                         classLoader,
                         lat,
                         lng,
-                        freshConfig
+                        freshConfig,
                     )
                     val newArgs = innerChain.args.toTypedArray().clone()
                     if (newArgs.isNotEmpty()) {
@@ -592,29 +611,31 @@ internal fun LocationHooker.hookCellEnvironment(
             if (isTelephonyCallbackListener(
                     classLoader,
                     callback,
-                    "ServiceStateListener"
+                    "ServiceStateListener",
                 )
             ) {
                 XposedBridge.logOpenCellIdEvery(
                     "registerTelephonyCallback:ServiceStateListener:${callbackClass.name}",
                     "registerTelephonyCallback installing ServiceStateListener hook on ${callbackClass.name}",
-                    60_000L
+                    60_000L,
                 )
                 XposedHelpers.hookAllMethods(
                     callbackClass,
-                    "onServiceStateChanged"
+                    "onServiceStateChanged",
                 ) { innerChain, _ ->
                     val freshConfig = readConfig() ?: return@hookAllMethods innerChain.proceed(
-                        innerChain.args.toTypedArray()
+                        innerChain.args.toTypedArray(),
                     )
                     if (!freshConfig.optBoolean(
                             "active",
-                            false
+                            false,
                         )
-                    ) return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
+                    ) {
+                        return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
+                    }
                     val fakeState = buildFakeServiceState(
                         classLoader,
-                        freshConfig.optJSONArray("cell_json")
+                        freshConfig.optJSONArray("cell_json"),
                     )
                     val newArgs = innerChain.args.toTypedArray().clone()
                     if (fakeState != null && newArgs.isNotEmpty()) {
@@ -628,26 +649,28 @@ internal fun LocationHooker.hookCellEnvironment(
             if (isTelephonyCallbackListener(
                     classLoader,
                     callback,
-                    "SignalStrengthsListener"
+                    "SignalStrengthsListener",
                 )
             ) {
                 XposedBridge.logOpenCellIdEvery(
                     "registerTelephonyCallback:SignalStrengthsListener:${callbackClass.name}",
                     "registerTelephonyCallback installing SignalStrengthsListener hook on ${callbackClass.name}",
-                    60_000L
+                    60_000L,
                 )
                 XposedHelpers.hookAllMethods(
                     callbackClass,
-                    "onSignalStrengthsChanged"
+                    "onSignalStrengthsChanged",
                 ) { innerChain, _ ->
                     val freshConfig = readConfig() ?: return@hookAllMethods innerChain.proceed(
-                        innerChain.args.toTypedArray()
+                        innerChain.args.toTypedArray(),
                     )
                     if (!freshConfig.optBoolean(
                             "active",
-                            false
+                            false,
                         )
-                    ) return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
+                    ) {
+                        return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
+                    }
                     val fakeSignal = buildFakeSignalStrength(classLoader, freshConfig)
                     val newArgs = innerChain.args.toTypedArray().clone()
                     if (fakeSignal != null && newArgs.isNotEmpty()) {

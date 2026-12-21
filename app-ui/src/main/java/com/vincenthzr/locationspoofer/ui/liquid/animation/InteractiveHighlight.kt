@@ -13,13 +13,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.util.fastCoerceIn
+import com.vincenthzr.locationspoofer.ui.liquid.animation.modifier.inspectDragGestures
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import com.vincenthzr.locationspoofer.ui.liquid.animation.modifier.inspectDragGestures
 
 class InteractiveHighlight(
     val animationScope: CoroutineScope,
-    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
+    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset },
 ) {
 
     private val pressProgressAnimationSpec =
@@ -41,7 +41,7 @@ class InteractiveHighlight(
             if (progress > 0f) {
                 drawRect(
                     Color.White.copy(0.06f * progress),
-                    blendMode = BlendMode.Plus
+                    blendMode = BlendMode.Plus,
                 )
                 drawRect(
                     brush = Brush.radialGradient(
@@ -58,7 +58,7 @@ class InteractiveHighlight(
                         },
                         radius = size.minDimension * 1.2f,
                     ),
-                    blendMode = BlendMode.Plus
+                    blendMode = BlendMode.Plus,
                 )
             }
 
@@ -86,7 +86,7 @@ class InteractiveHighlight(
                         launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
                         launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
                     }
-                }
+                },
             ) { change, _ ->
                 animationScope.launch { positionAnimation.snapTo(change.position) }
             }

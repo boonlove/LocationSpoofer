@@ -1,7 +1,17 @@
 package com.vincenthzr.locationspoofer.ui.screen.tabs.location
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,7 +22,11 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,8 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
@@ -43,38 +57,38 @@ fun SavedLocationsCard(
     onDelete: (SavedLocation) -> Unit,
     onToggleExpand: () -> Unit,
     onOpenManageDialog: () -> Unit,
-    dragGestureModifier: Modifier = Modifier
+    dragGestureModifier: Modifier = Modifier,
 ) {
     val textSecondary = AppColors.textSecondary(isDark)
 
     MiuixCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
-        insideMargin = PaddingValues(14.dp)
+        insideMargin = PaddingValues(14.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // 卡片头部（支持拖拽展开/折叠）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(dragGestureModifier),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(9.dp))
                         .background(AccentOrange.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Rounded.Star,
                         contentDescription = null,
                         tint = AccentOrange,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(17.dp),
                     )
                 }
                 Spacer(Modifier.width(8.dp))
@@ -82,22 +96,22 @@ fun SavedLocationsCard(
                     text = stringResource(R.string.saved_locations_card_title),
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(
-                            if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+                            if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
                         )
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = "${savedLocations.size}",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     )
                 }
 
@@ -106,26 +120,26 @@ fun SavedLocationsCard(
                 if (savedLocations.isNotEmpty()) {
                     TextButton(
                         onClick = onOpenManageDialog,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.saved_locations),
                             fontSize = 12.sp,
                             color = AccentBlue,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                     }
                 }
 
                 IconButton(
                     onClick = onToggleExpand,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(28.dp),
                 ) {
                     Icon(
                         if (panelState == LocationPanelState.EXPANDED) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -137,26 +151,25 @@ fun SavedLocationsCard(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (isDark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.02f)
+                            if (isDark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.02f),
                         )
-                        .padding(vertical = 14.dp, horizontal = 12.dp)
-                        .then(dragGestureModifier),
-                    contentAlignment = Alignment.Center
+                        .padding(vertical = 14.dp, horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
                             Icons.Rounded.StarOutline,
                             contentDescription = null,
                             tint = textSecondary.copy(alpha = 0.4f),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = stringResource(R.string.no_saved_locations_card_hint),
                             fontSize = 12.sp,
-                            color = textSecondary.copy(alpha = 0.7f)
+                            color = textSecondary.copy(alpha = 0.7f),
                         )
                     }
                 }
@@ -165,17 +178,17 @@ fun SavedLocationsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 260.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(
                         items = savedLocations,
-                        key = { "${it.name}_${it.lat}_${it.lng}" }
+                        key = { "${it.name}_${it.lat}_${it.lng}" },
                     ) { loc ->
                         SavedLocationItemRow(
                             location = loc,
                             isDark = isDark,
                             onSelect = { onSelect(loc) },
-                            onDelete = { onDelete(loc) }
+                            onDelete = { onDelete(loc) },
                         )
                     }
                 }
@@ -189,31 +202,31 @@ fun SavedLocationItemRow(
     location: SavedLocation,
     isDark: Boolean,
     onSelect: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(
-                if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.03f)
+                if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.03f),
             )
             .noRippleClickable(onClick = onSelect)
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(30.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(AccentBlue.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.Place,
                 contentDescription = null,
                 tint = AccentBlue,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(16.dp),
             )
         }
 
@@ -226,24 +239,24 @@ fun SavedLocationItemRow(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "${String.format(Locale.US, "%.5f", location.lat)}, ${String.format(Locale.US, "%.5f", location.lng)}",
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
             )
         }
 
         IconButton(
             onClick = onDelete,
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(28.dp),
         ) {
             Icon(
                 Icons.Rounded.DeleteOutline,
                 contentDescription = stringResource(R.string.delete_saved_location_short),
                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.65f),
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(16.dp),
             )
         }
     }

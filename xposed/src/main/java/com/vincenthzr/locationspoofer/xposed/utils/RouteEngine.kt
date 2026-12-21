@@ -12,7 +12,7 @@ data class SpoofedMotion(
     val lat: Double,
     val lng: Double,
     val bearing: Float,
-    val speed: Float
+    val speed: Float,
 )
 
 /**
@@ -29,6 +29,7 @@ object RouteEngine {
 
     // 配置 JSON 只在文件变化时才重新解析，同一个 JSONArray 实例对应同一条路线，按实例缓存即可
     @Volatile private var cachedRouteArray: JSONArray? = null
+
     @Volatile private var cachedPath: RoutePath? = null
 
     private fun routePath(routeArray: JSONArray): RoutePath {
@@ -98,10 +99,9 @@ object RouteEngine {
     }
 
     /** 配置里缺少真实度字段（旧版 App 写的配置）时按"关闭 + 不浮动"处理，行为与旧版一致 */
-    fun realismSession(config: JSONObject, startTimestamp: Long = config.optLong("start_timestamp", 0L)): MotionRealism.Session =
-        MotionRealism.session(
-            startTimestamp,
-            config.optInt("realism_level", MotionRealism.Level.OFF.id),
-            config.optInt("speed_fluctuation_pct", 0)
-        )
+    fun realismSession(config: JSONObject, startTimestamp: Long = config.optLong("start_timestamp", 0L)): MotionRealism.Session = MotionRealism.session(
+        startTimestamp,
+        config.optInt("realism_level", MotionRealism.Level.OFF.id),
+        config.optInt("speed_fluctuation_pct", 0),
+    )
 }

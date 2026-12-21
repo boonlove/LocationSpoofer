@@ -2,16 +2,42 @@ package com.vincenthzr.locationspoofer.ui.screen.managedata
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,25 +76,25 @@ fun EditCellDialog(
         basestationId: Int,
         dbm: Int,
         isRegistered: Boolean,
-        isDesignated: Boolean
-    ) -> Unit
+        isDesignated: Boolean,
+    ) -> Unit,
 ) {
     val isEdit = initialItem != null
     var type by remember { mutableStateOf(initialItem?.type?.uppercase() ?: "LTE") }
     var mccStr by remember { mutableStateOf(initialItem?.mcc?.toString() ?: "460") }
     var mncStr by remember { mutableStateOf(initialItem?.mnc?.toString() ?: "0") }
-    
+
     var tacStr by remember { mutableStateOf(if (initialItem != null) (if (initialItem.tac != 0) initialItem.tac else initialItem.lac).toString() else "28854") }
     var ciStr by remember { mutableStateOf(if (initialItem != null) (if (initialItem.ci != 0) initialItem.ci else initialItem.cid).toString() else "1234567") }
     var pciStr by remember { mutableStateOf(if (initialItem != null) (if (initialItem.pci != 0) initialItem.pci else initialItem.psc).toString() else "123") }
-    
+
     var dbm by remember { mutableIntStateOf(initialItem?.dbm ?: -85) }
     var isRegistered by remember { mutableStateOf(initialItem?.isRegistered ?: true) }
     var isDesignated by remember { mutableStateOf(initialItem?.isDesignated ?: true) }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             modifier = Modifier
@@ -76,14 +102,14 @@ fun EditCellDialog(
                 .fillMaxHeight(0.85f),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
                 // 顶部标题
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -91,13 +117,13 @@ fun EditCellDialog(
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(AccentOrange.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.CellTower,
                                 contentDescription = null,
                                 tint = AccentOrange,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -105,7 +131,7 @@ fun EditCellDialog(
                             text = stringResource(if (isEdit) R.string.edit_cell_title else R.string.new_cell_title),
                             fontSize = 16.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
 
@@ -115,13 +141,13 @@ fun EditCellDialog(
                             .clip(CircleShape)
                             .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(14.dp),
                         )
                     }
                 }
@@ -132,7 +158,7 @@ fun EditCellDialog(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // 制式选择
                     Column(
@@ -141,18 +167,18 @@ fun EditCellDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.cell_type_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             listOf("LTE", "NR", "GSM", "WCDMA").forEach { t ->
                                 val isChosen = type.equals(t, ignoreCase = true)
@@ -160,16 +186,24 @@ fun EditCellDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isChosen) AccentOrange else if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
+                                        .background(
+                                            if (isChosen) {
+                                                AccentOrange
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.06f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.04f)
+                                            },
+                                        )
                                         .noRippleClickable { type = t }
                                         .padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = t,
                                         fontSize = 11.5.sp,
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                     )
                                 }
                             }
@@ -179,7 +213,7 @@ fun EditCellDialog(
                     // MCC & MNC
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Column(
                             modifier = Modifier
@@ -187,13 +221,13 @@ fun EditCellDialog(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                                 .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.cell_mcc_label),
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             )
                             Spacer(Modifier.height(4.dp))
                             BasicTextField(
@@ -202,10 +236,10 @@ fun EditCellDialog(
                                 textStyle = TextStyle(
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
                                 ),
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
 
@@ -215,13 +249,13 @@ fun EditCellDialog(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                                 .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.cell_mnc_label),
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             )
                             Spacer(Modifier.height(4.dp))
                             BasicTextField(
@@ -230,10 +264,10 @@ fun EditCellDialog(
                                 textStyle = TextStyle(
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
                                 ),
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -245,13 +279,13 @@ fun EditCellDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.cell_tac_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -260,17 +294,17 @@ fun EditCellDialog(
                             textStyle = TextStyle(
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             ),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
                     // CI / CID & PCI / PSC
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Column(
                             modifier = Modifier
@@ -278,13 +312,13 @@ fun EditCellDialog(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                                 .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.cell_ci_label),
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             )
                             Spacer(Modifier.height(4.dp))
                             BasicTextField(
@@ -293,10 +327,10 @@ fun EditCellDialog(
                                 textStyle = TextStyle(
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
                                 ),
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
 
@@ -306,13 +340,13 @@ fun EditCellDialog(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                                 .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.cell_pci_label),
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             )
                             Spacer(Modifier.height(4.dp))
                             BasicTextField(
@@ -321,10 +355,10 @@ fun EditCellDialog(
                                 textStyle = TextStyle(
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
                                 ),
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -336,18 +370,18 @@ fun EditCellDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.cell_dbm_label, dbm),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             listOf(-65 to "-65 极强", -80 to "-80 良好", -95 to "-95 一般", -110 to "-110 微弱").forEach { (lvl, lbl) ->
                                 val isChosen = dbm == lvl
@@ -355,16 +389,24 @@ fun EditCellDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isChosen) AccentOrange else if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
+                                        .background(
+                                            if (isChosen) {
+                                                AccentOrange
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.06f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.04f)
+                                            },
+                                        )
                                         .noRippleClickable { dbm = lvl }
                                         .padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = lbl,
                                         fontSize = 10.5.sp,
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                     )
                                 }
                             }
@@ -378,27 +420,27 @@ fun EditCellDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = stringResource(R.string.cell_is_registered_label),
                                 fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Switch(
                                 checked = isRegistered,
                                 onCheckedChange = { isRegistered = it },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentOrange
-                                )
+                                    checkedTrackColor = AccentOrange,
+                                ),
                             )
                         }
 
@@ -409,20 +451,20 @@ fun EditCellDialog(
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = stringResource(R.string.designated_cell_badge),
                                 fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Switch(
                                 checked = isDesignated,
                                 onCheckedChange = { isDesignated = it },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                    checkedTrackColor = AccentBlue,
+                                ),
                             )
                         }
                     }
@@ -433,7 +475,7 @@ fun EditCellDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
@@ -442,7 +484,7 @@ fun EditCellDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(text = stringResource(R.string.cancel), fontSize = 13.5.sp)
                     }
@@ -454,8 +496,8 @@ fun EditCellDialog(
                             val tac = tacStr.toIntOrNull() ?: 0
                             val ci = ciStr.toIntOrNull() ?: 0
                             val pci = pciStr.toIntOrNull() ?: 0
-                            val cellKey = initialItem?.cellKey ?: "${type}_${mcc}_${mnc}_${tac}_${ci}"
-                            
+                            val cellKey = initialItem?.cellKey ?: "${type}_${mcc}_${mnc}_${tac}_$ci"
+
                             val lac = if (type == "GSM" || type == "WCDMA") tac else 0
                             val cid = if (type == "GSM" || type == "WCDMA") ci else 0
                             val psc = if (type == "WCDMA") pci else 0
@@ -478,14 +520,14 @@ fun EditCellDialog(
                                 0,
                                 dbm,
                                 isRegistered,
-                                isDesignated
+                                isDesignated,
                             )
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AccentOrange),
                         modifier = Modifier
                             .weight(1.3f)
-                            .height(42.dp)
+                            .height(42.dp),
                     ) {
                         Text(text = stringResource(R.string.save_cell), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }

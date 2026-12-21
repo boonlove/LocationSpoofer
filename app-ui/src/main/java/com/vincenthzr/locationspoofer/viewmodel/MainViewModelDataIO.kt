@@ -2,30 +2,28 @@ package com.vincenthzr.locationspoofer.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.vincenthzr.locationspoofer.data.db.LocationRecord
+import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.ImportExportCounts
 import com.vincenthzr.locationspoofer.data.model.ImportExportSelection
+import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
-import com.vincenthzr.locationspoofer.data.model.AppMapType
-import com.vincenthzr.locationspoofer.data.model.MapEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 
 // MainViewModel 的环境数据序列化、导出与导入相关扩展函数
 
-internal fun MainViewModel.parseRoutePoints(json: String): List<RoutePoint> {
-    return try {
-        val arr = org.json.JSONArray(json)
-        (0 until arr.length()).map { i ->
-            val obj = arr.getJSONObject(i)
-            RoutePoint(obj.getDouble("lat"), obj.getDouble("lng"))
-        }
-    } catch (e: Exception) {
-        emptyList()
+internal fun MainViewModel.parseRoutePoints(json: String): List<RoutePoint> = try {
+    val arr = org.json.JSONArray(json)
+    (0 until arr.length()).map { i ->
+        val obj = arr.getJSONObject(i)
+        RoutePoint(obj.getDouble("lat"), obj.getDouble("lng"))
     }
+} catch (e: Exception) {
+    emptyList()
 }
 
 internal suspend fun MainViewModel.saveEnvironmentData(
@@ -35,7 +33,7 @@ internal suspend fun MainViewModel.saveEnvironmentData(
     cellJson: String,
     bluetoothJson: String,
     mergeNearby: Boolean = false,
-    collectionRouteId: Long? = null
+    collectionRouteId: Long? = null,
 ): Long {
     val existingLocation = if (mergeNearby) null else environmentDao.findLocationByCoordinates(lat, lng)
     val locId = if (mergeNearby) {
@@ -48,8 +46,8 @@ internal suspend fun MainViewModel.saveEnvironmentData(
         environmentDao.insertLocation(
             com.vincenthzr.locationspoofer.data.db.LocationRecord(
                 lat = lat,
-                lng = lng
-            )
+                lng = lng,
+            ),
         )
     }
 
@@ -69,7 +67,7 @@ internal suspend fun MainViewModel.saveEnvironmentData(
                 level = conn.optInt("level"),
                 capabilities = conn.optString("capabilities"),
                 networkId = conn.optInt("networkId"),
-                wifiStandard = conn.optInt("wifiStandard")
+                wifiStandard = conn.optInt("wifiStandard"),
             )
             environmentDao.insertConnectedWifi(connWifi)
         }
@@ -86,15 +84,15 @@ internal suspend fun MainViewModel.saveEnvironmentData(
                         ssid = obj.optString("ssid", ""),
                         frequency = obj.optInt("frequency", 0),
                         capabilities = obj.optString("capabilities", ""),
-                        vendor = obj.optString("vendor", "")
-                    )
+                        vendor = obj.optString("vendor", ""),
+                    ),
                 )
                 environmentDao.insertLocationWifi(
                     com.vincenthzr.locationspoofer.data.db.LocationWifi(
                         locationId = locId,
                         bssid = bssid,
-                        level = obj.optInt("level", 0)
-                    )
+                        level = obj.optInt("level", 0),
+                    ),
                 )
             }
         }
@@ -142,9 +140,9 @@ internal suspend fun MainViewModel.saveEnvironmentData(
                     obj,
                     "mnc",
                     "net",
-                    default = 0
+                    default = 0,
                 )
-            }_${tac}_${ci}_${cid}_${basestationId}_${nci}"
+            }_${tac}_${ci}_${cid}_${basestationId}_$nci"
             val device = com.vincenthzr.locationspoofer.data.db.CellDevice(
                 cellKey = cellKey, type = type,
                 mcc = positiveCellInt(obj, "mcc", default = 460),
@@ -153,14 +151,14 @@ internal suspend fun MainViewModel.saveEnvironmentData(
                 pci = positiveCellInt(
                     obj,
                     "pci",
-                    default = if (identity > 0) (identity % 504).coerceIn(0, 503) else 0
+                    default = if (identity > 0) (identity % 504).coerceIn(0, 503) else 0,
                 ),
                 lac = lac, cid = cid,
                 psc = positiveCellInt(obj, "psc", default = 0),
                 nci = nci,
                 networkId = positiveCellInt(obj, "networkId", default = 0),
                 systemId = positiveCellInt(obj, "systemId", default = 0),
-                basestationId = basestationId
+                basestationId = basestationId,
             )
             environmentDao.insertCellDevice(device)
             environmentDao.insertLocationCell(
@@ -168,8 +166,8 @@ internal suspend fun MainViewModel.saveEnvironmentData(
                     locId,
                     cellKey,
                     cellSignalDbm(obj, i),
-                    obj.optBoolean("isRegistered", i == 0)
-                )
+                    obj.optBoolean("isRegistered", i == 0),
+                ),
             )
         }
     } catch (e: org.json.JSONException) {
@@ -185,15 +183,15 @@ internal suspend fun MainViewModel.saveEnvironmentData(
                 com.vincenthzr.locationspoofer.data.db.BluetoothDevice(
                     address,
                     obj.optString("name", ""),
-                    obj.optString("scanRecordHex", "")
-                )
+                    obj.optString("scanRecordHex", ""),
+                ),
             )
             environmentDao.insertLocationBluetooth(
                 com.vincenthzr.locationspoofer.data.db.LocationBluetooth(
                     locId,
                     address,
-                    obj.optInt("rssi", -60)
-                )
+                    obj.optInt("rssi", -60),
+                ),
             )
         }
     } catch (e: org.json.JSONException) {
@@ -204,7 +202,7 @@ internal suspend fun MainViewModel.saveEnvironmentData(
 internal fun MainViewModel.locationToJson(
     records: List<com.vincenthzr.locationspoofer.data.db.CompleteLocation>,
     targetLat: Double,
-    targetLng: Double
+    targetLng: Double,
 ): Triple<String, String, String> {
     if (records.isEmpty()) return Triple("{}", "[]", "[]")
 
@@ -215,7 +213,7 @@ internal fun MainViewModel.locationToJson(
             val rLat = Math.toRadians(it.location.lat - targetLat)
             val rLng = Math.toRadians(it.location.lng - targetLng)
             val rA = kotlin.math.sin(rLat / 2).let { v -> v * v } + kotlin.math.cos(
-                Math.toRadians(targetLat)
+                Math.toRadians(targetLat),
             ) * kotlin.math.cos(Math.toRadians(it.location.lat)) * kotlin.math.sin(rLng / 2)
                 .let { v -> v * v }
             val dist =
@@ -230,7 +228,9 @@ internal fun MainViewModel.locationToJson(
     val explicitWifi =
         if (explicitWifiBssid != null && explicitWifiBssid != "__NONE__") {
             closestRecord.wifis.find { it.device.bssid.equals(explicitWifiBssid, ignoreCase = true) }
-        } else null
+        } else {
+            null
+        }
 
     val closestConnectedWifi = closestRecord?.connectedWifi
     val connectedObj = if (explicitWifiBssid == "__NONE__") {
@@ -245,8 +245,8 @@ internal fun MainViewModel.locationToJson(
             put(
                 "channel",
                 com.vincenthzr.locationspoofer.utils.MacVendorHelper.frequencyToChannel(
-                    explicitWifi.device.frequency
-                )
+                    explicitWifi.device.frequency,
+                ),
             )
             put("linkSpeed", 65)
             put("level", explicitWifi.locationWifi.level)
@@ -264,7 +264,7 @@ internal fun MainViewModel.locationToJson(
             put("frequency", cw.frequency)
             put(
                 "channel",
-                com.vincenthzr.locationspoofer.utils.MacVendorHelper.frequencyToChannel(cw.frequency)
+                com.vincenthzr.locationspoofer.utils.MacVendorHelper.frequencyToChannel(cw.frequency),
             )
             put("linkSpeed", cw.linkSpeed)
             put("level", cw.level)
@@ -301,7 +301,7 @@ internal fun MainViewModel.locationToJson(
             put("frequency", rw.device.frequency)
             put(
                 "channel",
-                com.vincenthzr.locationspoofer.utils.MacVendorHelper.frequencyToChannel(rw.device.frequency)
+                com.vincenthzr.locationspoofer.utils.MacVendorHelper.frequencyToChannel(rw.device.frequency),
             )
             put("capabilities", rw.device.capabilities)
             put("level", interpolatedLevel)
@@ -316,7 +316,6 @@ internal fun MainViewModel.locationToJson(
         put("nearbyWifi", nearbyArr)
     }
     val wifiArr = wifiResultObj // 根据需要赋值以匹配其余的方法变量，或者直接返回 wifiResultObj.toString()
-
 
     val cellMap = mutableMapOf<String, com.vincenthzr.locationspoofer.data.db.LocationWithCell>()
     val cellDbms = mutableMapOf<String, Double>()
@@ -418,8 +417,8 @@ internal fun MainViewModel.collectExportCounts(onResult: (ImportExportCounts) ->
                     settingsRepository.getBaiduApiKey(),
                     settingsRepository.getGoogleApiKey(),
                     settingsRepository.getWigleApiToken(),
-                    settingsRepository.getOpencellidApiToken()
-                ).count { it.isNotBlank() }
+                    settingsRepository.getOpencellidApiToken(),
+                ).count { it.isNotBlank() },
             )
         } catch (e: Exception) {
             e.printStackTrace()
@@ -432,7 +431,7 @@ internal fun MainViewModel.collectExportCounts(onResult: (ImportExportCounts) ->
 internal fun MainViewModel.exportEnvironmentData(
     uri: android.net.Uri,
     selection: ImportExportSelection = ImportExportSelection(),
-    onResult: (Boolean) -> Unit = {}
+    onResult: (Boolean) -> Unit = {},
 ) {
     viewModelScope.launch(Dispatchers.IO) {
         try {
@@ -453,18 +452,22 @@ internal fun MainViewModel.exportEnvironmentData(
                     altitudeVariationM = settingsRepository.altitudeVariationM,
                     satelliteCount = settingsRepository.satelliteCount,
                     mapType = settingsRepository.getMapType(),
-                    mapEngine = settingsRepository.getMapEngine()
+                    mapEngine = settingsRepository.getMapEngine(),
                 )
-            } else null
+            } else {
+                null
+            }
             val apiKeys = if (selection.apiKeys) {
                 com.vincenthzr.locationspoofer.data.db.ExportedApiKeys(
                     amapApiKey = settingsRepository.getAmapApiKey(),
                     baiduApiKey = settingsRepository.getBaiduApiKey(),
                     googleApiKey = settingsRepository.getGoogleApiKey(),
                     wigleApiToken = settingsRepository.getWigleApiToken(),
-                    opencellidApiToken = settingsRepository.getOpencellidApiToken()
+                    opencellidApiToken = settingsRepository.getOpencellidApiToken(),
                 )
-            } else null
+            } else {
+                null
+            }
 
             val dataPackage = com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage(
                 version = 4,
@@ -476,7 +479,7 @@ internal fun MainViewModel.exportEnvironmentData(
                 savedRoutes = savedRoutes,
                 appCoordinateSystems = appCoordinateSystems,
                 settings = settings,
-                apiKeys = apiKeys
+                apiKeys = apiKeys,
             )
 
             val json = kotlinx.serialization.json.Json {
@@ -518,8 +521,11 @@ internal fun MainViewModel.exportEnvironmentData(
 
 internal fun MainViewModel.importEnvironmentData(uri: android.net.Uri, onComplete: () -> Unit) {
     parseImportPackage(uri) { pkg ->
-        if (pkg == null) onComplete()
-        else applyImportPackage(pkg, ImportExportSelection(), onComplete)
+        if (pkg == null) {
+            onComplete()
+        } else {
+            applyImportPackage(pkg, ImportExportSelection(), onComplete)
+        }
     }
 }
 
@@ -527,7 +533,7 @@ internal fun MainViewModel.importEnvironmentData(uri: android.net.Uri, onComplet
 
 internal fun MainViewModel.parseImportPackage(
     uri: android.net.Uri,
-    onParsed: (com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage?) -> Unit
+    onParsed: (com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage?) -> Unit,
 ) {
     viewModelScope.launch(Dispatchers.IO) {
         val parsed = try {
@@ -541,7 +547,7 @@ internal fun MainViewModel.parseImportPackage(
 }
 
 private fun MainViewModel.parseImportPackageInternal(
-    uri: android.net.Uri
+    uri: android.net.Uri,
 ): com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage? {
     val jsonStr = context.contentResolver.openInputStream(uri)?.use { inputStream ->
         inputStream.bufferedReader().use { it.readText() }
@@ -561,10 +567,10 @@ private fun MainViewModel.parseImportPackageInternal(
         null
     }
     val pkgHasContent = pkg != null && (
-            pkg.locations.isNotEmpty() || pkg.collectionRoutes.isNotEmpty() || pkg.savedLocations.isNotEmpty() ||
-                    pkg.savedRoutes.isNotEmpty() || pkg.appCoordinateSystems.isNotEmpty() ||
-                    pkg.settings != null || pkg.apiKeys != null
-            )
+        pkg.locations.isNotEmpty() || pkg.collectionRoutes.isNotEmpty() || pkg.savedLocations.isNotEmpty() ||
+            pkg.savedRoutes.isNotEmpty() || pkg.appCoordinateSystems.isNotEmpty() ||
+            pkg.settings != null || pkg.apiKeys != null
+        )
     if (pkgHasContent) return pkg
 
     // 2. 兼容旧版本历史 JSON 导出格式 (List<CompleteLocation> 或 List<SavedLocation>)
@@ -593,7 +599,7 @@ private fun MainViewModel.parseImportPackageInternal(
 internal fun MainViewModel.applyImportPackage(
     pkg: com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage,
     selection: ImportExportSelection,
-    onComplete: () -> Unit
+    onComplete: () -> Unit,
 ) {
     viewModelScope.launch(Dispatchers.IO) {
         try {
@@ -680,7 +686,7 @@ internal fun MainViewModel.applyImportPackage(
                         MapEngine.valueOf(settingsRepository.getMapEngine())
                     } catch (e: Exception) {
                         it.mapEngine
-                    }
+                    },
                 )
             }
 

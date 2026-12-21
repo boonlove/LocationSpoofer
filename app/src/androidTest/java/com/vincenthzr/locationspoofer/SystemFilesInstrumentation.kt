@@ -56,18 +56,22 @@ class SystemFilesInstrumentation : Instrumentation() {
             val envelope = JSONObject(text)
             check(envelope.getInt("version") == FrameworkConfigChannel.VERSION)
             val file = envelope.optString("file")
-            val payload = if (file.isEmpty()) envelope.getString("payload") else {
+            val payload = if (file.isEmpty()) {
+                envelope.getString("payload")
+            } else {
                 check(FrameworkConfigChannel.isConfigFile(file))
                 ParcelFileDescriptor.AutoCloseInputStream(service.openRemoteFile(file))
                     .bufferedReader(Charsets.UTF_8).use { it.readText() }
             }
             check(JSONObject(payload).has("active"))
             val root = RootManager()
-            val noLegacyTmp = root.executeCommand("""
+            val noLegacyTmp = root.executeCommand(
+                """
                 for name in locationspoofer_fork_config.json locationspoofer_fork_config_tmp.json .lsp_selinux_probe_fork .lsp_sepolicy_apply_fork.sh; do
                     test ! -e /proc/1/root/data/local/tmp/${'$'}name || exit 1
                 done
-            """.trimIndent())
+                """.trimIndent(),
+            )
             check(noLegacyTmp != "ERROR") { "Legacy tmp artifacts remain or root access is unavailable" }
             if (BuildConfig.GLOBAL_SCHEME) {
                 val reports = runBlocking {
@@ -81,7 +85,10 @@ class SystemFilesInstrumentation : Instrumentation() {
                             ?.let { JSONObject(it).getLong("published_at") }
                         if (latest != null && current.values.all {
                                 it?.configPath?.startsWith("libxposed:") == true && it.configModified == latest
-                            }) return@runBlocking current
+                            }
+                        ) {
+                            return@runBlocking current
+                        }
                         delay(250)
                     }
                     error("System processes have not converged on the latest publication; retry while coordinates are stationary")

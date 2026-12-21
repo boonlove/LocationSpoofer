@@ -1,11 +1,23 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -13,8 +25,8 @@ import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.saveCollectionInfo
-import com.vincenthzr.locationspoofer.viewmodel.skipCollectionInfo
 import com.vincenthzr.locationspoofer.viewmodel.saveCollectionRouteInfo
+import com.vincenthzr.locationspoofer.viewmodel.skipCollectionInfo
 import com.vincenthzr.locationspoofer.viewmodel.skipCollectionRouteInfo
 import java.util.Locale
 
@@ -24,9 +36,10 @@ fun CollectionInfoDialogHost(viewModel: MainViewModel, uiState: AppState) {
     val route = uiState.pendingCollectionRoute
     if (route != null) {
         CollectionRouteInfoDialog(
-            route, uiState.isSavingCollectionInfo,
+            route,
+            uiState.isSavingCollectionInfo,
             onDismiss = viewModel::skipCollectionRouteInfo,
-            onSave = { name, remark -> viewModel.saveCollectionRouteInfo(route.id, name, remark) }
+            onSave = { name, remark -> viewModel.saveCollectionRouteInfo(route.id, name, remark) },
         )
         return
     }
@@ -42,7 +55,7 @@ fun CollectionInfoDialogHost(viewModel: MainViewModel, uiState: AppState) {
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(R.string.collection_info_description))
                 if (uiState.pendingCollectionLocations.size > 1) {
@@ -51,7 +64,7 @@ fun CollectionInfoDialogHost(viewModel: MainViewModel, uiState: AppState) {
                 Text(
                     String.format(Locale.US, "%.6f, %.6f", record.lat, record.lng),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     value = placeName,
@@ -60,7 +73,7 @@ fun CollectionInfoDialogHost(viewModel: MainViewModel, uiState: AppState) {
                     placeholder = { Text(stringResource(R.string.set_place_name_hint)) },
                     singleLine = true,
                     enabled = !saving,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = remark,
@@ -70,7 +83,7 @@ fun CollectionInfoDialogHost(viewModel: MainViewModel, uiState: AppState) {
                     minLines = 2,
                     maxLines = 3,
                     enabled = !saving,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
@@ -82,10 +95,10 @@ fun CollectionInfoDialogHost(viewModel: MainViewModel, uiState: AppState) {
         confirmButton = {
             Button(
                 enabled = !saving,
-                onClick = { viewModel.saveCollectionInfo(record.id, placeName, remark) }
+                onClick = { viewModel.saveCollectionInfo(record.id, placeName, remark) },
             ) {
                 Text(stringResource(if (saving) R.string.collection_info_saving else R.string.save))
             }
-        }
+        },
     )
 }

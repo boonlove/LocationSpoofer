@@ -31,7 +31,6 @@ interface SystemHookVendor {
 
     val requiresVirtualLocationOptIn: Boolean get() = false
 
-
     /**
      * 适配器标识，例如 `"hyperos"`、`"aosp"`。
      *

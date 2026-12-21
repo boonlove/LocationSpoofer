@@ -1,7 +1,8 @@
 package com.vincenthzr.locationspoofer.utils
 
 import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PolylineCoverageTest {

@@ -28,8 +28,7 @@ data class VendorProfile(
     /** 例如 "HyperOS 4.0 · Android 17"；原生系统只显示 Android 版本 */
     val systemLabel: String get() = RomRules.systemLabel(this)
 
-    override fun toString(): String =
-        "VendorProfile(manufacturer=$manufacturer, brand=$brand, model=$model, sdk=$sdkInt, release=$release, props=$props)"
+    override fun toString(): String = "VendorProfile(manufacturer=$manufacturer, brand=$brand, model=$model, sdk=$sdkInt, release=$release, props=$props)"
 
     companion object {
         /** 全程缓存的当前设备画像，首次访问时采集。 */

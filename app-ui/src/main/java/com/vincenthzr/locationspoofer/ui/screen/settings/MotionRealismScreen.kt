@@ -4,7 +4,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,8 +28,22 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +81,7 @@ fun MotionRealismScreen(
     viewModel: MainViewModel,
     uiState: AppState,
     isDark: Boolean = isSystemInDarkTheme(),
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
 
@@ -70,18 +97,18 @@ fun MotionRealismScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
@@ -92,16 +119,16 @@ fun MotionRealismScreen(
                         .border(
                             width = 1.dp,
                             color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                            shape = CircleShape
+                            shape = CircleShape,
                         )
                         .noRippleClickable(onClick = onClose),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(21.dp),
                     )
                 }
                 Spacer(Modifier.width(14.dp))
@@ -110,12 +137,12 @@ fun MotionRealismScreen(
                         text = stringResource(R.string.motion_realism_title),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.motion_realism_desc),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -126,7 +153,7 @@ fun MotionRealismScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 RealismLevelCard(uiState, isDark) { viewModel.setRealismLevel(it) }
                 SpeedFluctuationCard(uiState) { viewModel.setSpeedFluctuationPct(it) }
@@ -146,7 +173,7 @@ private fun CardHeader(icon: ImageVector, tint: Color, title: String, desc: Stri
                 .size(36.dp)
                 .clip(RoundedCornerShape(11.dp))
                 .background(tint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
         }
@@ -156,12 +183,12 @@ private fun CardHeader(icon: ImageVector, tint: Color, title: String, desc: Stri
                 text = title,
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = desc,
                 fontSize = 11.5.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
             )
         }
     }
@@ -174,14 +201,14 @@ private fun RealismLevelCard(uiState: AppState, isDark: Boolean, onSelect: (Int)
             Icons.Rounded.Shuffle,
             AccentBlue,
             stringResource(R.string.realism_level_title),
-            stringResource(R.string.realism_level_desc)
+            stringResource(R.string.realism_level_desc),
         )
         Spacer(Modifier.height(14.dp))
         val levels = listOf(
             MotionRealism.Level.OFF to stringResource(R.string.realism_level_off),
             MotionRealism.Level.LOW to stringResource(R.string.realism_level_low),
             MotionRealism.Level.MEDIUM to stringResource(R.string.realism_level_medium),
-            MotionRealism.Level.HIGH to stringResource(R.string.realism_level_high)
+            MotionRealism.Level.HIGH to stringResource(R.string.realism_level_high),
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             levels.forEach { (level, label) ->
@@ -191,19 +218,23 @@ private fun RealismLevelCard(uiState: AppState, isDark: Boolean, onSelect: (Int)
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
                         .background(
-                            if (selected) AccentBlue
-                            else if (isDark) Color.White.copy(alpha = 0.05f)
-                            else Color.Black.copy(alpha = 0.04f)
+                            if (selected) {
+                                AccentBlue
+                            } else if (isDark) {
+                                Color.White.copy(alpha = 0.05f)
+                            } else {
+                                Color.Black.copy(alpha = 0.04f)
+                            },
                         )
                         .noRippleClickable { onSelect(level.id) }
                         .padding(vertical = 9.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = label,
                         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                         fontSize = 12.5.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
             }
@@ -218,7 +249,7 @@ private fun SpeedFluctuationCard(uiState: AppState, onChange: (Int) -> Unit) {
             Icons.Rounded.Speed,
             AccentOrange,
             stringResource(R.string.speed_fluctuation_title),
-            stringResource(R.string.speed_fluctuation_desc)
+            stringResource(R.string.speed_fluctuation_desc),
         )
         Spacer(Modifier.height(8.dp))
         var local by remember(uiState.speedFluctuationPct) { mutableFloatStateOf(uiState.speedFluctuationPct.toFloat()) }
@@ -230,7 +261,7 @@ private fun SpeedFluctuationCard(uiState: AppState, onChange: (Int) -> Unit) {
                 valueRange = 0f..MotionRealism.MAX_SPEED_FLUCTUATION_PCT.toFloat(),
                 steps = MotionRealism.MAX_SPEED_FLUCTUATION_PCT / 5 - 1,
                 colors = SliderDefaults.colors(thumbColor = AccentOrange, activeTrackColor = AccentOrange),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(12.dp))
             Text(
@@ -238,7 +269,7 @@ private fun SpeedFluctuationCard(uiState: AppState, onChange: (Int) -> Unit) {
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = AccentOrange,
-                modifier = Modifier.widthIn(min = 48.dp)
+                modifier = Modifier.widthIn(min = 48.dp),
             )
         }
     }
@@ -251,7 +282,7 @@ private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolea
             Icons.AutoMirrored.Rounded.DirectionsWalk,
             AccentGreen,
             stringResource(R.string.gait_title),
-            stringResource(R.string.gait_desc)
+            stringResource(R.string.gait_desc),
         )
         Spacer(Modifier.height(12.dp))
 
@@ -268,7 +299,7 @@ private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolea
                     LinearProgressIndicator(
                         progress = { recording.progress },
                         color = AccentGreen,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     LinearProgressIndicator(color = AccentGreen, modifier = Modifier.fillMaxWidth())
@@ -292,7 +323,7 @@ private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolea
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { viewModel.startGaitRecording() },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
                     ) { Text(stringResource(R.string.gait_retry)) }
                     OutlinedButton(onClick = { viewModel.dismissGaitRecordingResult() }) {
                         Text(stringResource(R.string.gait_cancel))
@@ -309,7 +340,7 @@ private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolea
                         stringResource(R.string.gait_not_recorded)
                     },
                     fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                 )
                 if (cadence != null) {
                     Spacer(Modifier.height(6.dp))
@@ -319,7 +350,7 @@ private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolea
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         Switch(checked = uiState.useGaitTemplate, onCheckedChange = { viewModel.setUseGaitTemplate(it) })
                     }
@@ -328,7 +359,7 @@ private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolea
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { viewModel.startGaitRecording() },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
                     ) {
                         Text(stringResource(if (cadence != null) R.string.gait_rerecord else R.string.gait_record))
                     }
@@ -354,13 +385,13 @@ private fun HintRow(text: String, isDark: Boolean) {
             .clip(RoundedCornerShape(12.dp))
             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.Top,
     ) {
         Icon(
             Icons.Rounded.Info,
             null,
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(8.dp))
         Text(text, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))

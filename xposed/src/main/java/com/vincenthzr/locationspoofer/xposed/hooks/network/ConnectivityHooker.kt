@@ -11,26 +11,21 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks.network
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.Member
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 
 /**
  * 基础网络连接状态拦截模块 (Connectivity Hooker)
- * 
+ *
  * 上下文:
  * 部分应用会检查当前的网络连接类型 (是走流量还是走 Wi-Fi)，来辅助判断定位环境。
- * 
+ *
  * 作用:
  * 拦截 ConnectivityManager，动态修改网络能力 (NetworkCapabilities)。
  * 例如将 TRANSPORT_WIFI 注入，使得某些应用 (如 DevCheck) 认为当前是在 Wi-Fi 环境中，
@@ -39,7 +34,7 @@ import io.github.libxposed.api.*
 
 internal fun LocationHooker.hookConnectivityLayer(
     classLoader: ClassLoader,
-    isCoreSystemProcess: Boolean = false
+    isCoreSystemProcess: Boolean = false,
 ) {
     val buildFakeNetworkInfo = fun(): Any? {
         try {
@@ -53,21 +48,23 @@ internal fun LocationHooker.hookConnectivityLayer(
                 XposedHelpers.setObjectField(
                     fakeNetworkInfo,
                     "mState",
-                    stateEnum.getField("CONNECTED").get(null)
+                    stateEnum.getField("CONNECTED").get(null),
                 )
-            } catch (e: Throwable) { /* 忽略 */
+            } catch (e: Throwable) {
+                /* 忽略 */
             }
             try {
                 val detailedStateEnum = XposedHelpers.findClass(
                     "android.net.NetworkInfo\$DetailedState",
-                    classLoader
+                    classLoader,
                 )
                 XposedHelpers.setObjectField(
                     fakeNetworkInfo,
                     "mDetailedState",
-                    detailedStateEnum.getField("CONNECTED").get(null)
+                    detailedStateEnum.getField("CONNECTED").get(null),
                 )
-            } catch (e: Throwable) { /* 忽略 */
+            } catch (e: Throwable) {
+                /* 忽略 */
             }
             return fakeNetworkInfo
         } catch (e: Throwable) {
@@ -80,7 +77,7 @@ internal fun LocationHooker.hookConnectivityLayer(
         XposedHelpers.hookMethod(
             "android.net.ConnectivityManager",
             classLoader,
-            "getActiveNetworkInfo"
+            "getActiveNetworkInfo",
         ) { chain, method ->
             val result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig() ?: return@hookMethod result
@@ -96,26 +93,26 @@ internal fun LocationHooker.hookConnectivityLayer(
                             XposedHelpers.callMethod(currentInfo, "setIsAvailable", true)
                             val stateEnum = XposedHelpers.findClass(
                                 "android.net.NetworkInfo\$State",
-                                classLoader
+                                classLoader,
                             )
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mState",
-                                stateEnum.getField("CONNECTED").get(null)
+                                stateEnum.getField("CONNECTED").get(null),
                             )
                             val detailedStateEnum = XposedHelpers.findClass(
                                 "android.net.NetworkInfo\$DetailedState",
-                                classLoader
+                                classLoader,
                             )
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mDetailedState",
-                                detailedStateEnum.getField("CONNECTED").get(null)
+                                detailedStateEnum.getField("CONNECTED").get(null),
                             )
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mNetworkType",
-                                1
+                                1,
                             ) // WIFI 类型 (TYPE_WIFI)
                             XposedHelpers.setObjectField(currentInfo, "mTypeName", "WIFI")
                         } catch (e: Throwable) {
@@ -137,12 +134,12 @@ internal fun LocationHooker.hookConnectivityLayer(
                             if (type == 1) { // WIFI 类型 (TYPE_WIFI)
                                 val stateEnum = XposedHelpers.findClass(
                                     "android.net.NetworkInfo\$State",
-                                    classLoader
+                                    classLoader,
                                 )
                                 XposedHelpers.setObjectField(
                                     currentInfo,
                                     "mState",
-                                    stateEnum.getField("DISCONNECTED").get(null)
+                                    stateEnum.getField("DISCONNECTED").get(null),
                                 )
                                 XposedHelpers.callMethod(currentInfo, "setIsAvailable", false)
                                 return@hookMethod currentInfo
@@ -162,7 +159,7 @@ internal fun LocationHooker.hookConnectivityLayer(
             "android.net.ConnectivityManager",
             classLoader,
             "getNetworkInfo",
-            Int::class.javaPrimitiveType!!
+            Int::class.javaPrimitiveType!!,
         ) { chain, method ->
             val result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig() ?: return@hookMethod result
@@ -178,26 +175,26 @@ internal fun LocationHooker.hookConnectivityLayer(
                             XposedHelpers.callMethod(currentInfo, "setIsAvailable", true)
                             val stateEnum = XposedHelpers.findClass(
                                 "android.net.NetworkInfo\$State",
-                                classLoader
+                                classLoader,
                             )
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mState",
-                                stateEnum.getField("CONNECTED").get(null)
+                                stateEnum.getField("CONNECTED").get(null),
                             )
                             val detailedStateEnum = XposedHelpers.findClass(
                                 "android.net.NetworkInfo\$DetailedState",
-                                classLoader
+                                classLoader,
                             )
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mDetailedState",
-                                detailedStateEnum.getField("CONNECTED").get(null)
+                                detailedStateEnum.getField("CONNECTED").get(null),
                             )
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mNetworkType",
-                                1
+                                1,
                             ) // WIFI 类型 (TYPE_WIFI)
                             XposedHelpers.setObjectField(currentInfo, "mTypeName", "WIFI")
                         } catch (e: Throwable) {
@@ -219,12 +216,12 @@ internal fun LocationHooker.hookConnectivityLayer(
                             if (type == 1) { // WIFI 类型 (TYPE_WIFI)
                                 val stateEnum = XposedHelpers.findClass(
                                     "android.net.NetworkInfo\$State",
-                                    classLoader
+                                    classLoader,
                                 )
                                 XposedHelpers.setObjectField(
                                     currentInfo,
                                     "mState",
-                                    stateEnum.getField("DISCONNECTED").get(null)
+                                    stateEnum.getField("DISCONNECTED").get(null),
                                 )
                                 XposedHelpers.callMethod(currentInfo, "setIsAvailable", false)
                                 return@hookMethod currentInfo
@@ -242,9 +239,10 @@ internal fun LocationHooker.hookConnectivityLayer(
     // 2. NetworkCapabilities 包含 WifiInfo
     try {
         XposedHelpers.hookMethod(
-            "android.net.ConnectivityManager", classLoader,
+            "android.net.ConnectivityManager",
+            classLoader,
             "getNetworkCapabilities",
-            "android.net.Network"
+            "android.net.Network",
         ) { chain, method ->
             val result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig() ?: return@hookMethod result
@@ -277,26 +275,26 @@ internal fun LocationHooker.hookConnectivityLayer(
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mSSID",
-                                "\"$finalSsid\""
+                                "\"$finalSsid\"",
                             )
                         } catch (e: Throwable) {
                         }
                         try {
                             val wifiSsidClass = XposedHelpers.findClassIfExists(
                                 "android.net.wifi.WifiSsid",
-                                classLoader
+                                classLoader,
                             )
                             if (wifiSsidClass != null) {
                                 val createMethod = XposedHelpers.findMethodExact(
                                     wifiSsidClass,
                                     "createFromAsciiEncoded",
-                                    String::class.java
+                                    String::class.java,
                                 )
                                 val wifiSsid = createMethod.invoke(null, finalSsid)
                                 XposedHelpers.setObjectField(
                                     currentInfo,
                                     "mWifiSsid",
-                                    wifiSsid
+                                    wifiSsid,
                                 )
                             }
                         } catch (e: Throwable) {
@@ -309,7 +307,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                             XposedHelpers.setObjectField(
                                 currentInfo,
                                 "mMacAddress",
-                                macAddressVal
+                                macAddressVal,
                             )
                         } catch (e: Throwable) {
                         }
@@ -321,7 +319,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                             XposedHelpers.setIntField(
                                 currentInfo,
                                 "mLinkSpeed",
-                                linkSpeedVal
+                                linkSpeedVal,
                             )
                         } catch (e: Throwable) {
                         }
@@ -329,7 +327,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                             XposedHelpers.setIntField(
                                 currentInfo,
                                 "mWifiStandard",
-                                standardVal
+                                standardVal,
                             )
                         } catch (e: Throwable) {
                         }
@@ -342,7 +340,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                         try {
                             val builderClass = XposedHelpers.findClass(
                                 "android.net.wifi.WifiInfo\$Builder",
-                                classLoader
+                                classLoader,
                             )
                             val builder = XposedHelpers.newInstance(builderClass)
                             XposedHelpers.callMethod(builder, "setBssid", bssidVal)
@@ -350,7 +348,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                 XposedHelpers.callMethod(
                                     builder,
                                     "setMacAddress",
-                                    macAddressVal
+                                    macAddressVal,
                                 )
                             } catch (e: Throwable) {
                             }
@@ -358,7 +356,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                 XposedHelpers.callMethod(
                                     builder,
                                     "setSsid",
-                                    finalSsid.toByteArray(Charsets.UTF_8)
+                                    finalSsid.toByteArray(Charsets.UTF_8),
                                 )
                             } catch (e: Throwable) {
                             }
@@ -377,7 +375,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                     XposedHelpers.setIntField(
                                         info,
                                         "mLinkSpeed",
-                                        linkSpeedVal
+                                        linkSpeedVal,
                                     )
                                 } catch (e: Throwable) {
                                 }
@@ -385,7 +383,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                     XposedHelpers.setObjectField(
                                         info,
                                         "mMacAddress",
-                                        macAddressVal
+                                        macAddressVal,
                                     )
                                 } catch (e: Throwable) {
                                 }
@@ -393,7 +391,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                     XposedHelpers.setIntField(
                                         info,
                                         "mWifiStandard",
-                                        standardVal
+                                        standardVal,
                                     )
                                 } catch (e: Throwable) {
                                 }
@@ -408,7 +406,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                         } else {
                             val wifiInfoClass = XposedHelpers.findClass(
                                 "android.net.wifi.WifiInfo",
-                                classLoader
+                                classLoader,
                             )
                             fakeWifiInfo = XposedHelpers.newInstance(wifiInfoClass)
                             try {
@@ -418,7 +416,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                     XposedHelpers.setObjectField(
                                         fakeWifiInfo,
                                         "mBSSID",
-                                        bssidVal
+                                        bssidVal,
                                     )
                                 } catch (e2: Throwable) {
                                 }
@@ -426,7 +424,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                     XposedHelpers.setObjectField(
                                         fakeWifiInfo,
                                         "mBssid",
-                                        bssidVal
+                                        bssidVal,
                                     )
                                 } catch (e2: Throwable) {
                                 }
@@ -435,14 +433,14 @@ internal fun LocationHooker.hookConnectivityLayer(
                                 XposedHelpers.callMethod(
                                     fakeWifiInfo,
                                     "setMacAddress",
-                                    macAddressVal
+                                    macAddressVal,
                                 )
                             } catch (e: Throwable) {
                                 try {
                                     XposedHelpers.setObjectField(
                                         fakeWifiInfo,
                                         "mMacAddress",
-                                        macAddressVal
+                                        macAddressVal,
                                     )
                                 } catch (e2: Throwable) {
                                 }
@@ -450,25 +448,25 @@ internal fun LocationHooker.hookConnectivityLayer(
                             try {
                                 val wifiSsidClass = XposedHelpers.findClass(
                                     "android.net.wifi.WifiSsid",
-                                    classLoader
+                                    classLoader,
                                 )
                                 val createMethod = XposedHelpers.findMethodExact(
                                     wifiSsidClass,
                                     "createFromAsciiEncoded",
-                                    String::class.java
+                                    String::class.java,
                                 )
                                 val wifiSsid = createMethod.invoke(null, finalSsid)
                                 XposedHelpers.setObjectField(
                                     fakeWifiInfo,
                                     "mWifiSsid",
-                                    wifiSsid
+                                    wifiSsid,
                                 )
                             } catch (e: Throwable) {
                                 try {
                                     XposedHelpers.setObjectField(
                                         fakeWifiInfo,
                                         "mSSID",
-                                        "\"$finalSsid\""
+                                        "\"$finalSsid\"",
                                     )
                                 } catch (e2: Throwable) {
                                 }
@@ -481,7 +479,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                 XposedHelpers.setIntField(
                                     fakeWifiInfo,
                                     "mFrequency",
-                                    freqVal
+                                    freqVal,
                                 )
                             } catch (e: Throwable) {
                             }
@@ -489,7 +487,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                 XposedHelpers.setIntField(
                                     fakeWifiInfo,
                                     "mLinkSpeed",
-                                    linkSpeedVal
+                                    linkSpeedVal,
                                 )
                             } catch (e: Throwable) {
                             }
@@ -497,7 +495,7 @@ internal fun LocationHooker.hookConnectivityLayer(
                                 XposedHelpers.setIntField(
                                     fakeWifiInfo,
                                     "mWifiStandard",
-                                    standardVal
+                                    standardVal,
                                 )
                             } catch (e: Throwable) {
                             }
@@ -530,13 +528,16 @@ internal fun LocationHooker.hookConnectivityLayer(
             }
             return@hookMethod result
         }
-    } catch (e: Throwable) { /* 忽略 */
+    } catch (e: Throwable) {
+        /* 忽略 */
     }
 
     // 3. NetworkInterface.getNetworkInterfaces()
     try {
         XposedHelpers.hookMethod(
-            "java.net.NetworkInterface", classLoader, "getNetworkInterfaces"
+            "java.net.NetworkInterface",
+            classLoader,
+            "getNetworkInterfaces",
         ) { chain, method ->
             val result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig() ?: return@hookMethod result
@@ -549,12 +550,13 @@ internal fun LocationHooker.hookConnectivityLayer(
                     ""
                 }
                 !name.startsWith("wlan") && !name.startsWith("p2p") && !name.startsWith(
-                    "swlan"
+                    "swlan",
                 )
             }
             return@hookMethod java.util.Collections.enumeration(filtered)
         }
-    } catch (e: Throwable) { /* 忽略 */
+    } catch (e: Throwable) {
+        /* 忽略 */
     }
 
     XposedBridge.log("[LocationSpoofer] Connectivity layer hooks installed")

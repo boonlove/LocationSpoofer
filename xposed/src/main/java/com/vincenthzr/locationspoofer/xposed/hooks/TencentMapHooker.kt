@@ -11,19 +11,16 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
 
 /**
  * 腾讯地图定位 SDK (TencentLocation) 专项拦截
@@ -33,7 +30,7 @@ internal fun LocationHooker.hookTencentSDK(classLoader: ClassLoader) {
     val implCandidates = listOf(
         "com.tencent.map.geolocation.internal.TencentLocationImpl",
         "com.tencent.map.geolocation.TencentLocationImpl",
-        "com.tencent.tencentmap.mapsdk.map.model.TencentLocationImpl"
+        "com.tencent.tencentmap.mapsdk.map.model.TencentLocationImpl",
     )
 
     // 阶段1: 尝试直接Hook已知实现类
@@ -53,7 +50,8 @@ internal fun LocationHooker.hookTencentSDK(classLoader: ClassLoader) {
     // 阶段2: 若已知类名均不存在,尝试通过接口反向查找
     if (!hooked) {
         val interfaceClazz = XposedHelpers.findClassIfExists(
-            "com.tencent.map.geolocation.TencentLocation", classLoader
+            "com.tencent.map.geolocation.TencentLocation",
+            classLoader,
         )
         if (interfaceClazz != null && interfaceClazz.isInterface) {
             if (hookedCallbackClasses.putIfAbsent(interfaceClazz, true) == null) {
@@ -74,13 +72,14 @@ internal fun LocationHooker.hookTencentSDK(classLoader: ClassLoader) {
 
     // 捕获 Listener 实例以便后续主动推送
     val tencentManagerClass = XposedHelpers.findClassIfExists(
-        "com.tencent.map.geolocation.TencentLocationManager", classLoader
+        "com.tencent.map.geolocation.TencentLocationManager",
+        classLoader,
     )
     if (tencentManagerClass != null && hookedCallbackClasses.putIfAbsent(tencentManagerClass, true) == null) {
         try {
             XposedHelpers.hookAllMethods(
                 tencentManagerClass,
-                "requestLocationUpdates"
+                "requestLocationUpdates",
             ) { chain, method ->
                 // 监听器通常是第二个参数，但我们会查找任何实现了监听器接口的参数
                 for (arg in chain.args) {
@@ -88,7 +87,7 @@ internal fun LocationHooker.hookTencentSDK(classLoader: ClassLoader) {
                         try {
                             if (LocationHooker.hasTypeByName(
                                     arg.javaClass,
-                                    "com.tencent.map.geolocation.TencentLocationListener"
+                                    "com.tencent.map.geolocation.TencentLocationListener",
                                 )
                             ) {
                                 capturedTencentListeners.addIfAbsent(arg)
@@ -167,7 +166,7 @@ internal fun LocationHooker.hookTencentLocationClass(clazz: Class<*>, classLoade
                 // 腾讯地图SDK的定位提供者通常也是"gps"或者"network"
                 if (originalProvider == "network" || originalProvider.contains(
                         "wifi",
-                        ignoreCase = true
+                        ignoreCase = true,
                     )
                 ) {
                     result = originalProvider
@@ -177,7 +176,8 @@ internal fun LocationHooker.hookTencentLocationClass(clazz: Class<*>, classLoade
             }
             return@hookAllMethods result
         }
-    } catch (e: Throwable) { /* 忽略 */
+    } catch (e: Throwable) {
+        /* 忽略 */
     }
 
     try {
@@ -189,7 +189,8 @@ internal fun LocationHooker.hookTencentLocationClass(clazz: Class<*>, classLoade
             }
             return@hookAllMethods result
         }
-    } catch (e: Throwable) { /* 忽略 */
+    } catch (e: Throwable) {
+        /* 忽略 */
     }
 
     try {
@@ -201,7 +202,8 @@ internal fun LocationHooker.hookTencentLocationClass(clazz: Class<*>, classLoade
             }
             return@hookAllMethods result
         }
-    } catch (e: Throwable) { /* 忽略 */
+    } catch (e: Throwable) {
+        /* 忽略 */
     }
 
     // 注入模拟的地址字符串，防止目标 App 抛出定位失败等空指针异常
@@ -219,7 +221,8 @@ internal fun LocationHooker.hookTencentLocationClass(clazz: Class<*>, classLoade
  */
 internal fun LocationHooker.hookTencentLocationCallback(classLoader: ClassLoader) {
     val listenerClass = XposedHelpers.findClassIfExists(
-        "com.tencent.map.geolocation.TencentLocationListener", classLoader
+        "com.tencent.map.geolocation.TencentLocationListener",
+        classLoader,
     ) ?: return
 
     try {
@@ -242,14 +245,14 @@ internal fun LocationHooker.hookTencentLocationCallback(classLoader: ClassLoader
                         XposedHelpers.setDoubleField(
                             tencentLoc,
                             "mLatitude",
-                            motion.lat
+                            motion.lat,
                         )
                     } catch (e3: Throwable) {
                         try {
                             XposedHelpers.setDoubleField(
                                 tencentLoc,
                                 "a",
-                                motion.lat
+                                motion.lat,
                             )
                         } catch (e4: Throwable) {
                         }
@@ -263,21 +266,21 @@ internal fun LocationHooker.hookTencentLocationCallback(classLoader: ClassLoader
                     XposedHelpers.setDoubleField(
                         tencentLoc,
                         "longitude",
-                        motion.lng
+                        motion.lng,
                     )
                 } catch (e2: Throwable) {
                     try {
                         XposedHelpers.setDoubleField(
                             tencentLoc,
                             "mLongitude",
-                            motion.lng
+                            motion.lng,
                         )
                     } catch (e3: Throwable) {
                         try {
                             XposedHelpers.setDoubleField(
                                 tencentLoc,
                                 "b",
-                                motion.lng
+                                motion.lng,
                             )
                         } catch (e4: Throwable) {
                         }

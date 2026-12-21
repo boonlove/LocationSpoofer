@@ -6,5 +6,5 @@ data class SimulatedLocation(
     val speed: Float,
     val bearing: Float,
     val accuracy: Float,
-    val altitude: Double
+    val altitude: Double,
 )

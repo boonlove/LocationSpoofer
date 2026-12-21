@@ -1,7 +1,5 @@
 package com.vincenthzr.locationspoofer.xposed.hooks.vendor.profiles.versions
 
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemClassLocator
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
 import android.Manifest
 import android.app.AppOpsManager
 import android.bluetooth.le.ScanResult
@@ -18,14 +16,16 @@ import com.vincenthzr.locationspoofer.xposed.hooks.network.buildScanRecordBytes
 import com.vincenthzr.locationspoofer.xposed.hooks.network.createBluetoothDevice
 import com.vincenthzr.locationspoofer.xposed.hooks.network.createScanResult
 import com.vincenthzr.locationspoofer.xposed.hooks.network.normalizeMacAddress
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemClassLocator
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
 import com.vincenthzr.locationspoofer.xposed.utils.CallScope
-import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.lang.reflect.Method
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Predicate
+import org.json.JSONObject
 
 /**
  * ColorOS16 BLE 扫描派发 hook。该版本存在两代实现：
@@ -35,10 +35,10 @@ import java.util.function.Predicate
  * 候选类名见 ColorOs16Vendor.classCandidates；字段差异由 ColorOs16HookSupport.field 的
  * m 前缀自动回退 + getOf 多候选探测统一兼容，两代通吃。
  */
-internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader) :
-    ColorOs16HookSupport(module, loader, "BLE") {
+internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader) : ColorOs16HookSupport(module, loader, "BLE") {
     private class Owner {
         val queued = AtomicBoolean()
+
         // Accessed only on ScanManager's own handler. Keys are the actual ScanClient objects.
         val scans = WeakHashMap<Any, BleDeliveryState<ScanResult>>()
     }
@@ -49,6 +49,7 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
     private val synthetic = CallScope<Boolean>()
     private val explicitFlush = CallScope<Boolean>()
     private val flushRequests = Collections.synchronizedMap(WeakHashMap<Any, Boolean>())
+
     @Volatile private var ready = false
     private lateinit var scannerInterface: Class<*>
     private lateinit var permission: Method
@@ -80,31 +81,42 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
         hook(add) { chain ->
             val uid = Binder.getCallingUid()
             val registered = chain.proceed(chain.args.toTypedArray())
-            if (registered != null) guard("register") {
-                val helperObject = chain.args.last()!!
-                owner(helperObject)
-                val callback = get(registered, "callback")
-                if (callback != null) {
-                    callbacks[callback] = Registration(ColorOsCaller(uid, get(registered, "name") as? String),
-                        WeakReference(helperObject), WeakReference(registered))
-                    hookCallback(callback.javaClass)
+            if (registered != null) {
+                guard("register") {
+                    val helperObject = chain.args.last()!!
+                    owner(helperObject)
+                    val callback = get(registered, "callback")
+                    if (callback != null) {
+                        callbacks[callback] = Registration(
+                            ColorOsCaller(uid, get(registered, "name") as? String),
+                            WeakReference(helperObject),
+                            WeakReference(registered),
+                        )
+                        hookCallback(callback.javaClass)
+                    }
                 }
             }
             registered
         }
         helper.declaredMethods.filter { it.name in setOf("startScan", "registerPiAndStartScan", "continuePiStartScan") }
-            .forEach { entry -> hook(entry) { chain ->
-                val result = chain.proceed(chain.args.toTypedArray())
-                chain.thisObject?.let { owner(it) }
-                result
-            } }
+            .forEach { entry ->
+                hook(entry) { chain ->
+                    val result = chain.proceed(chain.args.toTypedArray())
+                    chain.thisObject?.let { owner(it) }
+                    result
+                }
+            }
         hook(sendIntent) { chain ->
             val info = chain.args[0]!!
             val who = ColorOsCaller(get(info, "callingUid") as Int, get(info, "callingPackage") as? String)
             val config = module.readConfig()
             if (ready && synthetic.current != true && config != null &&
-                config.optBoolean("mock_bluetooth", true) && target(who, config, chain.thisObject)) null
-            else chain.proceed(chain.args.toTypedArray())
+                config.optBoolean("mock_bluetooth", true) && target(who, config, chain.thisObject)
+            ) {
+                null
+            } else {
+                chain.proceed(chain.args.toTypedArray())
+            }
         }
         // 两代兼容：PJX110 的 TransitionalScanHelper 有 (int,AttributionSource)；ScanController 结构该签名在 ScanBinder 上
         val flushMethod = runCatching { method(helper, "flushPendingBatchResults", Int::class.javaPrimitiveType!!, AttributionSource::class.java) }
@@ -131,20 +143,38 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
             }
             result
         }
-        helper.declaredMethods.filter { it.name in setOf("registerScanner", "registerAndStartScan", "flushPendingBatchResults", "onScanResultInternal", "onBatchScanReportsInternal",
-            "sendBatchScanResults", "sendResultByPendingIntent", "onTrackAdvFoundLost") }.forEach {
+        helper.declaredMethods.filter {
+            it.name in setOf(
+                "registerScanner",
+                "registerAndStartScan",
+                "flushPendingBatchResults",
+                "onScanResultInternal",
+                "onBatchScanReportsInternal",
+                "sendBatchScanResults",
+                "sendResultByPendingIntent",
+                "onTrackAdvFoundLost",
+            )
+        }.forEach {
             check(module.deoptimize(it)) { "Cannot deoptimize BLE delivery ${it.name}" }
         }
         every(1000) {
             val snapshot = synchronized(owners) { owners.entries.map { it.key to it.value } }
-            for ((helperObject, state) in snapshot) guard("schedule") {
-                val scanManager = get(helperObject, "mScanManager") ?: return@guard
-                val handler = get(scanManager, "mHandler") as? Handler ?: return@guard
-                if (state.queued.compareAndSet(false, true)) {
-                    if (!handler.post {
-                        try { if (live && ready) guard("delivery") { tick(helperObject, state) } }
-                        finally { state.queued.set(false) }
-                    }) state.queued.set(false)
+            for ((helperObject, state) in snapshot) {
+                guard("schedule") {
+                    val scanManager = get(helperObject, "mScanManager") ?: return@guard
+                    val handler = get(scanManager, "mHandler") as? Handler ?: return@guard
+                    if (state.queued.compareAndSet(false, true)) {
+                        if (!handler.post {
+                                try {
+                                    if (live && ready) guard("delivery") { tick(helperObject, state) }
+                                } finally {
+                                    state.queued.set(false)
+                                }
+                            }
+                        ) {
+                            state.queued.set(false)
+                        }
+                    }
                 }
             }
         }
@@ -167,61 +197,83 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
         val all = regular + batch
         state.scans.keys.retainAll(all.toSet())
         val fixtures = results(config)
-        for (client in all) guard("scan") {
-            val id = get(client, "scannerId") as Int
-            if (flushId != null && (id != flushId || client !in batch)) return@guard
-            if (get(client, "appDied") == true) { state.scans.remove(client); return@guard }
-            val app = method(map.javaClass, "getById", Int::class.javaPrimitiveType!!).invoke(map, id) ?: return@guard
-            val callback = get(app, "callback")
-            val info = get(app, "info")
-            val who = if (callback != null) callbacks[callback]?.who?.let {
-                it.copy(pkg = get(client, "callingPackage") as? String ?: it.pkg)
-            } else info?.let {
-                ColorOsCaller(get(it, "callingUid") as Int, get(it, "callingPackage") as? String)
-            }
-            if (who == null || !target(who, config, helper) || !permitted(helper, client, who)) {
-                state.scans.remove(client); return@guard
-            }
-            val settings = get(client, "settings") as ScanSettings
-            if (settings.scanMode == ScanSettings.SCAN_MODE_OPPORTUNISTIC && all.none {
-                (get(it, "settings") as ScanSettings).scanMode != ScanSettings.SCAN_MODE_OPPORTUNISTIC
-            }) return@guard
-            @Suppress("UNCHECKED_CAST")
-            val denylist = get(helper, "mLocationDenylistPredicate") as Predicate<ScanResult>
-            val matched = fixtures.filter {
-                matches.invoke(helper, client, it) == true &&
-                    (get(client, "hasDisavowedLocation") != true || !denylist.test(it))
-            }
-            val now = SystemClock.elapsedRealtime()
-            val tracker = state.scans.getOrPut(client) { BleDeliveryState(now) }
-            try {
-                synthetic.withValue(true) {
-                    if (client in batch) {
-                        if (tracker.batchDue(now, settings.reportDelayMillis, forceFlush) && matched.isNotEmpty()) {
-                            sendBatch.invoke(helper, app, client, ArrayList(matched))
-                        }
-                    } else if (settings.callbackType == 1 || settings.callbackType == 8) {
-                        if (callback != null) {
-                            matched.forEach { scannerInterface.getMethod("onScanResult", ScanResult::class.java).invoke(callback, it) }
-                        } else if (info != null && matched.isNotEmpty()) sendIntent.invoke(helper, info, ArrayList(matched), 1)
-                    } else {
-                        val changes = tracker.track(matched.associateBy { it.device.address }, now)
-                        for ((found, values) in listOf(true to changes.found, false to changes.lost)) {
-                            val flag = if (found) 2 else 4
-                            if (settings.callbackType and flag != 0) {
-                                if (callback != null) values.forEach {
-                                    scannerInterface.getMethod("onFoundOrLost", Boolean::class.javaPrimitiveType, ScanResult::class.java)
-                                        .invoke(callback, found, it)
-                                } else if (info != null && values.isNotEmpty()) sendIntent.invoke(helper, info, ArrayList(values), flag)
+        for (client in all) {
+            guard("scan") {
+                val id = get(client, "scannerId") as Int
+                if (flushId != null && (id != flushId || client !in batch)) return@guard
+                if (get(client, "appDied") == true) {
+                    state.scans.remove(client)
+                    return@guard
+                }
+                val app = method(map.javaClass, "getById", Int::class.javaPrimitiveType!!).invoke(map, id) ?: return@guard
+                val callback = get(app, "callback")
+                val info = get(app, "info")
+                val who = if (callback != null) {
+                    callbacks[callback]?.who?.let {
+                        it.copy(pkg = get(client, "callingPackage") as? String ?: it.pkg)
+                    }
+                } else {
+                    info?.let {
+                        ColorOsCaller(get(it, "callingUid") as Int, get(it, "callingPackage") as? String)
+                    }
+                }
+                if (who == null || !target(who, config, helper) || !permitted(helper, client, who)) {
+                    state.scans.remove(client)
+                    return@guard
+                }
+                val settings = get(client, "settings") as ScanSettings
+                if (settings.scanMode == ScanSettings.SCAN_MODE_OPPORTUNISTIC && all.none {
+                        (get(it, "settings") as ScanSettings).scanMode != ScanSettings.SCAN_MODE_OPPORTUNISTIC
+                    }
+                ) {
+                    return@guard
+                }
+                @Suppress("UNCHECKED_CAST")
+                val denylist = get(helper, "mLocationDenylistPredicate") as Predicate<ScanResult>
+                val matched = fixtures.filter {
+                    matches.invoke(helper, client, it) == true &&
+                        (get(client, "hasDisavowedLocation") != true || !denylist.test(it))
+                }
+                val now = SystemClock.elapsedRealtime()
+                val tracker = state.scans.getOrPut(client) { BleDeliveryState(now) }
+                try {
+                    synthetic.withValue(true) {
+                        if (client in batch) {
+                            if (tracker.batchDue(now, settings.reportDelayMillis, forceFlush) && matched.isNotEmpty()) {
+                                sendBatch.invoke(helper, app, client, ArrayList(matched))
+                            }
+                        } else if (settings.callbackType == 1 || settings.callbackType == 8) {
+                            if (callback != null) {
+                                matched.forEach { scannerInterface.getMethod("onScanResult", ScanResult::class.java).invoke(callback, it) }
+                            } else if (info != null && matched.isNotEmpty()) {
+                                sendIntent.invoke(helper, info, ArrayList(matched), 1)
+                            }
+                        } else {
+                            val changes = tracker.track(matched.associateBy { it.device.address }, now)
+                            for ((found, values) in listOf(true to changes.found, false to changes.lost)) {
+                                val flag = if (found) 2 else 4
+                                if (settings.callbackType and flag != 0) {
+                                    if (callback != null) {
+                                        values.forEach {
+                                            scannerInterface.getMethod("onFoundOrLost", Boolean::class.javaPrimitiveType, ScanResult::class.java)
+                                                .invoke(callback, found, it)
+                                        }
+                                    } else if (info != null && values.isNotEmpty()) {
+                                        sendIntent.invoke(helper, info, ArrayList(values), flag)
+                                    }
+                                }
                             }
                         }
                     }
+                } catch (error: java.lang.reflect.InvocationTargetException) {
+                    val cause = error.targetException
+                    if (cause is android.os.RemoteException || cause is android.app.PendingIntent.CanceledException) {
+                        dead.invoke(helper, client)
+                        state.scans.remove(client)
+                    } else {
+                        throw cause
+                    }
                 }
-            } catch (error: java.lang.reflect.InvocationTargetException) {
-                val cause = error.targetException
-                if (cause is android.os.RemoteException || cause is android.app.PendingIntent.CanceledException) {
-                    dead.invoke(helper, client); state.scans.remove(client)
-                } else throw cause
             }
         }
     }
@@ -229,20 +281,27 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
     private fun hookCallback(type: Class<*>) {
         if (!callbackClasses.add(type)) return
         type.declaredMethods.filter { it.name in setOf("onScanResult", "onBatchScanResults", "onFoundOrLost") }
-            .forEach { entry -> hook(entry) { chain ->
-                val registration = callbacks[chain.thisObject]
-                val config = module.readConfig()
-                val suppress = if (ready && synthetic.current != true && registration != null && config != null &&
-                    config.optBoolean("mock_bluetooth", true)) guard("filter") {
-                    val helper = registration.helper.get() ?: return@guard false
-                    val app = registration.app.get() ?: return@guard false
-                    val map = get(helper, "mScannerMap") ?: return@guard false
-                    val current = method(map.javaClass, "getById", Int::class.javaPrimitiveType!!)
-                        .invoke(map, get(app, "id"))
-                    current === app && target(registration.who, config, helper)
-                } == true else false
-                if (suppress) null else chain.proceed(chain.args.toTypedArray())
-            } }
+            .forEach { entry ->
+                hook(entry) { chain ->
+                    val registration = callbacks[chain.thisObject]
+                    val config = module.readConfig()
+                    val suppress = if (ready && synthetic.current != true && registration != null && config != null &&
+                        config.optBoolean("mock_bluetooth", true)
+                    ) {
+                        guard("filter") {
+                            val helper = registration.helper.get() ?: return@guard false
+                            val app = registration.app.get() ?: return@guard false
+                            val map = get(helper, "mScannerMap") ?: return@guard false
+                            val current = method(map.javaClass, "getById", Int::class.javaPrimitiveType!!)
+                                .invoke(map, get(app, "id"))
+                            current === app && target(registration.who, config, helper)
+                        } == true
+                    } else {
+                        false
+                    }
+                    if (suppress) null else chain.proceed(chain.args.toTypedArray())
+                }
+            }
     }
 
     private fun permitted(helper: Any, client: Any, who: ColorOsCaller): Boolean {
@@ -255,12 +314,16 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
         val scanOp = AppOpsManager.permissionToOp(Manifest.permission.BLUETOOTH_SCAN) ?: return false
         if (ops.noteOpNoThrow(scanOp, who.uid, pkg) != AppOpsManager.MODE_ALLOWED) return false
         if (get(client, "hasDisavowedLocation") != true && get(client, "hasScanWithoutLocationPermission") != true &&
-            get(client, "hasNetworkSettingsPermission") != true && get(client, "hasNetworkSetupWizardPermission") != true) {
+            get(client, "hasNetworkSettingsPermission") != true && get(client, "hasNetworkSetupWizardPermission") != true
+        ) {
             val fine = get(client, "isQApp") == true
             val perm = if (fine) Manifest.permission.ACCESS_FINE_LOCATION else Manifest.permission.ACCESS_COARSE_LOCATION
             val op = if (fine) AppOpsManager.OPSTR_FINE_LOCATION else AppOpsManager.OPSTR_COARSE_LOCATION
             if (context.checkPermission(perm, -1, who.uid) != PackageManager.PERMISSION_GRANTED ||
-                ops.noteOpNoThrow(op, who.uid, pkg) != AppOpsManager.MODE_ALLOWED) return false
+                ops.noteOpNoThrow(op, who.uid, pkg) != AppOpsManager.MODE_ALLOWED
+            ) {
+                return false
+            }
         }
         return true
     }
@@ -269,18 +332,35 @@ internal class ColorOs16BleDelivery(module: LocationHooker, loader: ClassLoader)
         if (!config.optBoolean("mock_bluetooth", true)) return emptyList()
         val entries = config.optJSONArray("bluetooth_json") ?: return emptyList()
         val parse = method(type("android.bluetooth.le.ScanRecord"), "parseFromBytes", ByteArray::class.java)
-        return (0 until entries.length().coerceAtMost(200)).mapNotNull { index -> guard("fixture") {
-            val data = entries.optJSONObject(index) ?: return@guard null
-            val address = normalizeMacAddress(data.optString("address"))
-            if (!android.bluetooth.BluetoothAdapter.checkBluetoothAddress(address)) return@guard null
-            val device = createBluetoothDevice(loader, address) ?: return@guard null
-            val bytes = buildScanRecordBytes(data.optString("name"),
-                data.optString("scanRecordHex", data.optString("rawBytes")), address)
-            val record = parse.invoke(null, bytes)
-            createScanResult(loader, device, record, data.optInt("rssi", -65).coerceIn(-127, 20),
-                SystemClock.elapsedRealtimeNanos()) as? ScanResult
-        } }.distinctBy { it.device.address }
+        return (0 until entries.length().coerceAtMost(200)).mapNotNull { index ->
+            guard("fixture") {
+                val data = entries.optJSONObject(index) ?: return@guard null
+                val address = normalizeMacAddress(data.optString("address"))
+                if (!android.bluetooth.BluetoothAdapter.checkBluetoothAddress(address)) return@guard null
+                val device = createBluetoothDevice(loader, address) ?: return@guard null
+                val bytes = buildScanRecordBytes(
+                    data.optString("name"),
+                    data.optString("scanRecordHex", data.optString("rawBytes")),
+                    address,
+                )
+                val record = parse.invoke(null, bytes)
+                createScanResult(
+                    loader,
+                    device,
+                    record,
+                    data.optInt("rssi", -65).coerceIn(-127, 20),
+                    SystemClock.elapsedRealtimeNanos(),
+                ) as? ScanResult
+            }
+        }.distinctBy { it.device.address }
     }
 
-    override fun close() { ready = false; super.close(); owners.clear(); callbacks.clear(); callbackClasses.clear(); flushRequests.clear() }
+    override fun close() {
+        ready = false
+        super.close()
+        owners.clear()
+        callbacks.clear()
+        callbackClasses.clear()
+        flushRequests.clear()
+    }
 }

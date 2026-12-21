@@ -19,7 +19,7 @@ import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 @Composable
 fun RouteControlButton(
     icon: ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -28,7 +28,7 @@ fun RouteControlButton(
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
             .noRippleClickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = AccentBlue, modifier = Modifier.size(22.dp))
     }

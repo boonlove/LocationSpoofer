@@ -23,7 +23,19 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +50,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,13 +76,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.SearchMode
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.LocalEnvironmentDataDialog
-import com.vincenthzr.locationspoofer.ui.screen.*
+import com.vincenthzr.locationspoofer.ui.screen.CustomCoordinateDialog
+import com.vincenthzr.locationspoofer.ui.screen.HomeSearchBar
+import com.vincenthzr.locationspoofer.ui.screen.SaveNameDialog
+import com.vincenthzr.locationspoofer.ui.screen.SavedLocationsDialog
+import com.vincenthzr.locationspoofer.ui.screen.StartSpoofingDialog
+import com.vincenthzr.locationspoofer.ui.screen.performPoiSearch
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
+import com.vincenthzr.locationspoofer.ui.screen.tabs.location.LocationControlPanel
+import com.vincenthzr.locationspoofer.ui.screen.tabs.location.LocationPanelState
+import com.vincenthzr.locationspoofer.ui.screen.tabs.location.MapControlButton
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import com.vincenthzr.locationspoofer.viewmodel.FavoriteToggleResult
@@ -76,8 +104,8 @@ import com.vincenthzr.locationspoofer.viewmodel.loadSavedLocation
 import com.vincenthzr.locationspoofer.viewmodel.performLocalSearch
 import com.vincenthzr.locationspoofer.viewmodel.removeSavedLocation
 import com.vincenthzr.locationspoofer.viewmodel.saveCurrentLocation
-import com.vincenthzr.locationspoofer.viewmodel.selectCollectedRoute
 import com.vincenthzr.locationspoofer.viewmodel.selectCollectedLocation
+import com.vincenthzr.locationspoofer.viewmodel.selectCollectedRoute
 import com.vincenthzr.locationspoofer.viewmodel.setAltitude
 import com.vincenthzr.locationspoofer.viewmodel.setAltitudeVariation
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
@@ -94,10 +122,9 @@ import com.vincenthzr.locationspoofer.viewmodel.toggleMockWifi
 import com.vincenthzr.locationspoofer.viewmodel.toggleRestartAppsOnSpoof
 import com.vincenthzr.locationspoofer.viewmodel.updateLatitude
 import com.vincenthzr.locationspoofer.viewmodel.updateLongitude
+import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import com.vincenthzr.locationspoofer.ui.screen.tabs.location.*
-import java.util.Locale
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -107,7 +134,7 @@ fun LocationTab(
     mapController: AppMapController?,
     tabBarHeight: Dp = 90.dp,
     manageDataViewModel: ManageDataViewModel = koinViewModel(),
-    onCollectionRouteSelected: () -> Unit = {}
+    onCollectionRouteSelected: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -142,7 +169,7 @@ fun LocationTab(
 
     var panelState by remember {
         mutableStateOf(
-            if (uiState.isSpoofingActive) LocationPanelState.COLLAPSED else LocationPanelState.DEFAULT
+            if (uiState.isSpoofingActive) LocationPanelState.COLLAPSED else LocationPanelState.DEFAULT,
         )
     }
 
@@ -153,7 +180,7 @@ fun LocationTab(
     }
 
     val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
+        ActivityResultContracts.OpenDocument(),
     ) { uri ->
         uri?.let {
             viewModel.importEnvironmentData(it) {
@@ -168,16 +195,16 @@ fun LocationTab(
         val now = System.currentTimeMillis()
         val hasRecentSearchCache =
             spoofingUiState.searchResults.isNotEmpty() &&
-                    spoofingUiState.cachedSearchQuery == spoofingUiState.searchQuery &&
-                    now - spoofingUiState.cachedSearchAt <= searchCacheDurationMs
+                spoofingUiState.cachedSearchQuery == spoofingUiState.searchQuery &&
+                now - spoofingUiState.cachedSearchAt <= searchCacheDurationMs
 
         if (hasRecentSearchCache) {
             onIntent(
                 SpoofingIntent.SetSearchResults(
                     results = spoofingUiState.searchResults,
                     show = true,
-                    query = spoofingUiState.searchQuery
-                )
+                    query = spoofingUiState.searchQuery,
+                ),
             )
         } else if (uiState.searchMode == SearchMode.LOCAL) {
             coroutineScope.launch {
@@ -186,8 +213,8 @@ fun LocationTab(
                     SpoofingIntent.SetSearchResults(
                         results = results,
                         show = true,
-                        query = spoofingUiState.searchQuery
-                    )
+                        query = spoofingUiState.searchQuery,
+                    ),
                 )
             }
         } else if (spoofingUiState.searchQuery.isNotBlank()) {
@@ -195,14 +222,14 @@ fun LocationTab(
                 context = context,
                 mapEngine = uiState.mapEngine,
                 keyword = spoofingUiState.searchQuery,
-                isDomestic = viewModel.isDomesticEnvironment()
+                isDomestic = viewModel.isDomesticEnvironment(),
             ) { results ->
                 onIntent(
                     SpoofingIntent.SetSearchResults(
                         results = results,
                         show = true,
-                        query = spoofingUiState.searchQuery
-                    )
+                        query = spoofingUiState.searchQuery,
+                    ),
                 )
             }
         }
@@ -233,9 +260,9 @@ fun LocationTab(
         },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
+            stiffness = Spring.StiffnessMediumLow,
         ),
-        label = "location_fab_bottom_padding"
+        label = "location_fab_bottom_padding",
     )
     val fabBottomPadding = rawFabBottomPadding.coerceAtLeast(0.dp)
 
@@ -244,9 +271,9 @@ fun LocationTab(
             targetState = isSearching,
             transitionSpec = {
                 androidx.compose.animation.EnterTransition.None togetherWith
-                        androidx.compose.animation.ExitTransition.None
+                    androidx.compose.animation.ExitTransition.None
             },
-            label = "location_search_transition"
+            label = "location_search_transition",
         ) content@{ searchActive ->
             val searchModifier = Modifier
                 .sharedElement(
@@ -254,16 +281,16 @@ fun LocationTab(
                     animatedVisibilityScope = this@content,
                     boundsTransform = { initialBounds, targetBounds ->
                         val isTopSearchTransition = (initialBounds.top < 350f && targetBounds.top > 350f) ||
-                                (initialBounds.top > 350f && targetBounds.top < 350f)
+                            (initialBounds.top > 350f && targetBounds.top < 350f)
                         if (isTopSearchTransition) {
                             spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
+                                stiffness = Spring.StiffnessMediumLow,
                             )
                         } else {
                             snap()
                         }
-                    }
+                    },
                 )
                 .onGloballyPositioned { searchBounds = it.boundsInRoot() }
 
@@ -274,7 +301,7 @@ fun LocationTab(
                         .align(Alignment.BottomEnd)
                         .padding(end = 16.dp, bottom = fabBottomPadding),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.End
+                    horizontalAlignment = Alignment.End,
                 ) {
                     MapControlButton(
                         icon = Icons.Rounded.MyLocation,
@@ -282,25 +309,25 @@ fun LocationTab(
                             viewModel.fetchCurrentLocation(context) { lat, lng ->
                                 mapController?.animateCamera(lat, lng, 16f)
                             }
-                        }
+                        },
                     )
                     MapControlButton(
                         icon = Icons.Rounded.Layers,
                         onClick = {
                             onIntent(SpoofingIntent.SetMapTypeDialogVisible(true))
-                        }
+                        },
                     )
                     MapControlButton(
                         icon = Icons.Rounded.Star,
                         onClick = {
                             onIntent(SpoofingIntent.SetSavedLocationsVisible(true))
-                        }
+                        },
                     )
                     MapControlButton(
                         icon = Icons.Rounded.Storage,
                         onClick = {
                             showLocalDataDialog = true
-                        }
+                        },
                     )
                 }
 
@@ -328,7 +355,7 @@ fun LocationTab(
                         Toast.makeText(
                             context,
                             context.getString(R.string.located_to_saved_point, location.name),
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
                     },
                     onDeleteSavedLocation = { location ->
@@ -347,13 +374,13 @@ fun LocationTab(
                                 onSearch = submitSearch,
                                 onFocus = { onIntent(SpoofingIntent.SetSearchActive(true)) },
                                 modifier = searchModifier.then(barModifier),
-                                focusRequester = searchFocusRequester
+                                focusRequester = searchFocusRequester,
                             )
                         } else {
                             // 保持占位高度与尺寸结构恒定，绝不在全屏搜索返回时发生二次重构与停顿
                             Spacer(modifier = barModifier.height(52.dp))
                         }
-                    }
+                    },
                 )
 
                 if (searchActive && spoofingUiState.showSearchResults) {
@@ -372,7 +399,7 @@ fun LocationTab(
                                         onIntent(SpoofingIntent.HideSearchResults)
                                     }
                                 }
-                            }
+                            },
                     )
                 }
 
@@ -381,7 +408,7 @@ fun LocationTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(top = 8.dp)
+                            .padding(top = 8.dp),
                     ) {
                         HomeSearchBar(
                             query = spoofingUiState.searchQuery,
@@ -393,13 +420,13 @@ fun LocationTab(
                             modifier = searchModifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp),
-                            focusRequester = searchFocusRequester
+                            focusRequester = searchFocusRequester,
                         )
 
                         AnimatedVisibility(
                             visible = spoofingUiState.showSearchResults && spoofingUiState.searchResults.isNotEmpty(),
                             enter = fadeIn(tween(160)) + expandVertically(tween(220)),
-                            exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
+                            exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
                         ) {
                             Card(
                                 shape = RoundedCornerShape(16.dp),
@@ -408,7 +435,7 @@ fun LocationTab(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
-                                    .onGloballyPositioned { searchResultBounds = it.boundsInRoot() }
+                                    .onGloballyPositioned { searchResultBounds = it.boundsInRoot() },
                             ) {
                                 LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                                     items(spoofingUiState.searchResults) { poi ->
@@ -421,26 +448,26 @@ fun LocationTab(
                                                     mapController?.animateCamera(
                                                         poi.lat,
                                                         poi.lng,
-                                                        17.5f
+                                                        17.5f,
                                                     )
                                                     onIntent(SpoofingIntent.HideSearchResults)
                                                     onIntent(SpoofingIntent.SetSearchActive(false))
                                                 }
                                                 .padding(horizontal = 16.dp, vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Box(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .background(AccentBlue.copy(alpha = 0.12f)),
-                                                contentAlignment = Alignment.Center
+                                                contentAlignment = Alignment.Center,
                                             ) {
                                                 Icon(
                                                     Icons.Rounded.Place,
                                                     null,
                                                     tint = AccentBlue,
-                                                    modifier = Modifier.size(18.dp)
+                                                    modifier = Modifier.size(18.dp),
                                                 )
                                             }
                                             Spacer(Modifier.width(12.dp))
@@ -449,14 +476,14 @@ fun LocationTab(
                                                     poi.title,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 14.sp,
-                                                    color = MaterialTheme.colorScheme.onBackground
+                                                    color = MaterialTheme.colorScheme.onBackground,
                                                 )
                                                 Text(
                                                     poi.snippet,
                                                     fontSize = 11.5.sp,
                                                     color = MaterialTheme.colorScheme.onBackground.copy(
-                                                        alpha = 0.6f
-                                                    )
+                                                        alpha = 0.6f,
+                                                    ),
                                                 )
                                             }
                                         }
@@ -489,19 +516,21 @@ fun LocationTab(
                 mapController?.animateCamera(lat, lng, 17.5f)
                 val label = when {
                     item.location.remark.isNotBlank() -> item.location.remark
+
                     item.location.placeName.isNotBlank() -> item.location.placeName
+
                     else -> "(${String.format(Locale.US, "%.5f", lat)}, ${
                         String.format(
                             Locale.US,
                             "%.5f",
-                            lng
+                            lng,
                         )
                     })"
                 }
                 Toast.makeText(
                     context,
                     context.getString(R.string.pinned_collected_location_toast, label),
-                    Toast.LENGTH_SHORT
+                    Toast.LENGTH_SHORT,
                 ).show()
             },
             onFavorite = { item ->
@@ -509,12 +538,12 @@ fun LocationTab(
                     val message = when (result) {
                         is FavoriteToggleResult.Added -> context.getString(
                             R.string.favorited_toast,
-                            result.name
+                            result.name,
                         )
 
                         is FavoriteToggleResult.Removed -> context.getString(
                             R.string.unfavorited_toast,
-                            result.name
+                            result.name,
                         )
 
                         FavoriteToggleResult.Failed -> context.getString(R.string.favorite_failed)
@@ -525,7 +554,7 @@ fun LocationTab(
             onImportClick = {
                 importLauncher.launch(arrayOf("application/json", "*/*"))
             },
-            onDismiss = { showLocalDataDialog = false }
+            onDismiss = { showLocalDataDialog = false },
         )
     }
 
@@ -540,10 +569,10 @@ fun LocationTab(
                 Toast.makeText(
                     context,
                     context.getString(R.string.located_to_saved_point, location.name),
-                    Toast.LENGTH_SHORT
+                    Toast.LENGTH_SHORT,
                 ).show()
             },
-            onDelete = viewModel::removeSavedLocation
+            onDelete = viewModel::removeSavedLocation,
         )
     }
 
@@ -555,7 +584,7 @@ fun LocationTab(
                 viewModel.saveCurrentLocation(name)
                 onIntent(SpoofingIntent.SetSaveDialogVisible(false))
             },
-            onDismiss = { onIntent(SpoofingIntent.SetSaveDialogVisible(false)) }
+            onDismiss = { onIntent(SpoofingIntent.SetSaveDialogVisible(false)) },
         )
     }
 
@@ -575,7 +604,7 @@ fun LocationTab(
             onToggleRestartApps = viewModel::toggleRestartAppsOnSpoof,
             onAltitudeChange = viewModel::setAltitude,
             onAltitudeVariationChange = viewModel::setAltitudeVariation,
-            onSatelliteCountChange = viewModel::setSatelliteCount
+            onSatelliteCountChange = viewModel::setSatelliteCount,
         )
     }
 
@@ -594,7 +623,7 @@ fun LocationTab(
                     }
                 }
                 onIntent(SpoofingIntent.SetCustomCoordDialogVisible(false))
-            }
+            },
         )
     }
 
@@ -604,7 +633,7 @@ fun LocationTab(
             onMapTypeSelected = viewModel::setMapType,
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = viewModel::setMapEngine,
-            onDismiss = { onIntent(SpoofingIntent.SetMapTypeDialogVisible(false)) }
+            onDismiss = { onIntent(SpoofingIntent.SetMapTypeDialogVisible(false)) },
         )
     }
 }

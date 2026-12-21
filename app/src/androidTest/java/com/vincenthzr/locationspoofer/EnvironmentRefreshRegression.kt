@@ -5,17 +5,27 @@ import android.os.Bundle
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.room.withTransaction
-import com.vincenthzr.locationspoofer.data.db.*
+import com.vincenthzr.locationspoofer.data.db.AppDatabase
+import com.vincenthzr.locationspoofer.data.db.BluetoothDevice
+import com.vincenthzr.locationspoofer.data.db.CellDevice
+import com.vincenthzr.locationspoofer.data.db.CollectionRouteRecord
+import com.vincenthzr.locationspoofer.data.db.EnvironmentDao
+import com.vincenthzr.locationspoofer.data.db.LocationBluetooth
+import com.vincenthzr.locationspoofer.data.db.LocationCell
+import com.vincenthzr.locationspoofer.data.db.LocationConnectedWifi
+import com.vincenthzr.locationspoofer.data.db.LocationRecord
+import com.vincenthzr.locationspoofer.data.db.LocationWifi
+import com.vincenthzr.locationspoofer.data.db.WifiDevice
 import com.vincenthzr.locationspoofer.ui.screen.managedata.ManageDataUiState
+import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
+import com.vincenthzr.locationspoofer.utils.GeoMath
 import com.vincenthzr.locationspoofer.viewmodel.ManageDataViewModel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
-import com.vincenthzr.locationspoofer.utils.GeoMath
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /** Real Room invalidation and ViewModel regression, isolated from the user's database. */
 internal fun Instrumentation.verifyEnvironmentRefresh(): Bundle {
@@ -58,7 +68,7 @@ internal fun Instrumentation.verifyEnvironmentRefresh(): Bundle {
             database.withTransaction {
                 database.openHelper.writableDatabase.execSQL(
                     "UPDATE wifi_devices SET ssid = ? WHERE bssid = ?",
-                    arrayOf("updated-device", wifi.bssid)
+                    arrayOf("updated-device", wifi.bssid),
                 )
             }
             awaitState("nested-device-update") {
@@ -96,7 +106,7 @@ internal fun Instrumentation.verifyEnvironmentRefresh(): Bundle {
 private suspend fun verifyCollectedRoutes(
     dao: EnvironmentDao,
     checks: MutableList<String>,
-    awaitState: suspend (String, (ManageDataUiState) -> Boolean) -> Unit
+    awaitState: suspend (String, (ManageDataUiState) -> Boolean) -> Unit,
 ) {
     val point = LatLng(44.0, 121.0)
     val standaloneId = dao.findOrCreateCollectionLocation(point.lat, point.lng)

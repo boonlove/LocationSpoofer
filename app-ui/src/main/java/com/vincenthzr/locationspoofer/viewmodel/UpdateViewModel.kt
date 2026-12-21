@@ -26,7 +26,7 @@ data class UpdateUiState(
     val activeDownloadId: Long? = null,
     val activeDownloadUrl: String? = null,
     val downloadProgress: Int = 0,
-    val downloadStatus: Int = DownloadManager.STATUS_PENDING
+    val downloadStatus: Int = DownloadManager.STATUS_PENDING,
 )
 
 class UpdateViewModel(private val context: Context) : ViewModel() {
@@ -96,8 +96,8 @@ class UpdateViewModel(private val context: Context) : ViewModel() {
                             downloadUrl,
                             downloadUrl32Bit,
                             publishedAt,
-                            isPrerelease
-                        )
+                            isPrerelease,
+                        ),
                     )
                 }
 
@@ -120,7 +120,7 @@ class UpdateViewModel(private val context: Context) : ViewModel() {
                 activeDownloadId = downloadId,
                 activeDownloadUrl = url,
                 downloadProgress = 0,
-                downloadStatus = DownloadManager.STATUS_PENDING
+                downloadStatus = DownloadManager.STATUS_PENDING,
             )
         }
         monitorDownload(downloadId)
@@ -136,7 +136,7 @@ class UpdateViewModel(private val context: Context) : ViewModel() {
                     _uiState.update {
                         it.copy(
                             downloadStatus = status,
-                            downloadProgress = progress
+                            downloadProgress = progress,
                         )
                     }
                 }
@@ -163,7 +163,7 @@ class UpdateViewModel(private val context: Context) : ViewModel() {
                     activeDownloadId = null,
                     activeDownloadUrl = null,
                     downloadProgress = 0,
-                    downloadStatus = DownloadManager.STATUS_PENDING
+                    downloadStatus = DownloadManager.STATUS_PENDING,
                 )
             }
         }
@@ -180,7 +180,5 @@ private fun isAssetForCurrentScheme(assetName: String): Boolean {
     return if (BuildConfig.GLOBAL_SCHEME) markedGlobal else !markedGlobal
 }
 
-private fun isAssetForNonScheme(assetName: String): Boolean {
-    return !assetName.contains("-global-") &&
-            !assetName.contains("-scoped-")
-}
+private fun isAssetForNonScheme(assetName: String): Boolean = !assetName.contains("-global-") &&
+    !assetName.contains("-scoped-")

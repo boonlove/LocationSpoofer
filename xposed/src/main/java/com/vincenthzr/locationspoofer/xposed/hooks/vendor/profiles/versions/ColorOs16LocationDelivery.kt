@@ -1,18 +1,17 @@
 package com.vincenthzr.locationspoofer.xposed.hooks.vendor.profiles.versions
 
-import com.vincenthzr.locationspoofer.xposed.hooks.getCurrentSpoofedMotion
 import android.location.Location
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
+import com.vincenthzr.locationspoofer.xposed.diagnostics.HookStatus
 import com.vincenthzr.locationspoofer.xposed.hooks.SystemHookUtils
+import com.vincenthzr.locationspoofer.xposed.hooks.getCurrentSpoofedMotion
 import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemClassLocator
 import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
-import com.vincenthzr.locationspoofer.xposed.diagnostics.HookStatus
-import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 import com.vincenthzr.locationspoofer.xposed.utils.CallScope
 import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
 import io.github.libxposed.api.XposedInterface
-import org.json.JSONObject
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
@@ -21,6 +20,7 @@ import java.util.TimerTask
 import java.util.WeakHashMap
 import java.util.function.Function
 import java.util.function.Predicate
+import org.json.JSONObject
 
 /**
  * ColorOS 16 (Android 16) adapter. Validation scope is documented in docs/adaptation/coloros16.md.
@@ -29,15 +29,16 @@ import java.util.function.Predicate
  */
 internal class ColorOs16LocationDelivery(
     private val module: LocationHooker,
-    private val loader: ClassLoader
+    private val loader: ClassLoader,
 ) : AutoCloseable {
     private val managers = Collections.synchronizedSet(
-        Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
+        Collections.newSetFromMap(WeakHashMap<Any, Boolean>()),
     )
     private val lastLocationScope = CallScope<Any>()
     private var policyKey: String? = null
     private var updateRegistrations: Method? = null
     private val hooks = mutableListOf<XposedInterface.HookHandle>()
+
     @Volatile private var enabled = false
     private var timer: Timer? = null
     private lateinit var registrationClass: Class<*>
@@ -85,20 +86,32 @@ internal class ColorOs16LocationDelivery(
             val reported = manager.getDeclaredMethod("onReportLocation", result)
             val getLast = manager.getDeclaredMethod("getLastLocation", request, identity, Int::class.javaPrimitiveType)
             val getLastUnsafe = manager.getDeclaredMethod(
-                "getLastLocationUnsafe", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
-                Boolean::class.javaPrimitiveType, Long::class.javaPrimitiveType
+                "getLastLocationUnsafe",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Boolean::class.javaPrimitiveType,
+                Long::class.javaPrimitiveType,
             )
             val deliveries = listOf(continuous, current).map {
                 it.getDeclaredMethod("acceptLocationChange", result)
             }
             val active = manager.getDeclaredMethod("isActive", Boolean::class.javaPrimitiveType, identity)
-            hook(continuous.getDeclaredMethod("onProviderEnabledChanged", String::class.java,
-                Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)) { chain ->
+            hook(
+                continuous.getDeclaredMethod(
+                    "onProviderEnabledChanged",
+                    String::class.java,
+                    Int::class.javaPrimitiveType,
+                    Boolean::class.javaPrimitiveType,
+                ),
+            ) { chain ->
                 val args = chain.args.toTypedArray()
                 val registration = chain.thisObject!!
                 val config = module.readConfig()
                 if (config != null && config.optBoolean("force_location_enabled", false) &&
-                    isTarget(ownerField.get(registration), getIdentity.invoke(registration), config)) args[2] = true
+                    isTarget(ownerField.get(registration), getIdentity.invoke(registration), config)
+                ) {
+                    args[2] = true
+                }
                 chain.proceed(args)
             }
             check(module.deoptimize(active)) { "Unable to deoptimize provider activation" }
@@ -148,9 +161,13 @@ internal class ColorOs16LocationDelivery(
                             val caller = getIdentity.invoke(registration)
                             if (config != null && isTarget(owner, caller, config)) {
                                 copyResult(originalResult, config)
-                            } else null
+                            } else {
+                                null
+                            }
                         }
-                    } else null
+                    } else {
+                        null
+                    }
                     val args = chain.args.toTypedArray()
                     if (replacement != null) args[0] = replacement
                     chain.proceed(args)
@@ -163,11 +180,15 @@ internal class ColorOs16LocationDelivery(
 
             enabled = true
             timer = Timer("LocationSpoofer-ColorOS16", true).apply {
-                schedule(object : TimerTask() {
-                    override fun run() {
-                        if (enabled) guarded("heartbeat") { tick() }
-                    }
-                }, 1000L, 1000L)
+                schedule(
+                    object : TimerTask() {
+                        override fun run() {
+                            if (enabled) guarded("heartbeat") { tick() }
+                        }
+                    },
+                    1000L,
+                    1000L,
+                )
             }
             return true
         } catch (error: Throwable) {
@@ -181,12 +202,18 @@ internal class ColorOs16LocationDelivery(
     private fun tick() {
         val config = module.readConfig()
         val snapshot = synchronized(managers) { managers.toList() }
-        val key = listOf(config?.optBoolean("active"), config?.optBoolean("force_location_enabled", false),
-            config?.optBoolean("system_hook_global_mode"), config?.optJSONArray("system_hook_packages")).joinToString("|")
+        val key = listOf(
+            config?.optBoolean("active"),
+            config?.optBoolean("force_location_enabled", false),
+            config?.optBoolean("system_hook_global_mode"),
+            config?.optJSONArray("system_hook_packages"),
+        ).joinToString("|")
         if (key != policyKey) {
-            snapshot.forEach { owner -> guarded("activation refresh") {
-                updateRegistrations?.invoke(owner, Predicate<Any> { true })
-            } }
+            snapshot.forEach { owner ->
+                guarded("activation refresh") {
+                    updateRegistrations?.invoke(owner, Predicate<Any> { true })
+                }
+            }
             policyKey = key
         }
         if (config == null || !config.optBoolean("active", false)) return
@@ -210,26 +237,30 @@ internal class ColorOs16LocationDelivery(
         }
     }
 
-    private fun isTarget(owner: Any, caller: Any, config: JSONObject): Boolean =
-        guarded("caller identity") {
-            if (!config.optBoolean("active", false)) return@guarded false
-            val uid = getUid.invoke(caller) as Int
-            val pkg = getPackageName.invoke(caller) as String
-            if (!SystemHookUtils.isTargetCaller(owner, pkg, config, uid)) return@guarded false
-            // Protect whatever provider the ROM actually binds, in addition to known packages.
-            val locationInternal = internalField.get(owner) ?: return@guarded false
-            isProvider.invoke(locationInternal, null, caller) != true
-        } ?: false
-
+    private fun isTarget(owner: Any, caller: Any, config: JSONObject): Boolean = guarded("caller identity") {
+        if (!config.optBoolean("active", false)) return@guarded false
+        val uid = getUid.invoke(caller) as Int
+        val pkg = getPackageName.invoke(caller) as String
+        if (!SystemHookUtils.isTargetCaller(owner, pkg, config, uid)) return@guarded false
+        // Protect whatever provider the ROM actually binds, in addition to known packages.
+        val locationInternal = internalField.get(owner) ?: return@guarded false
+        isProvider.invoke(locationInternal, null, caller) != true
+    } ?: false
 
     private fun makeLocation(owner: Any): Location? {
         val config = module.readConfig() ?: return null
         if (!config.optBoolean("active", false)) return null
         val motion = module.getCurrentSpoofedMotion("WGS-84") ?: return null
         val provider = nameField.get(owner) as String
-        return (SystemHookUtils.buildFakeLocation(
-            loader, provider, motion, config.optDouble("altitude", 25.0), module.getJitteredAccuracy()
-        ) as? Location)?.also { applySatelliteExtras(it, config) }
+        return (
+            SystemHookUtils.buildFakeLocation(
+                loader,
+                provider,
+                motion,
+                config.optDouble("altitude", 25.0),
+                module.getJitteredAccuracy(),
+            ) as? Location
+            )?.also { applySatelliteExtras(it, config) }
     }
 
     private fun copyResult(original: Any, config: JSONObject): Any? {
@@ -240,7 +271,10 @@ internal class ColorOs16LocationDelivery(
         for (item in locations) {
             val location = item as Location
             SystemHookUtils.applyFakeLocationFields(
-                location, motion, config.optDouble("altitude", 25.0), module.getJitteredAccuracy()
+                location,
+                motion,
+                config.optDouble("altitude", 25.0),
+                module.getJitteredAccuracy(),
             )
             location.removeMslAltitude()
             location.removeMslAltitudeAccuracy()
@@ -261,8 +295,11 @@ internal class ColorOs16LocationDelivery(
 
     private fun hook(method: Method, interceptor: (XposedInterface.Chain) -> Any?) {
         val installed = XposedHelpers.hookAllMethods(method.declaringClass, method.name) { chain, hooked ->
-            if (!enabled || hooked != method) chain.proceed(chain.args.toTypedArray())
-            else interceptor(chain)
+            if (!enabled || hooked != method) {
+                chain.proceed(chain.args.toTypedArray())
+            } else {
+                interceptor(chain)
+            }
         }
         hooks.addAll(installed)
         check(installed.isNotEmpty()) { "Unable to hook $method" }
@@ -281,9 +318,11 @@ internal class ColorOs16LocationDelivery(
         timer = null
         hooks.asReversed().forEach { handle -> runCatching { handle.unhook() } }
         hooks.clear()
-        synchronized(managers) { managers.toList() }.forEach { owner -> guarded("restore activation") {
-            updateRegistrations?.invoke(owner, Predicate<Any> { true })
-        } }
+        synchronized(managers) { managers.toList() }.forEach { owner ->
+            guarded("restore activation") {
+                updateRegistrations?.invoke(owner, Predicate<Any> { true })
+            }
+        }
         managers.clear()
     }
 

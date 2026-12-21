@@ -11,27 +11,25 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.utils
 
-import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
+import io.github.libxposed.api.XposedModule
+import java.lang.reflect.Executable
+import java.lang.reflect.Field
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
 
 /**
  * Xposed 反射辅助工具类 (Xposed Helpers)
- * 
+ *
  * 上下文:
- * LSPosed 等 Xposed 框架提供了底层的 Hook 能力，但在实际开发中，直接操作 Java 反射 (Reflection) 
+ * LSPosed 等 Xposed 框架提供了底层的 Hook 能力，但在实际开发中，直接操作 Java 反射 (Reflection)
  * 查找类、方法、修改私有字段的过程极其繁琐，且容易抛出异常。
- * 
+ *
  * 作用:
  * 提供一层封装，简化对类、方法、字段的查找和修改操作。
  * 关键部分解释:
@@ -39,7 +37,6 @@ import io.github.libxposed.api.*
  * 2. getObjectField / setObjectField: 绕过 Java 的 private 权限控制，强行读取或修改任意对象的私有变量。
  *    这在清除系统原生的 `mIsFromMockProvider` 标志位时起到了决定性作用。
  */
-
 
 object XposedHelpers {
     lateinit var module: XposedModule
@@ -49,16 +46,12 @@ object XposedHelpers {
     private val fieldCache = ConcurrentHashMap<String, Field?>()
     private val methodCache = ConcurrentHashMap<String, Method?>()
 
-    fun findClass(className: String, classLoader: ClassLoader?): Class<*> {
-        return Class.forName(className, false, classLoader ?: ClassLoader.getSystemClassLoader())
-    }
+    fun findClass(className: String, classLoader: ClassLoader?): Class<*> = Class.forName(className, false, classLoader ?: ClassLoader.getSystemClassLoader())
 
-    fun findClassIfExists(className: String, classLoader: ClassLoader?): Class<*>? {
-        return try {
-            findClass(className, classLoader)
-        } catch (e: Throwable) {
-            null
-        }
+    fun findClassIfExists(className: String, classLoader: ClassLoader?): Class<*>? = try {
+        findClass(className, classLoader)
+    } catch (e: Throwable) {
+        null
     }
 
     private fun findFieldInternal(clazz: Class<*>, fieldName: String): Field? {
@@ -159,7 +152,7 @@ object XposedHelpers {
         while (c != null) {
             for (m in c.declaredMethods) {
                 if (m.name == methodName && m.parameterCount == args.size && Modifier.isStatic(
-                        m.modifiers
+                        m.modifiers,
                     )
                 ) {
                     m.isAccessible = true
@@ -175,7 +168,7 @@ object XposedHelpers {
     fun findMethodExact(
         clazz: Class<*>,
         methodName: String,
-        vararg parameterTypes: Class<*>
+        vararg parameterTypes: Class<*>,
     ): Method {
         var c: Class<*>? = clazz
         while (c != null) {
@@ -200,7 +193,6 @@ object XposedHelpers {
         throw NoSuchMethodException("Constructor for " + clazz.name + " not found")
     }
 
-
     /**
      * 现代 Kotlin DSL 语法的 Hook 封装
      */
@@ -209,7 +201,7 @@ object XposedHelpers {
         classLoader: ClassLoader?,
         methodName: String,
         vararg paramTypes: Any,
-        crossinline interceptor: (io.github.libxposed.api.XposedInterface.Chain, Executable) -> Any?
+        crossinline interceptor: (io.github.libxposed.api.XposedInterface.Chain, Executable) -> Any?,
     ) {
         try {
             val clazz = findClass(className, classLoader)
@@ -223,9 +215,7 @@ object XposedHelpers {
 
             val method = findMethodExact(clazz, methodName, *paramTypesClass)
             module.hook(method).intercept(object : io.github.libxposed.api.XposedInterface.Hooker {
-                override fun intercept(chain: io.github.libxposed.api.XposedInterface.Chain): Any? {
-                    return interceptor(chain, method)
-                }
+                override fun intercept(chain: io.github.libxposed.api.XposedInterface.Chain): Any? = interceptor(chain, method)
             })
         } catch (e: Throwable) {
             // 忽略
@@ -238,7 +228,7 @@ object XposedHelpers {
     inline fun hookAllMethods(
         clazz: Class<*>,
         methodName: String,
-        crossinline interceptor: (io.github.libxposed.api.XposedInterface.Chain, Executable) -> Any?
+        crossinline interceptor: (io.github.libxposed.api.XposedInterface.Chain, Executable) -> Any?,
     ): List<io.github.libxposed.api.XposedInterface.HookHandle> {
         val handles = mutableListOf<io.github.libxposed.api.XposedInterface.HookHandle>()
         var hooked = 0
@@ -247,9 +237,7 @@ object XposedHelpers {
                 try {
                     val handle = module.hook(method)
                         .intercept(object : io.github.libxposed.api.XposedInterface.Hooker {
-                            override fun intercept(chain: io.github.libxposed.api.XposedInterface.Chain): Any? {
-                                return interceptor(chain, method)
-                            }
+                            override fun intercept(chain: io.github.libxposed.api.XposedInterface.Chain): Any? = interceptor(chain, method)
                         })
                     handles.add(handle)
                     hooked++
@@ -265,15 +253,13 @@ object XposedHelpers {
 
     inline fun hookAllConstructors(
         clazz: Class<*>,
-        crossinline interceptor: (io.github.libxposed.api.XposedInterface.Chain, Executable) -> Any?
+        crossinline interceptor: (io.github.libxposed.api.XposedInterface.Chain, Executable) -> Any?,
     ) {
         for (constructor in clazz.declaredConstructors) {
             try {
                 module.hook(constructor)
                     .intercept(object : io.github.libxposed.api.XposedInterface.Hooker {
-                        override fun intercept(chain: io.github.libxposed.api.XposedInterface.Chain): Any? {
-                            return interceptor(chain, constructor)
-                        }
+                        override fun intercept(chain: io.github.libxposed.api.XposedInterface.Chain): Any? = interceptor(chain, constructor)
                     })
             } catch (e: Throwable) {
                 // 忽略
@@ -324,4 +310,3 @@ object XposedBridge {
         } catch (_: Throwable) {}
     }
 }
-

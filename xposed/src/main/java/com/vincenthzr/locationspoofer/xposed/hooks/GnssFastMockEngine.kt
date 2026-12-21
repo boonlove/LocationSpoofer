@@ -29,7 +29,7 @@ object GnssFastMockEngine {
         // GLONASS
         3, 3, 3, 3,
         // Galileo
-        6, 6, 6, 6
+        6, 6, 6, 6,
     )
 
     private val SVID_LIST = intArrayOf(
@@ -40,7 +40,7 @@ object GnssFastMockEngine {
         // GLONASS SVIDs (1-24)
         1, 2, 3, 4,
         // Galileo SVIDs (1-36)
-        1, 2, 3, 5
+        1, 2, 3, 5,
     )
 
     // 预置基准仰角 (度)
@@ -48,7 +48,7 @@ object GnssFastMockEngine {
         78f, 65f, 54f, 42f, 38f, 72f, 58f, 49f, 33f, 61f, 45f, 29f,
         82f, 69f, 51f, 44f, 36f, 75f, 63f, 47f, 31f, 59f, 41f, 25f,
         55f, 43f, 35f, 28f,
-        60f, 48f, 39f, 22f
+        60f, 48f, 39f, 22f,
     )
 
     // 预置基准方位角 (度)
@@ -56,27 +56,31 @@ object GnssFastMockEngine {
         12f, 45f, 78f, 112f, 145f, 178f, 212f, 245f, 278f, 312f, 335f, 25f,
         35f, 68f, 95f, 132f, 165f, 198f, 232f, 265f, 298f, 325f, 15f, 52f,
         85f, 175f, 265f, 345f,
-        45f, 135f, 225f, 315f
+        45f, 135f, 225f, 315f,
     )
 
     // 预置平滑微扰动表 (循环索引，避免 Math.random() 开销)
     private val JITTER_TABLE = floatArrayOf(
         -0.8f, 0.5f, 1.2f, -0.3f, 0.9f, -1.1f, 0.4f, -0.6f,
-        1.1f, -0.9f, 0.7f, -0.4f, 1.3f, -1.2f, 0.3f, -0.2f
+        1.1f, -0.9f, 0.7f, -0.4f, 1.3f, -1.2f, 0.3f, -0.2f,
     )
 
     // 缓存区 (零 GC 复用)
     @Volatile
     private var cachedGnssStatusObj: Any? = null
+
     @Volatile
     private var lastGnssStatusTimeMs: Long = 0L
+
     @Volatile
     private var cachedGnssCount: Int = 0
 
     @Volatile
     private var cachedGpsSatelliteList: List<Any>? = null
+
     @Volatile
     private var lastGpsSatellitesTimeMs: Long = 0L
+
     @Volatile
     private var cachedGpsSatCount: Int = 0
 
@@ -120,7 +124,7 @@ object GnssFastMockEngine {
                 try {
                     builderClass = XposedHelpers.findClassIfExists(
                         "android.location.GnssStatus\$Builder",
-                        classLoader
+                        classLoader,
                     )
                     if (builderClass != null) {
                         builderConstructor = builderClass!!.getDeclaredConstructor().apply { isAccessible = true }
@@ -137,7 +141,7 @@ object GnssFastMockEngine {
                             Boolean::class.javaPrimitiveType,
                             Float::class.javaPrimitiveType,
                             Boolean::class.javaPrimitiveType,
-                            Float::class.javaPrimitiveType
+                            Float::class.javaPrimitiveType,
                         ).apply { isAccessible = true }
                         buildMethod = builderClass!!.getDeclaredMethod("build").apply { isAccessible = true }
                     }
@@ -154,8 +158,12 @@ object GnssFastMockEngine {
                         cn0DbHzField = gnssStatusClass!!.getDeclaredField("mCn0DbHz").apply { isAccessible = true }
                         elevationsField = gnssStatusClass!!.getDeclaredField("mElevations").apply { isAccessible = true }
                         azimuthsField = gnssStatusClass!!.getDeclaredField("mAzimuths").apply { isAccessible = true }
-                        try { carrierFrequenciesField = gnssStatusClass!!.getDeclaredField("mCarrierFrequencies").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { basebandCn0DbHzsField = gnssStatusClass!!.getDeclaredField("mBasebandCn0DbHzs").apply { isAccessible = true } } catch (_: Throwable) {}
+                        try {
+                            carrierFrequenciesField = gnssStatusClass!!.getDeclaredField("mCarrierFrequencies").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            basebandCn0DbHzsField = gnssStatusClass!!.getDeclaredField("mBasebandCn0DbHzs").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
                     }
                 } catch (e: Throwable) {
                 }
@@ -165,13 +173,27 @@ object GnssFastMockEngine {
                     gpsSatelliteClass = XposedHelpers.findClassIfExists("android.location.GpsSatellite", classLoader)
                     if (gpsSatelliteClass != null) {
                         gpsSatelliteConstructor = gpsSatelliteClass!!.getDeclaredConstructor(Int::class.javaPrimitiveType).apply { isAccessible = true }
-                        try { satValidField = gpsSatelliteClass!!.getDeclaredField("mValid").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { satHasEphemerisField = gpsSatelliteClass!!.getDeclaredField("mHasEphemeris").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { satHasAlmanacField = gpsSatelliteClass!!.getDeclaredField("mHasAlmanac").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { satUsedInFixField = gpsSatelliteClass!!.getDeclaredField("mUsedInFix").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { satSnrField = gpsSatelliteClass!!.getDeclaredField("mSnr").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { satElevationField = gpsSatelliteClass!!.getDeclaredField("mElevation").apply { isAccessible = true } } catch (_: Throwable) {}
-                        try { satAzimuthField = gpsSatelliteClass!!.getDeclaredField("mAzimuth").apply { isAccessible = true } } catch (_: Throwable) {}
+                        try {
+                            satValidField = gpsSatelliteClass!!.getDeclaredField("mValid").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            satHasEphemerisField = gpsSatelliteClass!!.getDeclaredField("mHasEphemeris").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            satHasAlmanacField = gpsSatelliteClass!!.getDeclaredField("mHasAlmanac").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            satUsedInFixField = gpsSatelliteClass!!.getDeclaredField("mUsedInFix").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            satSnrField = gpsSatelliteClass!!.getDeclaredField("mSnr").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            satElevationField = gpsSatelliteClass!!.getDeclaredField("mElevation").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
+                        try {
+                            satAzimuthField = gpsSatelliteClass!!.getDeclaredField("mAzimuth").apply { isAccessible = true }
+                        } catch (_: Throwable) {}
                     }
                 } catch (e: Throwable) {
                 }
@@ -199,7 +221,7 @@ object GnssFastMockEngine {
         classLoader: ClassLoader,
         targetCount: Int,
         enableJitter: Boolean,
-        fallbackOriginalObj: Any?
+        fallbackOriginalObj: Any?,
     ): Any? {
         val now = System.currentTimeMillis()
         val count = targetCount.coerceIn(4, MAX_SATELLITES)
@@ -257,13 +279,13 @@ object GnssFastMockEngine {
                             cn0,
                             elevation,
                             azimuth,
-                            true,             // hasEphemeris
-                            true,             // hasAlmanac
-                            usedInFix,        // usedInFix
-                            true,             // hasCarrierFrequency
-                            carrierFreq,      // carrierFrequencyHz
-                            true,             // hasBasebandCn0
-                            basebandCn0       // basebandCn0DbHz
+                            true, // hasEphemeris
+                            true, // hasAlmanac
+                            usedInFix, // usedInFix
+                            true, // hasCarrierFrequency
+                            carrierFreq, // carrierFrequencyHz
+                            true, // hasBasebandCn0
+                            basebandCn0, // basebandCn0DbHz
                         )
                     }
 

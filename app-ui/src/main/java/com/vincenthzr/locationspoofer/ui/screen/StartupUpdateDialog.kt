@@ -1,11 +1,24 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,7 +41,7 @@ fun StartupUpdateDialog(
     latestRelease: GithubRelease,
     onDismiss: () -> Unit,
     onNavigateToUpdate: () -> Unit,
-    onIgnore: (String) -> Unit
+    onIgnore: (String) -> Unit,
 ) {
     val cleanVersion = remember(latestRelease.versionName) {
         latestRelease.versionName.trim().removePrefix("v").removePrefix("V")
@@ -38,33 +51,33 @@ fun StartupUpdateDialog(
         MiuixCard(
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = 22.dp,
-            insideMargin = PaddingValues(22.dp)
+            insideMargin = PaddingValues(22.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 // 顶部标题与红点徽章
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(9.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE53935))
+                                .background(Color(0xFFE53935)),
                         )
                         Text(
                             text = stringResource(R.string.new_version_found),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
 
@@ -75,13 +88,13 @@ fun StartupUpdateDialog(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(AccentBlue.copy(alpha = 0.12f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 text = "v$cleanVersion",
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AccentBlue
+                                color = AccentBlue,
                             )
                         }
                     }
@@ -93,7 +106,7 @@ fun StartupUpdateDialog(
                 if (latestRelease.body.isNotBlank()) {
                     Box(modifier = Modifier.heightIn(max = 260.dp)) {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             item {
                                 RenderMarkdownContent(markdown = latestRelease.body)
@@ -104,7 +117,7 @@ fun StartupUpdateDialog(
                     Text(
                         text = stringResource(R.string.new_version_prompt_desc),
                         fontSize = 13.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                 }
 
@@ -114,7 +127,7 @@ fun StartupUpdateDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.ignore_this_version),
@@ -123,21 +136,21 @@ fun StartupUpdateDialog(
                         modifier = Modifier.noRippleClickable {
                             onIgnore(latestRelease.versionName)
                             onDismiss()
-                        }
+                        },
                     )
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         TextButton(
                             onClick = onDismiss,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
                         ) {
                             Text(
                                 stringResource(R.string.later),
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             )
                         }
 
@@ -148,7 +161,7 @@ fun StartupUpdateDialog(
                             },
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Text(stringResource(R.string.go_to_update), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                         }

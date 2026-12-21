@@ -6,6 +6,7 @@ import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
 import com.vincenthzr.locationspoofer.utils.GeoMath
 import com.vincenthzr.locationspoofer.utils.MotionRealism
 import com.vincenthzr.locationspoofer.utils.RoutePath
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * 进程级的运动控制器：当前模拟位置、路线播放 / 暂停 / 继续、摇杆移动、速度档位、路线录制都由它统一持有。
@@ -34,7 +34,7 @@ class MotionController(
     private val realismParams: () -> Pair<Int, Int>,
     private val clock: () -> Long = System::currentTimeMillis,
     /** 测试时关闭内部节拍，由测试手动调用 [tick] 推进 */
-    private val autoTick: Boolean = true
+    private val autoTick: Boolean = true,
 ) {
 
     /** 控制器的副作用出口：写运动配置、保存录制的路线 */
@@ -48,7 +48,7 @@ class MotionController(
             points: List<RoutePoint>,
             startTimestamp: Long,
             distanceOffset: Double,
-            stopAtDestination: Boolean
+            stopAtDestination: Boolean,
         )
         suspend fun saveRoute(name: String, points: List<RoutePoint>)
     }
@@ -56,12 +56,15 @@ class MotionController(
     enum class Mode {
         /** 未在模拟 */
         IDLE,
+
         /** 定点模拟，位置固定 */
         STATIC,
+
         /** 路线自动播放中 */
         ROUTE,
+
         /** 摇杆手动控制（定点模拟中推动摇杆、手动路线模式、或路线暂停后） */
-        MANUAL
+        MANUAL,
     }
 
     /** 速度档位；name 与界面的 SimMode 枚举名一致，方便双向同步 */
@@ -83,9 +86,10 @@ class MotionController(
         val recordedPointCount: Int = 0,
         val recordedDistanceM: Double = 0.0,
         /** 录制已结束、等待命名保存的路线 */
-        val hasPendingRecording: Boolean = false
+        val hasPendingRecording: Boolean = false,
     ) {
         val active: Boolean get() = mode != Mode.IDLE
+
         /** 路线自动播放或走回暂停点期间，摇杆不响应 */
         val joystickEnabled: Boolean get() = active && mode != Mode.ROUTE && !returning
     }
@@ -106,6 +110,7 @@ class MotionController(
 
     // ---- 摇杆输入
     @Volatile private var joyBearing = 0.0
+
     @Volatile private var joyIntensity = 0f
     private var lastTickTs = 0L
 
@@ -152,7 +157,7 @@ class MotionController(
         preset: SpeedPreset,
         stopAtDestination: Boolean,
         startTimestamp: Long,
-        startPaused: Boolean = false
+        startPaused: Boolean = false,
     ) {
         val routePath = RoutePath(points.map { LatLng(it.lat, it.lng) })
         if (!routePath.isValid) return
@@ -177,7 +182,7 @@ class MotionController(
                 hasRoute = true,
                 paused = startPaused,
                 returning = false,
-                preset = preset
+                preset = preset,
             )
         }
         ensureTicking()
@@ -442,7 +447,7 @@ class MotionController(
             SpeedPreset("WALKING", 1.4),
             SpeedPreset("RUNNING", 3.0),
             SpeedPreset("CYCLING", 5.5),
-            SpeedPreset("DRIVING", 15.0)
+            SpeedPreset("DRIVING", 15.0),
         )
     }
 }

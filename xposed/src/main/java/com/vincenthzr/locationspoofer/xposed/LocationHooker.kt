@@ -11,34 +11,67 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed
 
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import com.vincenthzr.locationspoofer.xposed.hooks.network.*
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.VendorRegistry
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemProcess
-import com.vincenthzr.locationspoofer.xposed.diagnostics.HookStatus
-
-import io.github.libxposed.api.XposedInterface
-import io.github.libxposed.api.XposedModule
-import io.github.libxposed.api.XposedModuleInterface
-import org.json.JSONObject
-import java.io.File
 import android.os.ParcelFileDescriptor
 import com.vincenthzr.locationspoofer.utils.FrameworkConfigChannel
+import com.vincenthzr.locationspoofer.xposed.diagnostics.HookStatus
+import com.vincenthzr.locationspoofer.xposed.hooks.SensorStepHooker
+import com.vincenthzr.locationspoofer.xposed.hooks.clearSystemBleReloadState
+import com.vincenthzr.locationspoofer.xposed.hooks.clearSystemLocationReloadState
+import com.vincenthzr.locationspoofer.xposed.hooks.hookAMapSDK
+import com.vincenthzr.locationspoofer.xposed.hooks.hookAntiDetection
+import com.vincenthzr.locationspoofer.xposed.hooks.hookBaiduSDK
+import com.vincenthzr.locationspoofer.xposed.hooks.hookGnssStatus
+import com.vincenthzr.locationspoofer.xposed.hooks.hookGoogleFusedLocation
+import com.vincenthzr.locationspoofer.xposed.hooks.hookLocationAPIs
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemAppOpsService
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemBluetoothService
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemConnectivityService
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemLocationService
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemTelephonyRegistry
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemTelephonyService
+import com.vincenthzr.locationspoofer.xposed.hooks.hookSystemWifiService
+import com.vincenthzr.locationspoofer.xposed.hooks.hookTencentSDK
+import com.vincenthzr.locationspoofer.xposed.hooks.isBluetoothServiceHooked
+import com.vincenthzr.locationspoofer.xposed.hooks.isTelephonyServiceHooked
+import com.vincenthzr.locationspoofer.xposed.hooks.isWifiServiceHooked
+import com.vincenthzr.locationspoofer.xposed.hooks.network.hookBluetoothLE
+import com.vincenthzr.locationspoofer.xposed.hooks.network.hookCellEnvironment
+import com.vincenthzr.locationspoofer.xposed.hooks.network.hookConnectivityLayer
+import com.vincenthzr.locationspoofer.xposed.hooks.network.hookWifiEnvironment
+import com.vincenthzr.locationspoofer.xposed.hooks.network.startBleTimer
+import com.vincenthzr.locationspoofer.xposed.hooks.network.startOldLeScanTimer
+import com.vincenthzr.locationspoofer.xposed.hooks.restoreSystemBleReloadState
+import com.vincenthzr.locationspoofer.xposed.hooks.restoreSystemLocationReloadState
+import com.vincenthzr.locationspoofer.xposed.hooks.saveSystemBleReloadState
+import com.vincenthzr.locationspoofer.xposed.hooks.saveSystemLocationReloadState
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemProcess
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.VendorRegistry
+import com.vincenthzr.locationspoofer.xposed.utils.FrameworkConfigReceiver
+import com.vincenthzr.locationspoofer.xposed.utils.HotReloadHost
+import com.vincenthzr.locationspoofer.xposed.utils.ModuleBinderDeaths
+import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import com.vincenthzr.locationspoofer.xposed.utils.gcj02ToBd09
+import com.vincenthzr.locationspoofer.xposed.utils.gcj02ToWgs84
+import com.vincenthzr.locationspoofer.xposed.utils.getAppTargetCoordinate
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredLocation
+import com.vincenthzr.locationspoofer.xposed.utils.reinstallAfterHotReload
+import io.github.libxposed.api.XposedModule
+import io.github.libxposed.api.XposedModuleInterface
+import java.io.File
+import java.lang.reflect.Proxy
 import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
-import java.lang.reflect.*
 import java.util.concurrent.CopyOnWriteArrayList
+import org.json.JSONObject
 
 class LocationHooker : XposedModule() {
     init {
@@ -139,7 +172,7 @@ class LocationHooker : XposedModule() {
     override fun onSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
         android.util.Log.e(
             "LocationSpoofer",
-            "[SysHook] onSystemServerStarting invoked! system_server classLoader=${param.classLoader}"
+            "[SysHook] onSystemServerStarting invoked! system_server classLoader=${param.classLoader}",
         )
         handleLoadPackage("android", param.classLoader)
     }
@@ -157,24 +190,31 @@ class LocationHooker : XposedModule() {
         return timer
     }
 
-    internal fun releaseReloadTimer(timer: java.util.Timer) { ownedReloadTimers.remove(timer) }
+    internal fun releaseReloadTimer(timer: java.util.Timer) {
+        ownedReloadTimers.remove(timer)
+    }
 
     override fun onHotReloading(param: XposedModuleInterface.HotReloadingParam): Boolean {
         val loader = currentClassLoader ?: return false
         if (currentPackageName.isBlank()) return false
         // A new module instance receives this bootstrap-owned state. Never pass this module or
         // module-defined registration records across the classloader boundary.
-        param.setSavedInstanceState(hashMapOf<String, Any>(
-            "host" to HotReloadHost(currentPackageName, loader).save(),
-            "callbacks" to arrayOf(
-                capturedLocationListeners.toTypedArray(), capturedAMapListeners.toTypedArray(),
-                capturedBaiduListeners.toTypedArray(), capturedTencentListeners.toTypedArray(),
-                capturedFusedLocationCallbacks.toTypedArray(), bleScanTimers.keys.toTypedArray()
+        param.setSavedInstanceState(
+            hashMapOf<String, Any>(
+                "host" to HotReloadHost(currentPackageName, loader).save(),
+                "callbacks" to arrayOf(
+                    capturedLocationListeners.toTypedArray(),
+                    capturedAMapListeners.toTypedArray(),
+                    capturedBaiduListeners.toTypedArray(),
+                    capturedTencentListeners.toTypedArray(),
+                    capturedFusedLocationCallbacks.toTypedArray(),
+                    bleScanTimers.keys.toTypedArray(),
+                ),
+                "system_location" to saveSystemLocationReloadState(),
+                "system_ble" to saveSystemBleReloadState(),
+                "sensor" to SensorStepHooker.saveReloadState(),
             ),
-            "system_location" to saveSystemLocationReloadState(),
-            "system_ble" to saveSystemBleReloadState(),
-            "sensor" to SensorStepHooker.saveReloadState()
-        ))
+        )
         retiringGeneration = true
         val worker = synchronized(pollingLock) {
             val previous = configWorker
@@ -230,8 +270,13 @@ class LocationHooker : XposedModule() {
                 startFrameworkConfigReceiver()
                 handleLoadPackage(host.packageName, host.classLoader)
                 val callbacks = state?.get("callbacks") as? Array<*>
-                val lists = listOf(capturedLocationListeners, capturedAMapListeners,
-                    capturedBaiduListeners, capturedTencentListeners, capturedFusedLocationCallbacks)
+                val lists = listOf(
+                    capturedLocationListeners,
+                    capturedAMapListeners,
+                    capturedBaiduListeners,
+                    capturedTencentListeners,
+                    capturedFusedLocationCallbacks,
+                )
                 lists.forEachIndexed { index, list ->
                     (callbacks?.getOrNull(index) as? Array<*>)?.filterNotNull()?.let { list.addAll(it) }
                 }
@@ -241,10 +286,12 @@ class LocationHooker : XposedModule() {
                 (callbacks?.getOrNull(5) as? Array<*>)?.filterNotNull()?.forEach { callback ->
                     if (hasTypeByName(callback.javaClass, "android.bluetooth.BluetoothAdapter\$LeScanCallback")) {
                         startOldLeScanTimer(callback, host.classLoader)
-                    } else startBleTimer(callback, host.classLoader)
+                    } else {
+                        startBleTimer(callback, host.classLoader)
+                    }
                 }
                 android.util.Log.i("LocationSpoofer", "[HotReload] Reinstalled hooks in ${param.processName}; generation=${HookStatus.generationId}")
-            }
+            },
         )
     }
 
@@ -269,8 +316,12 @@ class LocationHooker : XposedModule() {
                 serviceManager.getDeclaredMethod("getService", String::class.java).invoke(null, "location")
                     ?.javaClass?.classLoader
             }.getOrNull()
-            val candidates = listOfNotNull(serviceLoader, Thread.currentThread().contextClassLoader,
-                ClassLoader.getSystemClassLoader(), javaClass.classLoader?.parent)
+            val candidates = listOfNotNull(
+                serviceLoader,
+                Thread.currentThread().contextClassLoader,
+                ClassLoader.getSystemClassLoader(),
+                javaClass.classLoader?.parent,
+            )
             candidates.forEach { candidate ->
                 val hostLoader = runCatching { candidate.loadClass("com.android.server.SystemServer").classLoader }.getOrNull()
                 if (hostLoader != null) return HotReloadHost("android", hostLoader)
@@ -278,7 +329,6 @@ class LocationHooker : XposedModule() {
         }
         return null
     }
-
 
     companion object {
 
@@ -332,7 +382,7 @@ class LocationHooker : XposedModule() {
         XposedBridge.log("[LocationSpoofer] Hooking package: $pkg")
         android.util.Log.e(
             "LocationSpoofer",
-            "[INJECTED] Hooking package: $pkg process=$processName"
+            "[INJECTED] Hooking package: $pkg process=$processName",
         )
         XposedBridge.logOpenCellId("handleLoadPackage pkg=$pkg classLoader=$classLoader")
 
@@ -348,7 +398,7 @@ class LocationHooker : XposedModule() {
                 "android.app.Application",
                 classLoader,
                 "attachBaseContext",
-                android.content.Context::class.java
+                android.content.Context::class.java,
             ) { chain, method ->
                 val result = chain.proceed(chain.args.toTypedArray())
                 val app = chain.thisObject as? android.app.Application
@@ -365,7 +415,7 @@ class LocationHooker : XposedModule() {
             XposedHelpers.hookMethod(
                 "android.app.Application",
                 classLoader,
-                "onCreate"
+                "onCreate",
             ) { chain, method ->
                 val result = chain.proceed(chain.args.toTypedArray())
                 val app = chain.thisObject as? android.app.Application
@@ -389,10 +439,18 @@ class LocationHooker : XposedModule() {
     }
 
     internal fun hookAllMapSdks(cl: ClassLoader) {
-        try { hookAMapSDK(cl) } catch (_: Throwable) {}
-        try { hookTencentSDK(cl) } catch (_: Throwable) {}
-        try { hookBaiduSDK(cl) } catch (_: Throwable) {}
-        try { hookGoogleFusedLocation(cl) } catch (_: Throwable) {}
+        try {
+            hookAMapSDK(cl)
+        } catch (_: Throwable) {}
+        try {
+            hookTencentSDK(cl)
+        } catch (_: Throwable) {}
+        try {
+            hookBaiduSDK(cl)
+        } catch (_: Throwable) {}
+        try {
+            hookGoogleFusedLocation(cl)
+        } catch (_: Throwable) {}
     }
 
     /**
@@ -411,8 +469,8 @@ class LocationHooker : XposedModule() {
 
         // 核心系统进程：system_server, com.android.phone 等
         val isCoreSystemProcess = isSystemServer ||
-                processName == "com.android.phone" ||
-                processName == "com.android.systemui"
+            processName == "com.android.phone" ||
+            processName == "com.android.systemui"
 
         if (isCoreSystemProcess) {
             // 避免破坏系统 internal 状态机引发 NullPointerException 导致 system_server 崩溃进入安全模式
@@ -453,7 +511,7 @@ class LocationHooker : XposedModule() {
 
         android.util.Log.e(
             "LocationSpoofer",
-            "[SysHook] Core system process detected: pkg=$pkg, process=$processName, myUid=${android.os.Process.myUid()}"
+            "[SysHook] Core system process detected: pkg=$pkg, process=$processName, myUid=${android.os.Process.myUid()}",
         )
         if (systemHooksInstalled) {
             readConfig()
@@ -475,7 +533,7 @@ class LocationHooker : XposedModule() {
                 isSystemServer -> SystemProcess.SYSTEM_SERVER
                 isPhoneProcess -> SystemProcess.PHONE
                 else -> SystemProcess.BLUETOOTH
-            }
+            },
         )
         fun deploy(name: String, block: () -> Unit) {
             try {
@@ -514,7 +572,7 @@ class LocationHooker : XposedModule() {
         val cfg = readConfig()
         android.util.Log.e(
             "LocationSpoofer",
-            "[SysHook] System framework hooks deployed in $processName. Config active=${cfg?.optBoolean("active")}, globalMode=${cfg?.optBoolean("system_hook_global_mode")}, targetPkgs=${cfg?.optJSONArray("system_hook_packages")?.length() ?: 0}"
+            "[SysHook] System framework hooks deployed in $processName. Config active=${cfg?.optBoolean("active")}, globalMode=${cfg?.optBoolean("system_hook_global_mode")}, targetPkgs=${cfg?.optJSONArray("system_hook_packages")?.length() ?: 0}",
         )
         return true
     }
@@ -544,7 +602,7 @@ class LocationHooker : XposedModule() {
                 XposedBridge.log(
                     "[LocationSpoofer][SysDump] FOUND $className (superclass=${clazz.superclass?.name})\n" +
                         "  methods(${methodNames.size})=${methodNames.joinToString(",")}\n" +
-                        "  fields(${fieldInfo.size})=${fieldInfo.joinToString(",")}"
+                        "  fields(${fieldInfo.size})=${fieldInfo.joinToString(",")}",
                 )
             } catch (e: ClassNotFoundException) {
                 XposedBridge.log("[LocationSpoofer][SysDump] not found: $className")
@@ -580,7 +638,9 @@ class LocationHooker : XposedModule() {
 
     @Volatile
     private var configReceiver: FrameworkConfigReceiver? = null
+
     @Volatile private var configWorker: Thread? = null
+
     @Volatile private var isConfigWorkerStarted = false
     private val pollingLock = Any()
 
@@ -600,7 +660,7 @@ class LocationHooker : XposedModule() {
             },
             onError = { error ->
                 XposedBridge.log("[Config] Framework receive failed: ${error.javaClass.simpleName}: ${error.message}")
-            }
+            },
         ).also { it.start() }
     }
 
@@ -666,13 +726,25 @@ class LocationHooker : XposedModule() {
                                 // 若系统核心服务在初次加载时尚未初始化完成，在后台轮询线程中重试挂载，直至成功
                                 // isXxxProcess 标记只在全局方案的系统进程分支里被置位，非全局方案下这三个条件恒为 false
                                 if (isSystemServerProcess && !isWifiServiceHooked && currentClassLoader != null) {
-                                    try { hookSystemWifiService(currentClassLoader!!) } catch (t: Throwable) { XposedBridge.log("[SysWifi] Poller hookSystemWifiService error: $t") }
+                                    try {
+                                        hookSystemWifiService(currentClassLoader!!)
+                                    } catch (t: Throwable) {
+                                        XposedBridge.log("[SysWifi] Poller hookSystemWifiService error: $t")
+                                    }
                                 }
                                 if (isPhoneProcessInstance && !isTelephonyServiceHooked && currentClassLoader != null) {
-                                    try { hookSystemTelephonyService(currentClassLoader!!) } catch (t: Throwable) { XposedBridge.log("[SysCell] Poller hookSystemTelephonyService error: $t") }
+                                    try {
+                                        hookSystemTelephonyService(currentClassLoader!!)
+                                    } catch (t: Throwable) {
+                                        XposedBridge.log("[SysCell] Poller hookSystemTelephonyService error: $t")
+                                    }
                                 }
                                 if (isBluetoothProcessInstance && !isBluetoothServiceHooked && currentClassLoader != null) {
-                                    try { hookSystemBluetoothService(currentClassLoader!!) } catch (t: Throwable) { XposedBridge.log("[SysBle] Poller hookSystemBluetoothService error: $t") }
+                                    try {
+                                        hookSystemBluetoothService(currentClassLoader!!)
+                                    } catch (t: Throwable) {
+                                        XposedBridge.log("[SysBle] Poller hookSystemBluetoothService error: $t")
+                                    }
                                 }
 
                                 if (newConfig != null && newConfig.optBoolean("active", false)) {
@@ -737,7 +809,7 @@ class LocationHooker : XposedModule() {
                                                     val locationClass = Class.forName(
                                                         "android.location.Location",
                                                         false,
-                                                        listenerCl
+                                                        listenerCl,
                                                     )
                                                     val mockLoc =
                                                         locationClass.getConstructor(String::class.java)
@@ -752,7 +824,7 @@ class LocationHooker : XposedModule() {
                                                     XposedHelpers.callMethod(
                                                         mockLoc,
                                                         "setElapsedRealtimeNanos",
-                                                        elapsedNanos
+                                                        elapsedNanos,
                                                     )
                                                     try {
                                                         val extras = android.os.Bundle().apply {
@@ -769,7 +841,7 @@ class LocationHooker : XposedModule() {
                                                         XposedHelpers.callMethod(
                                                             mockLoc,
                                                             "setIsFromMockProvider",
-                                                            false
+                                                            false,
                                                         )
                                                     } catch (_: Throwable) {
                                                     }
@@ -778,7 +850,7 @@ class LocationHooker : XposedModule() {
                                                         XposedHelpers.callMethod(
                                                             listener,
                                                             "onLocationChanged",
-                                                            mockLoc
+                                                            mockLoc,
                                                         )
                                                         called = true
                                                     } catch (_: Throwable) {}
@@ -787,7 +859,7 @@ class LocationHooker : XposedModule() {
                                                             XposedHelpers.callMethod(
                                                                 listener,
                                                                 "accept",
-                                                                mockLoc
+                                                                mockLoc,
                                                             )
                                                             called = true
                                                         } catch (_: Throwable) {}
@@ -797,7 +869,7 @@ class LocationHooker : XposedModule() {
                                                             XposedHelpers.callMethod(
                                                                 listener,
                                                                 "onLocationChanged",
-                                                                listOf(mockLoc)
+                                                                listOf(mockLoc),
                                                             )
                                                             called = true
                                                         } catch (_: Throwable) {}
@@ -816,7 +888,7 @@ class LocationHooker : XposedModule() {
                                                     val locationClass = Class.forName(
                                                         "android.location.Location",
                                                         false,
-                                                        callbackCl
+                                                        callbackCl,
                                                     )
                                                     val mockLoc =
                                                         locationClass.getConstructor(String::class.java)
@@ -831,26 +903,26 @@ class LocationHooker : XposedModule() {
                                                     XposedHelpers.callMethod(
                                                         mockLoc,
                                                         "setElapsedRealtimeNanos",
-                                                        elapsedNanos
+                                                        elapsedNanos,
                                                     )
                                                     try {
                                                         XposedHelpers.callMethod(
                                                             mockLoc,
                                                             "setIsFromMockProvider",
-                                                            false
+                                                            false,
                                                         )
                                                     } catch (_: Throwable) {}
 
                                                     val locationResultClass = Class.forName(
                                                         "com.google.android.gms.location.LocationResult",
                                                         false,
-                                                        callbackCl
+                                                        callbackCl,
                                                     )
                                                     val locationsList = java.util.Collections.singletonList(mockLoc)
                                                     val result = XposedHelpers.callStaticMethod(
                                                         locationResultClass,
                                                         "create",
-                                                        locationsList
+                                                        locationsList,
                                                     )
                                                     XposedHelpers.callMethod(callback, "onLocationResult", result)
                                                 } catch (_: Throwable) {
@@ -870,7 +942,7 @@ class LocationHooker : XposedModule() {
                                                     val amapLocationClass = Class.forName(
                                                         "com.amap.api.location.AMapLocation",
                                                         false,
-                                                        listenerCl
+                                                        listenerCl,
                                                     )
                                                     val mockAMapLoc =
                                                         amapLocationClass.getConstructor(String::class.java)
@@ -878,37 +950,37 @@ class LocationHooker : XposedModule() {
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setLatitude",
-                                                        aMapPushLat
+                                                        aMapPushLat,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setLongitude",
-                                                        aMapPushLng
+                                                        aMapPushLng,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setAccuracy",
-                                                        pushAccuracy
+                                                        pushAccuracy,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setSpeed",
-                                                        pushSpeed
+                                                        pushSpeed,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setBearing",
-                                                        pushBearing
+                                                        pushBearing,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setAltitude",
-                                                        pushAltitude
+                                                        pushAltitude,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockAMapLoc,
                                                         "setTime",
-                                                        timeNow
+                                                        timeNow,
                                                     )
                                                     try {
                                                         XposedHelpers.callMethod(mockAMapLoc, "setSatellites", newConfig.optInt("satellite_count", 20))
@@ -930,7 +1002,7 @@ class LocationHooker : XposedModule() {
                                                         XposedHelpers.callMethod(
                                                             mockAMapLoc,
                                                             "setElapsedRealtimeNanos",
-                                                            elapsedNanos
+                                                            elapsedNanos,
                                                         )
                                                     } catch (_: Throwable) {
                                                     }
@@ -938,14 +1010,14 @@ class LocationHooker : XposedModule() {
                                                         XposedHelpers.callMethod(
                                                             mockAMapLoc,
                                                             "setIsFromMockProvider",
-                                                            false
+                                                            false,
                                                         )
                                                     } catch (_: Throwable) {
                                                     }
                                                     XposedHelpers.callMethod(
                                                         listener,
                                                         "onLocationChanged",
-                                                        mockAMapLoc
+                                                        mockAMapLoc,
                                                     )
                                                 } catch (_: Throwable) {
                                                 }
@@ -964,36 +1036,48 @@ class LocationHooker : XposedModule() {
                                                     val bdLocationClass = Class.forName(
                                                         "com.baidu.location.BDLocation",
                                                         false,
-                                                        listenerCl
+                                                        listenerCl,
                                                     )
                                                     val mockBDLoc =
                                                         bdLocationClass.getConstructor().newInstance()
                                                     XposedHelpers.callMethod(
                                                         mockBDLoc,
                                                         "setLatitude",
-                                                        baiduPushLat
+                                                        baiduPushLat,
                                                     )
                                                     XposedHelpers.callMethod(
                                                         mockBDLoc,
                                                         "setLongitude",
-                                                        baiduPushLng
+                                                        baiduPushLng,
                                                     )
-                                                    try { XposedHelpers.setDoubleField(mockBDLoc, "mLatitude", baiduPushLat) } catch (_: Throwable) {}
-                                                    try { XposedHelpers.setDoubleField(mockBDLoc, "mLongitude", baiduPushLng) } catch (_: Throwable) {}
-                                                    try { XposedHelpers.callMethod(mockBDLoc, "setCoorType", "bd09ll") } catch (_: Throwable) {}
-                                                    try { XposedHelpers.setObjectField(mockBDLoc, "mCoorType", "bd09ll") } catch (_: Throwable) {}
+                                                    try {
+                                                        XposedHelpers.setDoubleField(mockBDLoc, "mLatitude", baiduPushLat)
+                                                    } catch (_: Throwable) {}
+                                                    try {
+                                                        XposedHelpers.setDoubleField(mockBDLoc, "mLongitude", baiduPushLng)
+                                                    } catch (_: Throwable) {}
+                                                    try {
+                                                        XposedHelpers.callMethod(mockBDLoc, "setCoorType", "bd09ll")
+                                                    } catch (_: Throwable) {}
+                                                    try {
+                                                        XposedHelpers.setObjectField(mockBDLoc, "mCoorType", "bd09ll")
+                                                    } catch (_: Throwable) {}
                                                     XposedHelpers.callMethod(mockBDLoc, "setRadius", pushAccuracy)
                                                     XposedHelpers.callMethod(mockBDLoc, "setSpeed", pushSpeed * 3.6f)
                                                     XposedHelpers.callMethod(mockBDLoc, "setDirection", pushBearing)
                                                     XposedHelpers.callMethod(mockBDLoc, "setLocType", 61)
                                                     XposedHelpers.callMethod(mockBDLoc, "setSatelliteNumber", 20)
                                                     XposedHelpers.callMethod(mockBDLoc, "setGpsCheckStatus", 1)
-                                                    try { XposedHelpers.callMethod(mockBDLoc, "setMockGps", 0) } catch (_: Throwable) {}
-                                                    try { XposedHelpers.callMethod(mockBDLoc, "setTime", java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())) } catch (_: Throwable) {}
+                                                    try {
+                                                        XposedHelpers.callMethod(mockBDLoc, "setMockGps", 0)
+                                                    } catch (_: Throwable) {}
+                                                    try {
+                                                        XposedHelpers.callMethod(mockBDLoc, "setTime", java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
+                                                    } catch (_: Throwable) {}
                                                     XposedHelpers.callMethod(
                                                         listener,
                                                         "onReceiveLocation",
-                                                        mockBDLoc
+                                                        mockBDLoc,
                                                     )
                                                 } catch (_: Throwable) {
                                                 }
@@ -1009,10 +1093,11 @@ class LocationHooker : XposedModule() {
                                                 val tencentLocInterface = Class.forName(
                                                     "com.tencent.map.geolocation.TencentLocation",
                                                     false,
-                                                    cl
+                                                    cl,
                                                 )
                                                 val proxyLoc = Proxy.newProxyInstance(
-                                                    cl, arrayOf(tencentLocInterface)
+                                                    cl,
+                                                    arrayOf(tencentLocInterface),
                                                 ) { _, method, _ ->
                                                     when (method.name) {
                                                         "getLatitude" -> tencentPushLat
@@ -1033,7 +1118,7 @@ class LocationHooker : XposedModule() {
                                                             "onLocationChanged",
                                                             proxyLoc,
                                                             0,
-                                                            "ok"
+                                                            "ok",
                                                         )
                                                     } catch (_: Throwable) {
                                                     }
@@ -1066,7 +1151,6 @@ class LocationHooker : XposedModule() {
                     }
                     configWorker = worker
                     worker.start()
-
                 }
             }
         }

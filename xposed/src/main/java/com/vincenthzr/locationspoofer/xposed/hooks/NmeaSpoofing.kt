@@ -11,26 +11,25 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.getAppTargetCoordinate
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
 
 /**
  * NMEA $GPGGA/$GPRMC/$GPGSA/$GPGSV 语句动态拼装与劫持
  */
 internal fun LocationHooker.createOnNmeaMessageListenerProxy(
     original: Any,
-    classLoader: ClassLoader
+    classLoader: ClassLoader,
 ): Any {
     val interfaceClass = classLoader.loadClass("android.location.OnNmeaMessageListener")
     val proxy = Proxy.newProxyInstance(
@@ -40,7 +39,7 @@ internal fun LocationHooker.createOnNmeaMessageListenerProxy(
             override fun invoke(
                 proxy: Any,
                 method: Method,
-                args: Array<out Any>?
+                args: Array<out Any>?,
             ): Any? {
                 if (method.name == "onNmeaMessage" && args != null && args.size >= 1) {
                     val originalMsg = args[0] as? String
@@ -58,7 +57,7 @@ internal fun LocationHooker.createOnNmeaMessageListenerProxy(
                     if (args == null) emptyArray<Any>() else Array(args.size) { i -> args[i] }
                 return method.invoke(original, *methodArgs)
             }
-        }
+        },
     )
     // startNmeaGsvInjector(original, "onNmeaMessage", classLoader)
     return proxy
@@ -66,7 +65,7 @@ internal fun LocationHooker.createOnNmeaMessageListenerProxy(
 
 internal fun LocationHooker.createGpsStatusNmeaListenerProxy(
     original: Any,
-    classLoader: ClassLoader
+    classLoader: ClassLoader,
 ): Any {
     val interfaceClass = classLoader.loadClass("android.location.GpsStatus\$NmeaListener")
     val proxy = Proxy.newProxyInstance(
@@ -76,7 +75,7 @@ internal fun LocationHooker.createGpsStatusNmeaListenerProxy(
             override fun invoke(
                 proxy: Any,
                 method: Method,
-                args: Array<out Any>?
+                args: Array<out Any>?,
             ): Any? {
                 if (method.name == "onNmeaReceived" && args != null && args.size >= 2) {
                     val originalMsg = args[1] as? String
@@ -94,7 +93,7 @@ internal fun LocationHooker.createGpsStatusNmeaListenerProxy(
                     if (args == null) emptyArray<Any>() else Array(args.size) { i -> args[i] }
                 return method.invoke(original, *methodArgs)
             }
-        }
+        },
     )
     // startNmeaGsvInjector(original, "onNmeaReceived", classLoader)
     return proxy

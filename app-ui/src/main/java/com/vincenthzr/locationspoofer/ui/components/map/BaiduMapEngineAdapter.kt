@@ -1,7 +1,9 @@
 package com.vincenthzr.locationspoofer.ui.components.map
 
 import android.content.Context
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -20,7 +22,7 @@ class BaiduMapControllerImpl(
     private val map: BaiduMap,
     private val mapView: TextureMapView,
     private val context: Context,
-    private val styleId: String = ""
+    private val styleId: String = "",
 ) : AppMapController {
     private var isDarkMode: Boolean = false
     private var currentMapType: AppMapType = AppMapType.NORMAL
@@ -34,15 +36,15 @@ class BaiduMapControllerImpl(
                 customStyleOptions,
                 object : com.baidu.mapapi.map.CustomMapStyleCallBack {
                     override fun onPreLoadLastCustomMapStyle(p0: String?): Boolean = false
-                    override fun onCustomMapStyleLoadSuccess(p0: Boolean, p1: String?): Boolean =
-                        true
+                    override fun onCustomMapStyleLoadSuccess(p0: Boolean, p1: String?): Boolean = true
 
                     override fun onCustomMapStyleLoadFailed(
                         p0: Int,
                         p1: String?,
-                        p2: String?
+                        p2: String?,
                     ): Boolean = false
-                })
+                },
+            )
             mapView.setMapCustomStyleEnable(true)
         } else {
             mapView.setMapCustomStyleEnable(false)
@@ -63,7 +65,7 @@ class BaiduMapControllerImpl(
             com.baidu.mapapi.map.PolylineOptions()
                 .color(colorInt)
                 .width(width.toInt())
-                .points(latLngList)
+                .points(latLngList),
         )
     }
 
@@ -73,14 +75,14 @@ class BaiduMapControllerImpl(
         radius: Double,
         fillColorInt: Int,
         strokeColorInt: Int,
-        strokeWidth: Float
+        strokeWidth: Float,
     ) {
         map.addOverlay(
             com.baidu.mapapi.map.CircleOptions()
                 .center(LatLng(lat, lng))
                 .radius(radius.toInt())
                 .fillColor(fillColorInt)
-                .stroke(Stroke(strokeWidth.toInt(), strokeColorInt))
+                .stroke(Stroke(strokeWidth.toInt(), strokeColorInt)),
         )
     }
 
@@ -88,7 +90,7 @@ class BaiduMapControllerImpl(
         lat: Double,
         lng: Double,
         title: String,
-        type: MarkerType
+        type: MarkerType,
     ): AppMapMarker {
         val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, title, type)
         val descriptor = com.baidu.mapapi.map.BitmapDescriptorFactory.fromBitmap(bitmap)
@@ -97,7 +99,7 @@ class BaiduMapControllerImpl(
                 .position(LatLng(lat, lng))
                 .title(title)
                 .icon(descriptor)
-                .anchor(0.5f, 0.9f)
+                .anchor(0.5f, 0.9f),
         ) as? com.baidu.mapapi.map.Marker
         return object : AppMapMarker {
             override fun setPosition(lat: Double, lng: Double) {
@@ -107,12 +109,16 @@ class BaiduMapControllerImpl(
     }
 
     override fun animateCamera(lat: Double, lng: Double, zoom: Float?) {
-        val update = if (zoom != null) com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLngZoom(
-            LatLng(lat, lng), zoom
-        )
-        else com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLng(
-            LatLng(lat, lng)
-        )
+        val update = if (zoom != null) {
+            com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLngZoom(
+                LatLng(lat, lng),
+                zoom,
+            )
+        } else {
+            com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLng(
+                LatLng(lat, lng),
+            )
+        }
         map.animateMapStatus(update)
     }
 
@@ -125,7 +131,7 @@ class BaiduMapControllerImpl(
         paddingLeft: Int,
         paddingTop: Int,
         paddingRight: Int,
-        paddingBottom: Int
+        paddingBottom: Int,
     ) {
         if (points.isEmpty()) return
         try {
@@ -163,7 +169,8 @@ class BaiduMapControllerImpl(
             }
 
             val update = com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLngZoom(
-                LatLng(centerLat, centerLng), zoom
+                LatLng(centerLat, centerLng),
+                zoom,
             )
             map.animateMapStatus(update)
         } catch (e: Exception) {
@@ -172,12 +179,16 @@ class BaiduMapControllerImpl(
     }
 
     override fun moveCamera(lat: Double, lng: Double, zoom: Float?) {
-        val update = if (zoom != null) com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLngZoom(
-            LatLng(lat, lng), zoom
-        )
-        else com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLng(
-            LatLng(lat, lng)
-        )
+        val update = if (zoom != null) {
+            com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLngZoom(
+                LatLng(lat, lng),
+                zoom,
+            )
+        } else {
+            com.baidu.mapapi.map.MapStatusUpdateFactory.newLatLng(
+                LatLng(lat, lng),
+            )
+        }
         map.setMapStatus(update)
     }
 
@@ -254,9 +265,9 @@ fun BaiduMapViewContainer(
     context: Context,
     lifecycleOwner: LifecycleOwner,
     isDark: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
 ) {
     val baiduMapView = remember {
         TextureMapView(context).apply {
@@ -287,7 +298,10 @@ fun BaiduMapViewContainer(
     AndroidView(
         factory = {
             baiduMapView.apply {
-                setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
+                setOnTouchListener { v, _ ->
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    false
+                }
                 map.setOnMapLoadedCallback {
                     val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
                     val styleId = prefs.getString("baidu_style_id", "") ?: ""
@@ -298,6 +312,6 @@ fun BaiduMapViewContainer(
                 }
             }
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }

@@ -25,8 +25,14 @@ class MotionControllerTest {
         }
 
         override suspend fun writeRoute(
-            lat: Double, lng: Double, bearing: Float, preset: MotionController.SpeedPreset,
-            points: List<RoutePoint>, startTimestamp: Long, distanceOffset: Double, stopAtDestination: Boolean
+            lat: Double,
+            lng: Double,
+            bearing: Float,
+            preset: MotionController.SpeedPreset,
+            points: List<RoutePoint>,
+            startTimestamp: Long,
+            distanceOffset: Double,
+            stopAtDestination: Boolean,
         ) {
             routes += Route(distanceOffset, startTimestamp, preset)
         }
@@ -56,7 +62,9 @@ class MotionControllerTest {
     private fun startRoute() {
         controller.onRouteStarted(
             listOf(RoutePoint(start.lat, start.lng), RoutePoint(end.lat, end.lng)),
-            walking, stopAtDestination = false, startTimestamp = now
+            walking,
+            stopAtDestination = false,
+            startTimestamp = now,
         )
         controller.tick(now)
     }
@@ -176,7 +184,10 @@ class MotionControllerTest {
     fun `manual route starts paused and Start walks to the route before following it`() {
         controller.onRouteStarted(
             listOf(RoutePoint(start.lat, start.lng), RoutePoint(end.lat, end.lng)),
-            walking, stopAtDestination = false, startTimestamp = now, startPaused = true
+            walking,
+            stopAtDestination = false,
+            startTimestamp = now,
+            startPaused = true,
         )
         controller.tick(now)
         assertTrue(controller.state.value.paused)

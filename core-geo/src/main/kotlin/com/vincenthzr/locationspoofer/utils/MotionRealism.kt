@@ -27,12 +27,13 @@ object MotionRealism {
         /** 每一步冲击力度的相对差异 */
         val stepAmplitudeVariation: Double,
         /** 加速度计白噪声标准差（m/s²） */
-        val sensorNoise: Double
+        val sensorNoise: Double,
     ) {
         OFF(0, 0.0, 0.0, 0.0, 0.0),
         LOW(1, 0.015, 1.5, 0.05, 0.03),
         MEDIUM(2, 0.03, 3.0, 0.10, 0.06),
-        HIGH(3, 0.05, 5.0, 0.18, 0.10);
+        HIGH(3, 0.05, 5.0, 0.18, 0.10),
+        ;
 
         companion object {
             fun fromId(id: Int): Level = entries.firstOrNull { it.id == id } ?: MEDIUM
@@ -94,12 +95,10 @@ object MotionRealism {
         private val speedNoise = SmoothNoise(startTimestamp xor SPEED_SALT, 20.0, 600.0)
         private val cadenceNoise = SmoothNoise(startTimestamp xor CADENCE_SALT, 3.0, 60.0)
 
-        fun speed(baseSpeed: Double, elapsedSec: Double): Double =
-            baseSpeed * (1 + fluctuation * speedNoise.value(elapsedSec))
+        fun speed(baseSpeed: Double, elapsedSec: Double): Double = baseSpeed * (1 + fluctuation * speedNoise.value(elapsedSec))
 
         /** 从开始到 elapsedSec 的累计行进距离（米） */
-        fun distance(baseSpeed: Double, elapsedSec: Double): Double =
-            baseSpeed * (elapsedSec + fluctuation * speedNoise.integral(elapsedSec))
+        fun distance(baseSpeed: Double, elapsedSec: Double): Double = baseSpeed * (elapsedSec + fluctuation * speedNoise.integral(elapsedSec))
 
         fun cadence(baseCadenceSpm: Double, elapsedSec: Double): Double = baseCadenceSpm * (
             1 + CADENCE_SHARE_OF_SPEED * fluctuation * speedNoise.value(elapsedSec) +
@@ -120,7 +119,7 @@ object MotionRealism {
             stepsFloat: Double,
             speed: Double,
             template: GaitTemplate?,
-            noise: Random
+            noise: Random,
         ): FloatArray {
             val stepIndex = floor(stepsFloat).toLong()
             val stepPhase = stepsFloat - stepIndex
@@ -195,7 +194,7 @@ object MotionRealism {
         stepsFloat: Double,
         stepIndex: Long,
         speed: Double,
-        strength: Double
+        strength: Double,
     ): FloatArray {
         val running = speed >= RUN_SPEED_THRESHOLD
         val amplitude = if (running) 6.0 + 1.5 * speed else 2.0 + 1.0 * speed
@@ -209,7 +208,7 @@ object MotionRealism {
         return floatArrayOf(
             (strength * lateral).toFloat(),
             (strength * 0.35 * amplitude * forward).toFloat(),
-            z.toFloat()
+            z.toFloat(),
         )
     }
 

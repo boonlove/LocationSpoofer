@@ -76,7 +76,7 @@ val AppColorSchemeLight = lightColorScheme(
 
     outline = DividerColorLight,
     outlineVariant = Color(0xFFE1E4E8),
-    scrim = Color(0x99000000)
+    scrim = Color(0x99000000),
 )
 
 val AppColorSchemeDark = darkColorScheme(
@@ -114,7 +114,7 @@ val AppColorSchemeDark = darkColorScheme(
 
     outline = DividerColorDark,
     outlineVariant = Color(0xFF21262D),
-    scrim = Color(0xCC000000)
+    scrim = Color(0xCC000000),
 )
 
 object AppColors {
@@ -128,12 +128,10 @@ object AppColors {
 /**
  * 彻底取消点击水波纹/高亮特效的全局 Modifier 扩展
  */
-fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier = composed {
-    clickable(
-        interactionSource = remember { MutableInteractionSource() },
-        indication = null,
-        onClick = onClick
-    )
-}
-
-
+fun Modifier.noRippleClickable(
+    onClick: () -> Unit,
+): Modifier = clickable(
+    interactionSource = null,
+    indication = null,
+    onClick = onClick,
+)

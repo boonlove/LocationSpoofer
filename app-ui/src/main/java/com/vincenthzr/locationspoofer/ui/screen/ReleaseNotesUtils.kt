@@ -7,7 +7,7 @@ import com.vincenthzr.locationspoofer.ui.R
 data class GroupedReleaseNotes(
     val features: List<String>,
     val fixes: List<String>,
-    val others: List<String>
+    val others: List<String>,
 )
 
 fun parseAndCategorizeReleaseNotes(releases: List<GithubRelease>): GroupedReleaseNotes {
@@ -18,12 +18,12 @@ fun parseAndCategorizeReleaseNotes(releases: List<GithubRelease>): GroupedReleas
     val featureHeaderKeywords = listOf(
         "feature", "feat", "add", "new", "improve", "optimize", "enhancement",
         "功能", "新增", "特性", "新功能", "优化", "改进", "提速", "增强", "\u2728 新增功能", "\u2728 功能特性", "\uD83D\uDD27 优化与改进",
-        "ميزة", "جديد", "تحسين", "ترقية", "إضافة"
+        "ميزة", "جديد", "تحسين", "ترقية", "إضافة",
     )
     val fixHeaderKeywords = listOf(
         "fix", "bug", "crash", "issue", "solve", "repair",
         "修复", "解决", "崩溃", "问题", "纠正", "故障", "\uD83D\uDC1B 问题修复",
-        "إصلاح", "حل", "تصحيح", "عطل"
+        "إصلاح", "حل", "تصحيح", "عطل",
     )
 
     for (release in releases) {
@@ -47,14 +47,14 @@ fun parseAndCategorizeReleaseNotes(releases: List<GithubRelease>): GroupedReleas
             }
 
             val isListItem = cleanLine.startsWith("- ") || cleanLine.startsWith("* ") ||
-                    cleanLine.startsWith("+ ") || cleanLine.startsWith("• ") ||
-                    cleanLine.matches(Regex("""^\d+[\.\)]\s+.*"""))
+                cleanLine.startsWith("+ ") || cleanLine.startsWith("• ") ||
+                cleanLine.matches(Regex("""^\d+[\.\)]\s+.*"""))
 
             if (isListItem) {
                 val itemContent = when {
                     cleanLine.startsWith("- ") || cleanLine.startsWith("* ") ||
-                            cleanLine.startsWith("+ ") || cleanLine.startsWith("• ") -> cleanLine.substring(
-                        2
+                        cleanLine.startsWith("+ ") || cleanLine.startsWith("• ") -> cleanLine.substring(
+                        2,
                     ).trim()
 
                     else -> cleanLine.replace(Regex("""^\d+[\.\)]\s*"""), "").trim()
@@ -89,13 +89,13 @@ fun parseAndCategorizeReleaseNotes(releases: List<GithubRelease>): GroupedReleas
     return GroupedReleaseNotes(
         features = features.distinct(),
         fixes = fixes.distinct(),
-        others = others.distinct()
+        others = others.distinct(),
     )
 }
 
 fun generateMergedMarkdown(
     context: Context,
-    grouped: GroupedReleaseNotes
+    grouped: GroupedReleaseNotes,
 ): String {
     val sb = StringBuilder()
 
@@ -134,7 +134,7 @@ data class SemVer(
     val minor: Int = 0,
     val patch: Int = 0,
     val isBeta: Boolean = false,
-    val betaNumber: Int = 0
+    val betaNumber: Int = 0,
 ) : Comparable<SemVer> {
     companion object {
         fun parse(version: String): SemVer {
@@ -151,7 +151,9 @@ data class SemVer(
             val isBeta = suffix.contains("beta")
             val betaNumber = if (isBeta) {
                 Regex("""\d+""").find(suffix)?.value?.toIntOrNull() ?: 1
-            } else 0
+            } else {
+                0
+            }
 
             return SemVer(major, minor, patch, isBeta, betaNumber)
         }
@@ -172,10 +174,8 @@ data class SemVer(
     }
 }
 
-fun isNewerVersion(versionStr: String, currentStr: String): Boolean {
-    return try {
-        SemVer.parse(versionStr) > SemVer.parse(currentStr)
-    } catch (e: Exception) {
-        false
-    }
+fun isNewerVersion(versionStr: String, currentStr: String): Boolean = try {
+    SemVer.parse(versionStr) > SemVer.parse(currentStr)
+} catch (e: Exception) {
+    false
 }

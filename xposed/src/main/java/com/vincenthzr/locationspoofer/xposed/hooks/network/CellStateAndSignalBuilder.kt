@@ -11,30 +11,25 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks.network
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.Member
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 
 /**
  * 伪造 ServiceState / SignalStrength / CellIdentity。
  */
 internal fun LocationHooker.buildFakeServiceState(
     classLoader: ClassLoader,
-    cellArray: org.json.JSONArray?
+    cellArray: org.json.JSONArray?,
 ): Any? {
     XposedBridge.logOpenCellIdEvery(
         "buildFakeServiceState:called:${cellArray?.length() ?: 0}",
-        "buildFakeServiceState called cellJsonCount=${cellArray?.length() ?: 0}"
+        "buildFakeServiceState called cellJsonCount=${cellArray?.length() ?: 0}",
     )
     return try {
         val clazz = XposedHelpers.findClass("android.telephony.ServiceState", classLoader)
@@ -72,7 +67,7 @@ internal fun LocationHooker.buildFakeServiceState(
                 "setOperatorName",
                 operatorName,
                 operatorName,
-                operator
+                operator,
             )
         } catch (_: Throwable) {
         }
@@ -110,7 +105,7 @@ internal fun LocationHooker.buildFakeServiceState(
         }
         XposedBridge.logOpenCellIdEvery(
             "buildFakeServiceState:success:$operator:$operatorName",
-            "buildFakeServiceState success operator=$operator operatorName=$operatorName"
+            "buildFakeServiceState success operator=$operator operatorName=$operatorName",
         )
         state
     } catch (e: Throwable) {
@@ -121,12 +116,12 @@ internal fun LocationHooker.buildFakeServiceState(
 
 internal fun LocationHooker.buildFakeSignalStrength(
     classLoader: ClassLoader,
-    config: org.json.JSONObject?
+    config: org.json.JSONObject?,
 ): Any? {
     val cellCount = config?.optJSONArray("cell_json")?.length() ?: 0
     XposedBridge.logOpenCellIdEvery(
         "buildFakeSignalStrength:called:$cellCount",
-        "buildFakeSignalStrength called cellJsonCount=$cellCount"
+        "buildFakeSignalStrength called cellJsonCount=$cellCount",
     )
     return try {
         val clazz = XposedHelpers.findClass("android.telephony.SignalStrength", classLoader)
@@ -159,7 +154,7 @@ internal fun LocationHooker.buildFakeSignalStrength(
             XposedHelpers.setObjectField(
                 signalStrength,
                 "mCellSignalStrengths",
-                listOf(lteSignal)
+                listOf(lteSignal),
             )
         } catch (_: Throwable) {
         }
@@ -169,7 +164,7 @@ internal fun LocationHooker.buildFakeSignalStrength(
         }
         XposedBridge.logOpenCellIdEvery(
             "buildFakeSignalStrength:success:$dbm",
-            "buildFakeSignalStrength success dbm=$dbm"
+            "buildFakeSignalStrength success dbm=$dbm",
         )
         signalStrength
     } catch (e: Throwable) {
@@ -189,9 +184,13 @@ internal fun LocationHooker.buildFakeSignalStrength(
 internal fun LocationHooker.constructCellIdentityByType(
     type: String,
     clazz: Class<*>,
-    mcc: Int, mccStr: String,
-    mnc: Int, mncStr: String,
-    tacOrLac: Int, ciOrCid: Int, pci: Int
+    mcc: Int,
+    mccStr: String,
+    mnc: Int,
+    mncStr: String,
+    tacOrLac: Int,
+    ciOrCid: Int,
+    pci: Int,
 ): Any {
     val ctors = clazz.declaredConstructors.onEach { it.isAccessible = true }
 
@@ -206,7 +205,7 @@ internal fun LocationHooker.constructCellIdentityByType(
         "LTE" -> {
             // Android 9 / API 28: (int mcc, int mnc, int ci, int pci, int tac) — 5 参数
             tryNewInstance(mcc, mnc, ciOrCid, pci, tacOrLac)
-            // Android 10 / API 29: (int ci, int pci, int tac, int earfcn, int bandwidth, String mcc, String mnc, String alphaLong, String alphaShort) — 9 参数
+                // Android 10 / API 29: (int ci, int pci, int tac, int earfcn, int bandwidth, String mcc, String mnc, String alphaLong, String alphaShort) — 9 参数
                 ?: tryNewInstance(ciOrCid, pci, tacOrLac, 0, 0, mccStr, mncStr, "", "")
                 // Android 11+ / API 30+: (int ci, int pci, int tac, int earfcn, int[] bands, int bandwidth, String mcc, String mnc, String alphaLong, String alphaShort, Collection, ClosedSubscriberGroupInfo) — 12 参数
                 ?: tryNewInstance(
@@ -221,14 +220,14 @@ internal fun LocationHooker.constructCellIdentityByType(
                     "",
                     "",
                     emptyList<Any>(),
-                    null
+                    null,
                 )
         }
 
         "GSM" -> {
             // Android 9 / API 28: (int mcc, int mnc, int lac, int cid) — 4 参数
             tryNewInstance(mcc, mnc, tacOrLac, ciOrCid)
-            // Android 9 / API 28: (int mcc, int mnc, int lac, int cid, int arfcn, int bsic) — 6 参数
+                // Android 9 / API 28: (int mcc, int mnc, int lac, int cid, int arfcn, int bsic) — 6 参数
                 ?: tryNewInstance(mcc, mnc, tacOrLac, ciOrCid, 0, 0)
                 // Android 10 / API 29: (int lac, int cid, int arfcn, int bsic, String mcc, String mnc, String alphaLong, String alphaShort) — 8 参数
                 ?: tryNewInstance(tacOrLac, ciOrCid, 0, 0, mccStr, mncStr, "", "")
@@ -243,14 +242,14 @@ internal fun LocationHooker.constructCellIdentityByType(
                     "",
                     "",
                     emptyList<Any>(),
-                    null
+                    null,
                 )
         }
 
         "WCDMA", "UMTS" -> {
             // Android 9: (int mcc, int mnc, int lac, int cid, int psc, int uarfcn) — 6 参数
             tryNewInstance(mcc, mnc, tacOrLac, ciOrCid, pci, 0)
-            // Android 10: (int lac, int cid, int psc, int uarfcn, String mcc, String mnc, String alphaLong, String alphaShort) — 8 参数
+                // Android 10: (int lac, int cid, int psc, int uarfcn, String mcc, String mnc, String alphaLong, String alphaShort) — 8 参数
                 ?: tryNewInstance(tacOrLac, ciOrCid, pci, 0, mccStr, mncStr, "", "")
                 // Android 11+: 10 参数
                 ?: tryNewInstance(
@@ -263,14 +262,14 @@ internal fun LocationHooker.constructCellIdentityByType(
                     "",
                     "",
                     emptyList<Any>(),
-                    null
+                    null,
                 )
         }
 
         "NR" -> {
             // Android 10: (int pci, int tac, int nrArfcn, String mcc, String mnc, long nci, String alphaLong, String alphaShort) — 8 参数
             tryNewInstance(pci, tacOrLac, 0, mccStr, mncStr, ciOrCid.toLong(), "", "")
-            // Android 11+: (int pci, int tac, int nrArfcn, int[] bands, String mcc, String mnc, long nci, String alphaLong, String alphaShort, Collection additionalPlmns) — 10 参数
+                // Android 11+: (int pci, int tac, int nrArfcn, int[] bands, String mcc, String mnc, long nci, String alphaLong, String alphaShort, Collection additionalPlmns) — 10 参数
                 ?: tryNewInstance(
                     pci,
                     tacOrLac,
@@ -281,7 +280,7 @@ internal fun LocationHooker.constructCellIdentityByType(
                     ciOrCid.toLong(),
                     "",
                     "",
-                    emptyList<Any>()
+                    emptyList<Any>(),
                 )
         }
 
@@ -339,7 +338,11 @@ internal fun LocationHooker.constructCellIdentityByType(
 
         // 设置类型标识（CellIdentity.mType）
         val typeInt = when (type) {
-            "GSM" -> 1; "LTE" -> 3; "WCDMA", "UMTS" -> 4; "NR" -> 6; else -> 3
+            "GSM" -> 1
+            "LTE" -> 3
+            "WCDMA", "UMTS" -> 4
+            "NR" -> 6
+            else -> 3
         }
         try {
             XposedHelpers.setIntField(obj, "mType", typeInt)

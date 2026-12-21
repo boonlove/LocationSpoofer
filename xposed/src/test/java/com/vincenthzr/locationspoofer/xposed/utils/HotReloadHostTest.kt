@@ -1,6 +1,11 @@
 package com.vincenthzr.locationspoofer.xposed.utils
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class HotReloadHostTest {
@@ -10,8 +15,15 @@ class HotReloadHostTest {
         val oldGeneration = HotReloadHost("android", loader)
         val events = mutableListOf<String>()
         var newGenerationHost: HotReloadHost? = null
-        reinstallAfterHotReload(oldGeneration.save(), { error("Saved host must take priority") },
-            { events += "unhook" }, { host -> newGenerationHost = host; events += "install" })
+        reinstallAfterHotReload(
+            oldGeneration.save(),
+            { error("Saved host must take priority") },
+            { events += "unhook" },
+            { host ->
+                newGenerationHost = host
+                events += "install"
+            },
+        )
         assertEquals(listOf("unhook", "install"), events)
         assertEquals("android", newGenerationHost?.packageName)
         assertSame(loader, newGenerationHost?.classLoader)

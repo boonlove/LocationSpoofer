@@ -1,9 +1,9 @@
 package com.vincenthzr.locationspoofer.utils
 
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 /**
  * 这几个坐标转换算法本身没有一个"标准答案"可以直接硬编码比对，

@@ -8,7 +8,7 @@ enum class RomFamily(
     /** 界面上显示的系统名（HyperOS / MIUI 由 [RomRules.romName] 进一步区分） */
     val displayName: String,
     /** 在 ADAPTATION_PROGRESS.md "按系统"表格第一列里查找本家族所用的关键字 */
-    val progressKeywords: List<String>
+    val progressKeywords: List<String>,
 ) {
     /** 原生 / 接近原生（Pixel、AOSP、LineageOS 等），也是所有机型的兜底基线 */
     AOSP("Android", listOf("AOSP")),

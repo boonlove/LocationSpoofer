@@ -1,32 +1,32 @@
 package com.vincenthzr.locationspoofer.viewmodel
 
-import com.vincenthzr.locationspoofer.ui.BuildConfig
 import android.content.Context
-import java.util.Locale
 import androidx.lifecycle.viewModelScope
-import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.data.model.RoutePoint
-import com.vincenthzr.locationspoofer.utils.AltitudeModel
-import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.RootSolution
-import com.vincenthzr.locationspoofer.vendor.VendorScheme
+import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
+import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.SearchMode
 import com.vincenthzr.locationspoofer.data.state.SpoofingState
+import com.vincenthzr.locationspoofer.ui.BuildConfig
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.AppPoiItem
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
+import com.vincenthzr.locationspoofer.utils.AltitudeModel
 import com.vincenthzr.locationspoofer.utils.XposedModuleStatus
+import com.vincenthzr.locationspoofer.vendor.VendorScheme
+import com.vincenthzr.locationspoofer.viewmodel.MainViewModel.ClusterData
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.vincenthzr.locationspoofer.viewmodel.MainViewModel.ClusterData
 
 // MainViewModel 的设置、语言、Root 方案、搜索、API Key 与坐标系相关扩展函数
 
@@ -69,7 +69,7 @@ internal fun MainViewModel.initialize() {
                 baiduStyleId = settingsRepository.getBaiduStyleId(),
                 googleApiKey = settingsRepository.getGoogleApiKey(),
                 appSha1 = getAppSignatureSHA1(),
-                checkBetaUpdates = settingsRepository.checkBetaUpdates
+                checkBetaUpdates = settingsRepository.checkBetaUpdates,
             )
         }
         if (restoredPosition == null) {
@@ -106,7 +106,7 @@ internal fun MainViewModel.initialize() {
             _uiState.update {
                 it.copy(
                     isLSPosedActive = active,
-                    hookedApps = if (active) lsposedManager.getHookedApps(context) else emptyList()
+                    hookedApps = if (active) lsposedManager.getHookedApps(context) else emptyList(),
                 )
             }
         }
@@ -143,7 +143,7 @@ private suspend fun MainViewModel.mergeLegacyRecords() {
     val grouped = allComplete.groupBy {
         Pair(
             String.format(java.util.Locale.US, "%.4f", it.location.lat),
-            String.format(java.util.Locale.US, "%.4f", it.location.lng)
+            String.format(java.util.Locale.US, "%.4f", it.location.lng),
         )
     }.filter { it.value.size > 1 }
 
@@ -247,7 +247,7 @@ internal fun MainViewModel.requestRestartHookedApps() {
         "com.android.bluetooth",
         "com.android.server.telecom",
         "com.xiaomi.metoknlp",
-        "com.google.android.gms"
+        "com.google.android.gms",
     )
     val pm = context.packageManager
     val apps = targetPackages.filter { it.isNotBlank() && !exempt.contains(it) }.mapNotNull { pkg ->
@@ -309,9 +309,9 @@ internal suspend fun MainViewModel.performLocalSearch(): List<AppPoiItem> {
             val dLat = Math.toRadians(cluster.center.lat - loc.lat)
             val dLng = Math.toRadians(cluster.center.lng - loc.lng)
             val a = kotlin.math.sin(dLat / 2).let { it * it } +
-                    kotlin.math.cos(Math.toRadians(loc.lat)) *
-                    kotlin.math.cos(Math.toRadians(cluster.center.lat)) *
-                    kotlin.math.sin(dLng / 2).let { it * it }
+                kotlin.math.cos(Math.toRadians(loc.lat)) *
+                kotlin.math.cos(Math.toRadians(cluster.center.lat)) *
+                kotlin.math.sin(dLng / 2).let { it * it }
             val distance =
                 2 * 6378137.0 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
 
@@ -351,11 +351,11 @@ internal suspend fun MainViewModel.performLocalSearch(): List<AppPoiItem> {
             snippet = "$recordsSnippet (${
                 String.format(
                     "%.4f",
-                    cluster.center.lat
+                    cluster.center.lat,
                 )
             }, ${String.format("%.4f", cluster.center.lng)})",
             lat = cluster.center.lat,
-            lng = cluster.center.lng
+            lng = cluster.center.lng,
         )
     }
 }
@@ -409,7 +409,7 @@ internal fun MainViewModel.normalizeCellArrayForStorage(cellsArray: org.json.JSO
             put("cellid", identity)
             put(
                 "pci",
-                positiveCellInt(cell, "pci", default = (identity % 504).coerceIn(0, 503))
+                positiveCellInt(cell, "pci", default = (identity % 504).coerceIn(0, 503)),
             )
             put("dbm", cellSignalDbm(cell, i))
             put("isRegistered", cell.optBoolean("isRegistered", i == 0))
@@ -419,20 +419,16 @@ internal fun MainViewModel.normalizeCellArrayForStorage(cellsArray: org.json.JSO
     return formattedCells
 }
 
-internal fun MainViewModel.normalizeCellType(rawType: String): String {
-    return when (rawType.uppercase(java.util.Locale.US)) {
-        "GSM" -> "GSM"
-        "UMTS", "WCDMA" -> "WCDMA"
-        "NR", "NR5G", "5G" -> "NR"
-        else -> "LTE"
-    }
+internal fun MainViewModel.normalizeCellType(rawType: String): String = when (rawType.uppercase(java.util.Locale.US)) {
+    "GSM" -> "GSM"
+    "UMTS", "WCDMA" -> "WCDMA"
+    "NR", "NR5G", "5G" -> "NR"
+    else -> "LTE"
 }
 
-internal fun MainViewModel.cellArea(cell: org.json.JSONObject): Int =
-    positiveCellInt(cell, "tac", "lac", "area", default = 0)
+internal fun MainViewModel.cellArea(cell: org.json.JSONObject): Int = positiveCellInt(cell, "tac", "lac", "area", default = 0)
 
-internal fun MainViewModel.cellIdentity(cell: org.json.JSONObject): Int =
-    positiveCellInt(cell, "ci", "cid", "cellid", "cell", default = 0)
+internal fun MainViewModel.cellIdentity(cell: org.json.JSONObject): Int = positiveCellInt(cell, "ci", "cid", "cellid", "cell", default = 0)
 
 internal fun MainViewModel.positiveCellInt(cell: org.json.JSONObject, vararg keys: String, default: Int): Int {
     for (key in keys) {
@@ -458,7 +454,6 @@ internal fun MainViewModel.cellSignalDbm(cell: org.json.JSONObject, index: Int):
 // 定点模拟
 
 @android.annotation.SuppressLint("MissingPermission")
-
 internal fun MainViewModel.setAmapApiKey(key: String) {
     val sanitizedKey = key.replace("\\s+".toRegex(), "")
     settingsRepository.setAmapApiKey(sanitizedKey)
@@ -496,12 +491,11 @@ internal fun MainViewModel.setOpencellidApiToken(token: String) {
 }
 
 @Suppress("DEPRECATION")
-
 private fun MainViewModel.getAppSignatureSHA1(): String {
     try {
         val info = context.packageManager.getPackageInfo(
             context.packageName,
-            android.content.pm.PackageManager.GET_SIGNATURES
+            android.content.pm.PackageManager.GET_SIGNATURES,
         )
         val signatures = info.signatures ?: return "Unknown"
         if (signatures.isEmpty()) return "Unknown"
@@ -642,25 +636,25 @@ internal fun MainViewModel.handleSpoofingIntent(intent: SpoofingIntent) {
     when (intent) {
         is SpoofingIntent.SetSaveDialogVisible -> _spoofingUiState.update {
             it.copy(
-                showSaveDialog = intent.visible
+                showSaveDialog = intent.visible,
             )
         }
 
         is SpoofingIntent.SetSavedLocationsVisible -> _spoofingUiState.update {
             it.copy(
-                showSavedLocationsDialog = intent.visible
+                showSavedLocationsDialog = intent.visible,
             )
         }
 
         is SpoofingIntent.SetMapTypeDialogVisible -> _spoofingUiState.update {
             it.copy(
-                showMapTypeDialog = intent.visible
+                showMapTypeDialog = intent.visible,
             )
         }
 
         is SpoofingIntent.SetCustomCoordDialogVisible -> _spoofingUiState.update {
             it.copy(
-                showCustomCoordDialog = intent.visible
+                showCustomCoordDialog = intent.visible,
             )
         }
 
@@ -671,7 +665,7 @@ internal fun MainViewModel.handleSpoofingIntent(intent: SpoofingIntent) {
                     state.copy(
                         mockWifi = state.canMockWifi || state.mockWifi,
                         mockCell = state.canMockCell || state.mockCell,
-                        mockBluetooth = state.canMockBluetooth || state.mockBluetooth
+                        mockBluetooth = state.canMockBluetooth || state.mockBluetooth,
                     )
                 }
                 val state = _uiState.value
@@ -684,19 +678,19 @@ internal fun MainViewModel.handleSpoofingIntent(intent: SpoofingIntent) {
 
         is SpoofingIntent.SetAppCoordinateScreenVisible -> _spoofingUiState.update {
             it.copy(
-                showAppCoordinateScreen = intent.visible
+                showAppCoordinateScreen = intent.visible,
             )
         }
 
         is SpoofingIntent.SetSheetExpanded -> _spoofingUiState.update {
             it.copy(
-                isSheetExpanded = intent.expanded
+                isSheetExpanded = intent.expanded,
             )
         }
 
         is SpoofingIntent.SetSearchActive -> _spoofingUiState.update {
             it.copy(
-                isSearchActive = intent.active
+                isSearchActive = intent.active,
             )
         }
 
@@ -706,7 +700,7 @@ internal fun MainViewModel.handleSpoofingIntent(intent: SpoofingIntent) {
 
         is SpoofingIntent.UpdateSearchQuery -> _spoofingUiState.update {
             it.copy(
-                searchQuery = intent.query
+                searchQuery = intent.query,
             )
         }
 
@@ -717,7 +711,7 @@ internal fun MainViewModel.handleSpoofingIntent(intent: SpoofingIntent) {
         is SpoofingIntent.ClearSearchResults -> _spoofingUiState.update {
             it.copy(
                 searchResults = emptyList(),
-                showSearchResults = false
+                showSearchResults = false,
             )
         }
 
@@ -727,13 +721,13 @@ internal fun MainViewModel.handleSpoofingIntent(intent: SpoofingIntent) {
                 searchResults = intent.results,
                 showSearchResults = intent.show,
                 cachedSearchQuery = if (intent.results.isNotEmpty()) query else it.cachedSearchQuery,
-                cachedSearchAt = if (intent.results.isNotEmpty()) System.currentTimeMillis() else it.cachedSearchAt
+                cachedSearchAt = if (intent.results.isNotEmpty()) System.currentTimeMillis() else it.cachedSearchAt,
             )
         }
 
         is SpoofingIntent.ConfirmMapPoint -> confirmMapPoint(
             intent.lat,
-            intent.lng
+            intent.lng,
         )
 
         is SpoofingIntent.MapPointMoved -> {

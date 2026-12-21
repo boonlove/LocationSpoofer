@@ -2,12 +2,38 @@ package com.vincenthzr.locationspoofer.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.AutoMode
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.SatelliteAlt
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,9 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 
 @Composable
@@ -30,11 +56,11 @@ fun MapTypeDialog(
     onMapTypeSelected: (AppMapType) -> Unit,
     currentMapEngine: MapEngine,
     onMapEngineSelected: (MapEngine) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             shape = RoundedCornerShape(24.dp),
@@ -42,19 +68,19 @@ fun MapTypeDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .padding(vertical = 20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // 顶部标题栏
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -62,13 +88,13 @@ fun MapTypeDialog(
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(AccentBlue.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Layers,
                                 contentDescription = null,
                                 tint = AccentBlue,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Spacer(Modifier.width(12.dp))
@@ -77,25 +103,25 @@ fun MapTypeDialog(
                                 text = stringResource(R.string.layers_and_engine_title),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             Text(
                                 text = stringResource(R.string.layers_and_engine_desc),
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                             )
                         }
                     }
 
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -106,12 +132,12 @@ fun MapTypeDialog(
                         text = stringResource(R.string.map_layers),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         MiuixTypeOptionCard(
                             title = stringResource(R.string.map_type_standard),
@@ -121,7 +147,7 @@ fun MapTypeDialog(
                                 onMapTypeSelected(AppMapType.NORMAL)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
 
                         MiuixTypeOptionCard(
@@ -132,7 +158,7 @@ fun MapTypeDialog(
                                 onMapTypeSelected(AppMapType.SATELLITE)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
 
                         MiuixTypeOptionCard(
@@ -143,7 +169,7 @@ fun MapTypeDialog(
                                 onMapTypeSelected(AppMapType.MAP_3D)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -156,12 +182,12 @@ fun MapTypeDialog(
                         text = stringResource(R.string.map_engine_service),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         MiuixEngineOptionCard(
                             title = stringResource(R.string.auto_match),
@@ -171,7 +197,7 @@ fun MapTypeDialog(
                                 onMapEngineSelected(MapEngine.AUTO)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
 
                         MiuixEngineOptionCard(
@@ -182,7 +208,7 @@ fun MapTypeDialog(
                                 onMapEngineSelected(MapEngine.AMAP)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
 
                         MiuixEngineOptionCard(
@@ -193,7 +219,7 @@ fun MapTypeDialog(
                                 onMapEngineSelected(MapEngine.BAIDU)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
 
                         MiuixEngineOptionCard(
@@ -204,7 +230,7 @@ fun MapTypeDialog(
                                 onMapEngineSelected(MapEngine.GOOGLE)
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -216,16 +242,16 @@ fun MapTypeDialog(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(44.dp),
                 ) {
                     Text(
                         stringResource(R.string.close),
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             }
@@ -239,38 +265,46 @@ private fun MiuixTypeOptionCard(
     icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) AccentBlue.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-            alpha = 0.35f
-        ),
+        color = if (isSelected) {
+            AccentBlue.copy(alpha = 0.08f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(
+                alpha = 0.35f,
+            )
+        },
         border = if (isSelected) BorderStroke(1.5.dp, AccentBlue) else null,
-        modifier = modifier.height(90.dp)
+        modifier = modifier.height(90.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(8.dp),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.7f
-                ),
-                modifier = Modifier.size(28.dp)
+                tint = if (isSelected) {
+                    AccentBlue
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(
+                        alpha = 0.7f,
+                    )
+                },
+                modifier = Modifier.size(28.dp),
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = title,
                 fontSize = 12.5.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface
+                color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -282,31 +316,39 @@ private fun MiuixEngineOptionCard(
     icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) AccentBlue.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-            alpha = 0.35f
-        ),
+        color = if (isSelected) {
+            AccentBlue.copy(alpha = 0.08f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(
+                alpha = 0.35f,
+            )
+        },
         border = if (isSelected) BorderStroke(1.5.dp, AccentBlue) else null,
-        modifier = modifier.height(78.dp)
+        modifier = modifier.height(78.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 4.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.7f
-                ),
-                modifier = Modifier.size(24.dp)
+                tint = if (isSelected) {
+                    AccentBlue
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(
+                        alpha = 0.7f,
+                    )
+                },
+                modifier = Modifier.size(24.dp),
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -314,7 +356,7 @@ private fun MiuixEngineOptionCard(
                 fontSize = 11.5.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 1,
             )
         }
     }

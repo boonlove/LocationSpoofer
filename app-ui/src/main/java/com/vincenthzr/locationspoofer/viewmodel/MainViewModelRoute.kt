@@ -1,20 +1,20 @@
 package com.vincenthzr.locationspoofer.viewmodel
 
-import com.vincenthzr.locationspoofer.data.motion.MotionController
-import java.util.Locale
 import androidx.lifecycle.viewModelScope
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
-import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
+import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
 import com.vincenthzr.locationspoofer.data.model.SimMode
+import com.vincenthzr.locationspoofer.data.motion.MotionController
 import com.vincenthzr.locationspoofer.data.state.SpoofingState
+import com.vincenthzr.locationspoofer.ui.R
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -27,7 +27,7 @@ internal fun MainViewModel.enterRoutePlanning() {
         it.copy(
             routePlanStage = RoutePlanStage.SELECTING,
             selectedCollectionRouteId = null,
-            routePoints = emptyList()
+            routePoints = emptyList(),
         )
     }
 }
@@ -42,8 +42,11 @@ internal fun MainViewModel.addRoutePoint(lat: Double, lng: Double) {
 
 internal fun MainViewModel.undoLastRoutePoint() {
     _uiState.update { state ->
-        if (state.routePoints.isEmpty()) state
-        else state.copy(routePoints = state.routePoints.dropLast(1))
+        if (state.routePoints.isEmpty()) {
+            state
+        } else {
+            state.copy(routePoints = state.routePoints.dropLast(1))
+        }
     }
 }
 
@@ -61,7 +64,7 @@ internal fun MainViewModel.restartSelectingPoints() {
         it.copy(
             routePoints = emptyList(),
             routePlanStage = RoutePlanStage.SELECTING,
-            selectedCollectionRouteId = null
+            selectedCollectionRouteId = null,
         )
     }
 }
@@ -106,13 +109,15 @@ internal fun MainViewModel.setCustomSpeedMs(speed: Double) {
 
 private fun MainViewModel.getEffectiveSpeedMs(): Double {
     val state = _uiState.value
-    return if (state.routeSimMode == SimMode.CUSTOM) state.customSpeedMs
-    else state.routeSimMode.speedMs
+    return if (state.routeSimMode == SimMode.CUSTOM) {
+        state.customSpeedMs
+    } else {
+        state.routeSimMode.speedMs
+    }
 }
 
 /** 摇杆推满时的速度；自定义速度未填或为 0 时回退到步行速度，避免摇杆推不动 */
-internal fun MainViewModel.joystickMaxSpeedMs(): Float =
-    getEffectiveSpeedMs().takeIf { it > 0.0 }?.toFloat() ?: SimMode.WALKING.speedMs.toFloat()
+internal fun MainViewModel.joystickMaxSpeedMs(): Float = getEffectiveSpeedMs().takeIf { it > 0.0 }?.toFloat() ?: SimMode.WALKING.speedMs.toFloat()
 
 /** 首页地图确认选点 */
 
@@ -122,7 +127,7 @@ internal fun MainViewModel.confirmMapPoint(lat: Double, lng: Double, isDragging:
             latitudeInput = String.format("%.6f", lat),
             longitudeInput = String.format("%.6f", lng),
             mapConfirmedPoint = Pair(lat, lng),
-            showCoordinateError = false
+            showCoordinateError = false,
         )
     }
     evaluateMockCapabilities()
@@ -154,7 +159,7 @@ internal fun MainViewModel.confirmMapPoint(lat: Double, lng: Double, isDragging:
                 mockWifi = updatedState.mockWifi && updatedState.canMockWifi,
                 mockCell = updatedState.mockCell,
                 mockBluetooth = updatedState.mockBluetooth && updatedState.canMockBluetooth,
-                enableJitter = updatedState.enableJitter
+                enableJitter = updatedState.enableJitter,
             )
             motionController.onStaticStarted(lat, lng)
         }
@@ -195,7 +200,7 @@ internal fun MainViewModel.startRoutePlanning() {
         android.widget.Toast.makeText(
             context,
             context.getString(com.vincenthzr.locationspoofer.ui.R.string.disable_continuous_scan_route_first),
-            android.widget.Toast.LENGTH_SHORT
+            android.widget.Toast.LENGTH_SHORT,
         ).show()
         return
     }
@@ -234,7 +239,7 @@ private fun MainViewModel.fetchRealRouteAndStart(points: List<RoutePoint>, state
                     com.amap.api.services.route.RouteSearch.DrivingDefault,
                     null,
                     null,
-                    ""
+                    "",
                 )
 
                 val result = routeSearch.calculateDriveRoute(query)
@@ -248,8 +253,8 @@ private fun MainViewModel.fetchRealRouteAndStart(points: List<RoutePoint>, state
                                 RoutePoint(
                                     polyline.latitude,
                                     polyline.longitude,
-                                    0.0
-                                )
+                                    0.0,
+                                ),
                             )
                         }
                         if (segmentPoints.isNotEmpty()) {
@@ -280,7 +285,7 @@ private fun MainViewModel.fetchRealRouteAndStart(points: List<RoutePoint>, state
                     android.widget.Toast.makeText(
                         context,
                         context.getString(R.string.route_plan_failed_fallback_straight),
-                        android.widget.Toast.LENGTH_SHORT
+                        android.widget.Toast.LENGTH_SHORT,
                     ).show()
                     startSimulationWithPoints(points, state)
                 }
@@ -316,7 +321,7 @@ private fun MainViewModel.startSimulationWithPoints(pointsToRun: List<RoutePoint
             latitudeInput = String.format("%.6f", startPoint.lat),
             longitudeInput = String.format("%.6f", startPoint.lng),
             routePlanStage = RoutePlanStage.RUNNING,
-            routePoints = pointsToRun
+            routePoints = pointsToRun,
         )
     }
 
@@ -355,7 +360,7 @@ private fun MainViewModel.startSimulationWithPoints(pointsToRun: List<RoutePoint
             stopAtDestination = _uiState.value.stopAtDestination,
             enableStepSimulation = _uiState.value.enableStepSimulation,
             stepCadenceSpm = _uiState.value.stepCadenceSpm,
-            isAutoCadence = _uiState.value.isAutoCadence
+            isAutoCadence = _uiState.value.isAutoCadence,
         )
         val preset = MotionController.SpeedPreset(_uiState.value.routeSimMode.name, joystickMaxSpeedMs().toDouble())
         // 手动模式同样加载路线，只是以暂停状态开始、由悬浮摇杆控制，点"开始"后沿路线前进
@@ -375,7 +380,7 @@ internal fun MainViewModel.cancelRoutePlanning() {
         it.copy(
             routePlanStage = RoutePlanStage.IDLE,
             routePoints = emptyList(),
-            routeRunMode = RouteRunMode.LOOP
+            routeRunMode = RouteRunMode.LOOP,
         )
     }
 }
@@ -393,7 +398,7 @@ internal fun MainViewModel.stopRoutePlanning() {
                 isSpoofingActive = false,
                 routePlanStage = RoutePlanStage.IDLE,
                 routePoints = emptyList(),
-                routeRunMode = RouteRunMode.LOOP
+                routeRunMode = RouteRunMode.LOOP,
             )
         }
     }
@@ -412,8 +417,8 @@ internal fun MainViewModel.saveCurrentLocation(name: String) {
             state.collectedWifiJson,
             state.collectedCellJson,
             // 此前漏了这一段，导致从定位页保存的收藏点丢失蓝牙指纹
-            state.collectedBluetoothJson
-        )
+            state.collectedBluetoothJson,
+        ),
     )
     _uiState.update { it.copy(savedLocations = settingsRepository.getSavedLocations()) }
 }
@@ -440,7 +445,7 @@ private fun MainViewModel.resolveFavoriteName(record: com.vincenthzr.locationspo
  */
 internal fun MainViewModel.toggleCollectedLocationFavorite(
     locationId: Long,
-    onResult: (FavoriteToggleResult) -> Unit
+    onResult: (FavoriteToggleResult) -> Unit,
 ) {
     viewModelScope.launch {
         favoriteToggleMutex.withLock {
@@ -472,7 +477,7 @@ internal fun MainViewModel.toggleCollectedLocationFavorite(
                 val name = resolveFavoriteName(record)
                 val (wifiJson, cellJson, btJson) = locationToJson(listOf(record), lat, lng)
                 settingsRepository.addSavedLocation(
-                    SavedLocation(name, lat, lng, wifiJson, cellJson, btJson, sourceLocationId = locationId)
+                    SavedLocation(name, lat, lng, wifiJson, cellJson, btJson, sourceLocationId = locationId),
                 )
                 _uiState.update { it.copy(savedLocations = settingsRepository.getSavedLocations()) }
                 onResult(FavoriteToggleResult.Added(name))
@@ -521,7 +526,7 @@ internal fun MainViewModel.loadSavedLocation(loc: SavedLocation) {
             collectedWifiJson = loc.wifiJson,
             collectedCellJson = loc.cellJson,
             wifiApCount = wifiCount,
-            wifiLoadStatus = if (wifiCount > 0) com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.DONE else com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE
+            wifiLoadStatus = if (wifiCount > 0) com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.DONE else com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
         )
     }
 }
@@ -537,8 +542,8 @@ internal fun MainViewModel.addSavedRoute(name: String) {
         settingsRepository.addSavedRoute(
             com.vincenthzr.locationspoofer.data.model.SavedRoute(
                 name,
-                points
-            )
+                points,
+            ),
         )
         _uiState.update { it.copy(savedRoutes = settingsRepository.getSavedRoutes()) }
     }
@@ -553,13 +558,12 @@ internal fun MainViewModel.loadSavedRoute(route: com.vincenthzr.locationspoofer.
     _uiState.update {
         it.copy(
             routePoints = route.points,
-            routePlanStage = com.vincenthzr.locationspoofer.data.model.RoutePlanStage.READY
+            routePlanStage = com.vincenthzr.locationspoofer.data.model.RoutePlanStage.READY,
         )
     }
 }
 
 // 搜索
-
 
 // 内部工具
 
@@ -589,7 +593,7 @@ private fun MainViewModel.updatePosition(lat: Double, lng: Double, bearing: Floa
             latitudeInput = String.format("%.6f", lat),
             longitudeInput = String.format("%.6f", lng),
             simBearing = bearing,
-            showCoordinateError = false
+            showCoordinateError = false,
         )
     }
     SpoofingState.latitude = lat
@@ -600,7 +604,7 @@ private fun MainViewModel.updatePosition(lat: Double, lng: Double, bearing: Floa
     val dLat = Math.toRadians(lat - lastDbQueryLat)
     val dLng = Math.toRadians(lng - lastDbQueryLng)
     val a = kotlin.math.sin(dLat / 2).let { it * it } + kotlin.math.cos(
-        Math.toRadians(lastDbQueryLat)
+        Math.toRadians(lastDbQueryLat),
     ) * kotlin.math.cos(Math.toRadians(lat)) * kotlin.math.sin(dLng / 2).let { it * it }
     val distance =
         2 * 6378137.0 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
@@ -608,7 +612,7 @@ private fun MainViewModel.updatePosition(lat: Double, lng: Double, bearing: Floa
     val coveredRouteId = com.vincenthzr.locationspoofer.data.model.CollectionRouteMatcher.routeAt(
         collectionRoutes.value,
         com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(lat, lng),
-        _uiState.value.selectedCollectionRouteId
+        _uiState.value.selectedCollectionRouteId,
     )?.route?.id
     // 跨越路线边界立即切换环境；沿途仍按 20 米刷新附近样本。
     if (distance > 20.0 || coveredRouteId != lastEnvironmentRouteId) {
@@ -627,13 +631,13 @@ private fun MainViewModel.updatePosition(lat: Double, lng: Double, bearing: Floa
 
 private fun MainViewModel.haversineMeters(a: RoutePoint, b: RoutePoint): Double {
     val R = 6378137.0
-    val lat1 = Math.toRadians(a.lat);
+    val lat1 = Math.toRadians(a.lat)
     val lat2 = Math.toRadians(b.lat)
-    val dLat = Math.toRadians(b.lat - a.lat);
+    val dLat = Math.toRadians(b.lat - a.lat)
     val dLng = Math.toRadians(b.lng - a.lng)
     val h = kotlin.math.sin(dLat / 2).let { it * it } +
-            kotlin.math.cos(lat1) * kotlin.math.cos(lat2) * kotlin.math.sin(dLng / 2)
-        .let { it * it }
+        kotlin.math.cos(lat1) * kotlin.math.cos(lat2) * kotlin.math.sin(dLng / 2)
+            .let { it * it }
     return 2 * R * kotlin.math.atan2(kotlin.math.sqrt(h), kotlin.math.sqrt(1 - h))
 }
 
@@ -643,6 +647,6 @@ private fun MainViewModel.bearingBetween(from: RoutePoint, to: RoutePoint): Doub
     val dLng = Math.toRadians(to.lng - from.lng)
     val x = kotlin.math.sin(dLng) * kotlin.math.cos(lat2)
     val y = kotlin.math.cos(lat1) * kotlin.math.sin(lat2) -
-            kotlin.math.sin(lat1) * kotlin.math.cos(lat2) * kotlin.math.cos(dLng)
+        kotlin.math.sin(lat1) * kotlin.math.cos(lat2) * kotlin.math.cos(dLng)
     return (Math.toDegrees(kotlin.math.atan2(x, y)) + 360) % 360
 }

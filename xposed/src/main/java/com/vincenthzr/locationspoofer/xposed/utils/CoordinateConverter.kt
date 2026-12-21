@@ -11,24 +11,24 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.utils
 
 import com.vincenthzr.locationspoofer.utils.CoordinateUtils
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
+import kotlin.math.sqrt
 import org.json.JSONObject
-import kotlin.math.*
 
 /**
  * 坐标系转换工具类 (Coordinate Converter)
- * 
+ *
  * 上下文:
  * - WGS-84: 国际标准 GPS 坐标。
  * - GCJ-02 (火星坐标系): 中国国家测绘局制定的强制加密坐标，中国大陆的所有地图(高德、腾讯)均使用此坐标。
  * - BD-09: 百度在 GCJ-02 的基础上再次加密的坐标系。
- * 
+ *
  * 作用:
  * 提供各个坐标系之间的精确数学转换。
  */
@@ -83,12 +83,14 @@ internal fun LocationHooker.getAppTargetCoordinate(
     rawGcjLat: Double,
     rawGcjLng: Double,
     config: JSONObject?,
-    defaultSystem: String = "GCJ-02"
+    defaultSystem: String = "GCJ-02",
 ): Pair<Double, Double> {
-    if (config == null) return when (defaultSystem) {
-        "WGS-84" -> gcj02ToWgs84(rawGcjLat, rawGcjLng)
-        "BD-09" -> gcj02ToBd09(rawGcjLat, rawGcjLng)
-        else -> Pair(rawGcjLat, rawGcjLng)
+    if (config == null) {
+        return when (defaultSystem) {
+            "WGS-84" -> gcj02ToWgs84(rawGcjLat, rawGcjLng)
+            "BD-09" -> gcj02ToBd09(rawGcjLat, rawGcjLng)
+            else -> Pair(rawGcjLat, rawGcjLng)
+        }
     }
     val appSystems = config.optJSONObject("app_coordinate_systems")
     val basePkg = currentPackageName.substringBefore(":")
@@ -108,8 +110,11 @@ internal fun LocationHooker.getAppTargetCoordinate(
 
     return when (targetSys) {
         "WGS-84" -> gcj02ToWgs84(rawGcjLat, rawGcjLng)
+
         "BD-09" -> gcj02ToBd09(rawGcjLat, rawGcjLng)
+
         "GCJ-02" -> Pair(rawGcjLat, rawGcjLng)
+
         else -> when (defaultSystem) {
             "WGS-84" -> gcj02ToWgs84(rawGcjLat, rawGcjLng)
             "BD-09" -> gcj02ToBd09(rawGcjLat, rawGcjLng)
@@ -120,7 +125,7 @@ internal fun LocationHooker.getAppTargetCoordinate(
 
 internal fun LocationHooker.getJitteredLocation(
     baseLat: Double,
-    baseLng: Double
+    baseLng: Double,
 ): Pair<Double, Double> {
     val enableJitter = lastConfig?.optBoolean("enable_jitter", true) ?: true
     if (!enableJitter) return Pair(baseLat, baseLng)
@@ -128,7 +133,9 @@ internal fun LocationHooker.getJitteredLocation(
     val now = System.currentTimeMillis()
     val dt = if (hookLastCallTime > 0) {
         ((now - hookLastCallTime) / 1000.0).coerceIn(0.01, 5.0)
-    } else 1.0
+    } else {
+        1.0
+    }
     hookLastCallTime = now
 
     // sigma=0.000002度(约0.2米步长), alpha=0.05(均值回归)

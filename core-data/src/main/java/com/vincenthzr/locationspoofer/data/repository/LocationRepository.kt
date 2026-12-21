@@ -22,15 +22,14 @@ class LocationRepository(
     private val lsposedManager: LSPosedManager,
     private val settingsManager: SettingsManager,
     private val savedRouteDao: SavedRouteDao,
-    private val spoofingServiceController: SpoofingServiceController
+    private val spoofingServiceController: SpoofingServiceController,
 ) {
     /** 用户在设置里选择的 root 方案；解析失败（脏数据/尚未设置）时退回 AUTO */
-    private fun currentRootSolution(): RootSolution =
-        try {
-            RootSolution.valueOf(settingsManager.rootSolution)
-        } catch (e: Exception) {
-            RootSolution.AUTO
-        }
+    private fun currentRootSolution(): RootSolution = try {
+        RootSolution.valueOf(settingsManager.rootSolution)
+    } catch (e: Exception) {
+        RootSolution.AUTO
+    }
 
     suspend fun checkRootAccess(): Boolean = rootManager.checkRootAccess(currentRootSolution())
 
@@ -61,7 +60,7 @@ class LocationRepository(
                     mockWifi = settingsManager.mockWifi,
                     mockCell = settingsManager.mockCell,
                     mockBluetooth = settingsManager.mockBluetooth,
-                    enableJitter = settingsManager.enableJitter
+                    enableJitter = settingsManager.enableJitter,
                 )
             }
         } else if (spoofingServiceController.isRunning) {
@@ -94,7 +93,7 @@ class LocationRepository(
         stopAtDestination: Boolean = false,
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
-        isAutoCadence: Boolean = true
+        isAutoCadence: Boolean = true,
     ) {
         SpoofingState.isActive = true
         SpoofingState.latitude = lat
@@ -143,7 +142,7 @@ class LocationRepository(
             stopAtDestination,
             enableStepSimulation,
             stepCadenceSpm,
-            isAutoCadence
+            isAutoCadence,
         )
 
         spoofingServiceController.startForeground(context, lat, lng)
@@ -197,8 +196,7 @@ class LocationRepository(
 
     val isFloatingJoystickShowing: Boolean get() = spoofingServiceController.isFloatingJoystickShowing
 
-    fun setFloatingJoystickVisible(context: Context, visible: Boolean) =
-        spoofingServiceController.setFloatingJoystickVisible(context, visible)
+    fun setFloatingJoystickVisible(context: Context, visible: Boolean) = spoofingServiceController.setFloatingJoystickVisible(context, visible)
 
     /** 只改配置里的部分字段，见 [ConfigManager.patchConfig] */
     suspend fun patchConfig(mutate: (JSONObject) -> Unit): Boolean = configManager.patchConfig(mutate)
@@ -234,7 +232,7 @@ class LocationRepository(
         stopAtDestination: Boolean = false,
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
-        isAutoCadence: Boolean = true
+        isAutoCadence: Boolean = true,
     ) {
         SpoofingState.latitude = lat
         SpoofingState.longitude = lng
@@ -272,7 +270,7 @@ class LocationRepository(
             stopAtDestination,
             enableStepSimulation,
             stepCadenceSpm,
-            isAutoCadence
+            isAutoCadence,
         )
     }
 
@@ -291,36 +289,34 @@ class LocationRepository(
             cellJson = SpoofingState.cellJson,
             bluetoothJson = SpoofingState.bluetoothJson,
             altitude = settingsManager.altitude.toDoubleOrNull() ?: 0.0,
-            satelliteCount = settingsManager.satelliteCount.toIntOrNull() ?: 20
+            satelliteCount = settingsManager.satelliteCount.toIntOrNull() ?: 20,
         )
     }
 
     private fun routePointsToJson(points: List<RoutePoint>): String {
         val arr = JSONArray()
         points.forEach { p ->
-            arr.put(JSONObject().apply {
-                put("lat", p.lat)
-                put("lng", p.lng)
-            })
+            arr.put(
+                JSONObject().apply {
+                    put("lat", p.lat)
+                    put("lng", p.lng)
+                },
+            )
         }
         return arr.toString()
     }
 
-    fun getSavedRoutes(): kotlinx.coroutines.flow.Flow<List<SavedRouteEntity>> {
-        return savedRouteDao.getAllSavedRoutes()
-    }
+    fun getSavedRoutes(): kotlinx.coroutines.flow.Flow<List<SavedRouteEntity>> = savedRouteDao.getAllSavedRoutes()
 
-    suspend fun getAllSavedRoutesList(): List<SavedRouteEntity> {
-        return savedRouteDao.getAllSavedRoutesList()
-    }
+    suspend fun getAllSavedRoutesList(): List<SavedRouteEntity> = savedRouteDao.getAllSavedRoutesList()
 
     suspend fun insertSavedRoute(name: String, points: List<RoutePoint>) {
         val pointsJson = routePointsToJson(points)
         savedRouteDao.insertSavedRoute(
             SavedRouteEntity(
                 name = name,
-                pointsJson = pointsJson
-            )
+                pointsJson = pointsJson,
+            ),
         )
     }
 

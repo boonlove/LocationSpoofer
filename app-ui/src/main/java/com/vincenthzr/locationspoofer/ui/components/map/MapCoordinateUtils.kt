@@ -44,7 +44,7 @@ object GaodeMarkerHelper {
     fun getMarkerBitmap(
         context: Context,
         text: String,
-        type: MarkerType
+        type: MarkerType,
     ): Bitmap {
         val cacheKey = "${type.name}_$text"
         bitmapCache[cacheKey]?.let {
@@ -59,10 +59,16 @@ object GaodeMarkerHelper {
         val canvas = Canvas(bitmap)
 
         val mainColor = when (type) {
-            MarkerType.GREEN -> android.graphics.Color.parseColor("#00B578")  // 高德起点绿
-            MarkerType.RED -> android.graphics.Color.parseColor("#FA5151")    // 高德终点红
-            MarkerType.ORANGE -> android.graphics.Color.parseColor("#FF7A00") // 高德导航橙
-            MarkerType.DEFAULT -> android.graphics.Color.parseColor("#388BFD")// 高德经典蓝
+            MarkerType.GREEN -> android.graphics.Color.parseColor("#00B578")
+
+            // 高德起点绿
+            MarkerType.RED -> android.graphics.Color.parseColor("#FA5151")
+
+            // 高德终点红
+            MarkerType.ORANGE -> android.graphics.Color.parseColor("#FF7A00")
+
+            // 高德导航橙
+            MarkerType.DEFAULT -> android.graphics.Color.parseColor("#388BFD") // 高德经典蓝
         }
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -81,9 +87,9 @@ object GaodeMarkerHelper {
                 width * 0.2f,
                 height * 0.88f,
                 width * 0.8f,
-                height * 0.98f
+                height * 0.98f,
             ),
-            shadowPaint
+            shadowPaint,
         )
 
         // 绘制外层图钉气滴路径
@@ -91,15 +97,21 @@ object GaodeMarkerHelper {
         val radius = width / 2f
         path.moveTo(radius, height * 0.88f)
         path.cubicTo(
-            width * 0.95f, height * 0.55f,
-            width.toFloat(), height * 0.35f,
-            width.toFloat(), radius
+            width * 0.95f,
+            height * 0.55f,
+            width.toFloat(),
+            height * 0.35f,
+            width.toFloat(),
+            radius,
         )
         path.arcTo(RectF(0f, 0f, width.toFloat(), width.toFloat()), 0f, -180f, false)
         path.cubicTo(
-            0f, height * 0.35f,
-            width * 0.05f, height * 0.55f,
-            radius, height * 0.88f
+            0f,
+            height * 0.35f,
+            width * 0.05f,
+            height * 0.55f,
+            radius,
+            height * 0.88f,
         )
         path.close()
         canvas.drawPath(path, paint)

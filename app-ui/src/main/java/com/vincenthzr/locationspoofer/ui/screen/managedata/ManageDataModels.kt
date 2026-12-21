@@ -8,7 +8,7 @@ data class EditableWifiItem(
     val capabilities: String,
     val vendor: String,
     val isConnected: Boolean,
-    val isDesignated: Boolean
+    val isDesignated: Boolean,
 )
 
 data class EditableCellItem(
@@ -28,7 +28,7 @@ data class EditableCellItem(
     val basestationId: Int = 0,
     val dbm: Int = -85,
     val isRegistered: Boolean = false,
-    val isDesignated: Boolean = false
+    val isDesignated: Boolean = false,
 )
 
 data class EditableBluetoothItem(
@@ -36,9 +36,11 @@ data class EditableBluetoothItem(
     val name: String,
     val scanRecordHex: String = "",
     val rssi: Int = -60,
-    val isDesignated: Boolean = false
+    val isDesignated: Boolean = false,
 )
 
 enum class EditDataTab {
-    WIFI, CELL, BLUETOOTH
+    WIFI,
+    CELL,
+    BLUETOOTH,
 }

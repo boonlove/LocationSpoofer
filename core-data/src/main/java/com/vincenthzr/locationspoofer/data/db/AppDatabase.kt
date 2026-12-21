@@ -12,10 +12,10 @@ import androidx.room.RoomDatabase
         WifiDevice::class, LocationWifi::class,
         BluetoothDevice::class, LocationBluetooth::class,
         CellDevice::class, LocationCell::class,
-        SavedRouteEntity::class, CollectionRouteRecord::class
+        SavedRouteEntity::class, CollectionRouteRecord::class,
     ],
     version = 9,
-    exportSchema = false
+    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun environmentDao(): EnvironmentDao
@@ -55,19 +55,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        fun getDatabase(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "environment_database"
-                )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
-                    .fallbackToDestructiveMigration()
-                    .build()
-                INSTANCE = instance
-                instance
-            }
+        fun getDatabase(context: Context): AppDatabase = INSTANCE ?: synchronized(this) {
+            val instance = Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                "environment_database",
+            )
+                .addMigrations(MIGRATION_3_4, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .fallbackToDestructiveMigration()
+                .build()
+            INSTANCE = instance
+            instance
         }
     }
 }

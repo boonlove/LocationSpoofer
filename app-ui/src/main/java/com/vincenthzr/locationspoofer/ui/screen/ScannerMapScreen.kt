@@ -6,16 +6,36 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Radar
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,27 +46,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
-import kotlinx.serialization.encodeToString
-import com.vincenthzr.locationspoofer.ui.components.CollectionRouteMapHelper
 import com.vincenthzr.locationspoofer.data.db.CollectionRouteRecord
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
+import com.vincenthzr.locationspoofer.ui.components.CollectionRouteMapHelper
+import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
 import com.vincenthzr.locationspoofer.ui.components.MapTypeDialog
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
-import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.fetchCurrentLocation
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
 import com.vincenthzr.locationspoofer.viewmodel.setMapType
-import com.vincenthzr.locationspoofer.viewmodel.toggleContinuousScanning
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
@@ -54,7 +72,7 @@ fun ScannerMapScreen(
     viewModel: MainViewModel,
     uiState: AppState,
     isDark: Boolean,
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
 
@@ -98,17 +116,18 @@ fun ScannerMapScreen(
 
         collectionRoutes.take(10).forEach { CollectionRouteMapHelper.draw(controller, it.route, 12) }
         if (uiState.collectionRoutePoints.size >= 2) {
-            CollectionRouteMapHelper.draw(controller, CollectionRouteRecord(
-                pointsJson = kotlinx.serialization.json.Json.encodeToString(uiState.collectionRoutePoints)), 60)
-        } else uiState.collectionRoutePoints.firstOrNull()?.let {
-            controller.addMarker(it.lat, it.lng, "", com.vincenthzr.locationspoofer.ui.components.MarkerType.GREEN)
+            CollectionRouteMapHelper.draw(controller, CollectionRouteRecord(pointsJson = kotlinx.serialization.json.Json.encodeToString(uiState.collectionRoutePoints)), 60)
+        } else {
+            uiState.collectionRoutePoints.firstOrNull()?.let {
+                controller.addMarker(it.lat, it.lng, "", com.vincenthzr.locationspoofer.ui.components.MarkerType.GREEN)
+            }
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         AppMapView(
             mapEngine = uiState.mapEngine,
@@ -121,7 +140,7 @@ fun ScannerMapScreen(
                 val currentLat = uiState.latitudeInput.toDoubleOrNull() ?: 39.9042
                 val currentLng = uiState.longitudeInput.toDoubleOrNull() ?: 116.4074
                 controller.moveCamera(currentLat, currentLng, 16.5f)
-            }
+            },
         )
 
         // 顶部操作栏（左侧圆形返回胶囊，右侧扫描状态胶囊）
@@ -131,7 +150,7 @@ fun ScannerMapScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // 独立立体圆形返回按钮（替换原先的 x 图标）
             Box(
@@ -143,16 +162,16 @@ fun ScannerMapScreen(
                     .border(
                         width = 1.dp,
                         color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = CircleShape
+                        shape = CircleShape,
                     )
                     .noRippleClickable(onClick = onClose),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back),
                     tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(21.dp),
                 )
             }
 
@@ -166,10 +185,10 @@ fun ScannerMapScreen(
                     .border(
                         width = 1.dp,
                         color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = RoundedCornerShape(22.dp)
+                        shape = RoundedCornerShape(22.dp),
                     )
                     .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -177,10 +196,14 @@ fun ScannerMapScreen(
                             .size(9.dp)
                             .clip(CircleShape)
                             .background(
-                                if (uiState.isContinuousScanning) AccentGreen else MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = 0.35f
-                                )
-                            )
+                                if (uiState.isContinuousScanning) {
+                                    AccentGreen
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = 0.35f,
+                                    )
+                                },
+                            ),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -189,14 +212,14 @@ fun ScannerMapScreen(
                         } else if (uiState.isContinuousScanning) {
                             stringResource(
                                 R.string.scanning_status_active,
-                                uiState.environmentRecordCount
+                                uiState.environmentRecordCount,
                             )
                         } else {
                             stringResource(R.string.scanning_status_inactive)
                         },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -210,42 +233,42 @@ fun ScannerMapScreen(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 64.dp, end = 16.dp)
+                .padding(top = 64.dp, end = 16.dp),
         ) {
             MiuixCard(
                 cornerRadius = 14.dp,
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.Start
+                    horizontalAlignment = Alignment.Start,
                 ) {
                     Text(
                         text = stringResource(
                             R.string.scanned_wifi_count,
-                            uiState.scannedWifiCount
+                            uiState.scannedWifiCount,
                         ),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = stringResource(
                             R.string.scanned_cell_count,
-                            uiState.scannedCellCount
+                            uiState.scannedCellCount,
                         ),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = stringResource(
                             R.string.scanned_bt_count,
-                            uiState.scannedBluetoothCount
+                            uiState.scannedBluetoothCount,
                         ),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -255,7 +278,7 @@ fun ScannerMapScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 16.dp)
+                .padding(end = 16.dp),
         ) {
             // 图层切换按钮
             Box(
@@ -267,26 +290,34 @@ fun ScannerMapScreen(
                     .border(
                         width = 1.dp,
                         color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = CircleShape
+                        shape = CircleShape,
                     )
                     .noRippleClickable { showMapTypeDialog = true },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Layers,
                     contentDescription = stringResource(R.string.map_layers),
                     tint = AccentGreen,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
 
         if (uiState.isDrawingCollectionRoute) {
-            Icon(Icons.Rounded.MyLocation, contentDescription = stringResource(R.string.collection_route_center),
-                tint = AccentBlue, modifier = Modifier.align(Alignment.Center).size(32.dp))
+            Icon(
+                Icons.Rounded.MyLocation,
+                contentDescription = stringResource(R.string.collection_route_center),
+                tint = AccentBlue,
+                modifier = Modifier.align(Alignment.Center).size(32.dp),
+            )
         }
-        CollectionRouteControls(viewModel, uiState, mapController,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp))
+        CollectionRouteControls(
+            viewModel,
+            uiState,
+            mapController,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+        )
     }
 
     if (showMapTypeDialog) {
@@ -295,7 +326,7 @@ fun ScannerMapScreen(
             onMapTypeSelected = { viewModel.setMapType(it) },
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = { viewModel.setMapEngine(it) },
-            onDismiss = { showMapTypeDialog = false }
+            onDismiss = { showMapTypeDialog = false },
         )
     }
 }

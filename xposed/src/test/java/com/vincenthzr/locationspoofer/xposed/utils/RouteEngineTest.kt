@@ -11,10 +11,12 @@ class RouteEngineTest {
     private fun pointsJson(vararg latLng: Pair<Double, Double>): JSONArray {
         val arr = JSONArray()
         latLng.forEach { (lat, lng) ->
-            arr.put(JSONObject().apply {
-                put("lat", lat)
-                put("lng", lng)
-            })
+            arr.put(
+                JSONObject().apply {
+                    put("lat", lat)
+                    put("lng", lng)
+                },
+            )
         }
         return arr
     }

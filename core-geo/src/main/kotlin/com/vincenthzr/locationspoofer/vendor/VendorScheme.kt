@@ -16,7 +16,8 @@ enum class VendorScheme(val id: String) {
     HYPEROS("hyperos"),
     COLOROS("coloros"),
     ONEUI("oneui"),
-    AOSP("aosp");
+    AOSP("aosp"),
+    ;
 
     companion object {
         fun fromId(id: String?): VendorScheme = entries.firstOrNull { it.id == id } ?: AUTO
@@ -24,12 +25,16 @@ enum class VendorScheme(val id: String) {
         /** 自动识别时某个系统家族会用到的适配器；还没有专用适配器的家族落到 AOSP 基线 */
         fun forFamily(family: RomFamily): VendorScheme = when (family) {
             RomFamily.HYPEROS_MIUI -> HYPEROS
+
             RomFamily.COLOROS -> COLOROS
+
             RomFamily.ONEUI -> ONEUI
+
             RomFamily.ORIGINOS_FUNTOUCH,
             RomFamily.MAGICOS_EMUI,
             RomFamily.FLYME,
-            RomFamily.AOSP -> AOSP
+            RomFamily.AOSP,
+            -> AOSP
         }
     }
 }

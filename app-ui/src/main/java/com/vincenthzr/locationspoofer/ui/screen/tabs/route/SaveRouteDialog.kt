@@ -3,7 +3,18 @@ package com.vincenthzr.locationspoofer.ui.screen.tabs.route
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -11,8 +22,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,8 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
@@ -42,7 +63,7 @@ fun SaveRouteDialog(
     routePoints: List<RoutePoint>,
     viewModel: MainViewModel,
     isDark: Boolean = isSystemInDarkTheme(),
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     var routeName by remember { mutableStateOf("") }
@@ -55,7 +76,7 @@ fun SaveRouteDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         MiuixCard(
             modifier = Modifier
@@ -63,29 +84,29 @@ fun SaveRouteDialog(
                 .padding(vertical = 20.dp)
                 .imePadding(),
             cornerRadius = 24.dp,
-            insideMargin = PaddingValues(20.dp)
+            insideMargin = PaddingValues(20.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // 顶部标题
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(AccentBlue.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.BookmarkAdd,
                             contentDescription = null,
                             tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -94,13 +115,13 @@ fun SaveRouteDialog(
                             stringResource(R.string.bookmark_current_route),
                             fontSize = 17.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             stringResource(R.string.selected_waypoints_count, routePoints.size),
                             fontSize = 12.sp,
-                            color = textSecondary
+                            color = textSecondary,
                         )
                     }
                 }
@@ -111,13 +132,13 @@ fun SaveRouteDialog(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(
-                            if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f)
+                            if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f),
                         )
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicTextField(
                             value = routeName,
@@ -125,11 +146,11 @@ fun SaveRouteDialog(
                             textStyle = TextStyle(
                                 fontSize = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             ),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
-                                imeAction = ImeAction.Done
+                                imeAction = ImeAction.Done,
                             ),
                             keyboardActions = KeyboardActions(
                                 onDone = {
@@ -138,11 +159,11 @@ fun SaveRouteDialog(
                                         Toast.makeText(
                                             context,
                                             context.getString(R.string.save_success),
-                                            Toast.LENGTH_SHORT
+                                            Toast.LENGTH_SHORT,
                                         ).show()
                                         onDismiss()
                                     }
-                                }
+                                },
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -153,24 +174,24 @@ fun SaveRouteDialog(
                                         Text(
                                             text = stringResource(R.string.route_name),
                                             fontSize = 15.sp,
-                                            color = textSecondary.copy(alpha = 0.6f)
+                                            color = textSecondary.copy(alpha = 0.6f),
                                         )
                                     }
                                     innerTextField()
                                 }
-                            }
+                            },
                         )
 
                         if (routeName.isNotEmpty()) {
                             IconButton(
                                 onClick = { routeName = "" },
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(24.dp),
                             ) {
                                 Icon(
                                     Icons.Rounded.Close,
                                     contentDescription = null,
                                     tint = textSecondary.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
@@ -181,7 +202,7 @@ fun SaveRouteDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
@@ -189,16 +210,16 @@ fun SaveRouteDialog(
                             .height(44.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(
-                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
                             )
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = stringResource(R.string.cancel),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         )
                     }
 
@@ -209,7 +230,7 @@ fun SaveRouteDialog(
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.save_success),
-                                    Toast.LENGTH_SHORT
+                                    Toast.LENGTH_SHORT,
                                 ).show()
                                 onDismiss()
                             }
@@ -219,16 +240,16 @@ fun SaveRouteDialog(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AccentBlue,
                             disabledContainerColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f),
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(44.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.save),
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }

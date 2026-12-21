@@ -11,20 +11,19 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
-import android.util.Log
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.hooks.network.*
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
 import com.vincenthzr.locationspoofer.xposed.diagnostics.HookStatus
+import com.vincenthzr.locationspoofer.xposed.hooks.network.buildFakeCellInfoList
+import com.vincenthzr.locationspoofer.xposed.hooks.network.constructCellIdentityByType
 import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemClassLocator
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
 import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
 import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
-import org.json.JSONObject
 
 private fun sysLog(msg: String) = XposedBridge.log(msg)
 
@@ -56,7 +55,9 @@ internal fun LocationHooker.hookSystemTelephonyService(classLoader: ClassLoader)
             val smClass = XposedHelpers.findClassIfExists("android.os.ServiceManager", classLoader)
             val binder = if (smClass != null) {
                 XposedHelpers.callStaticMethod(smClass, "getService", "phone") as? android.os.IBinder
-            } else null
+            } else {
+                null
+            }
             if (binder != null) {
                 phoneServiceClass = binder.javaClass
                 HookStatus.classFound(SystemComponent.TELEPHONY_PHONE_MANAGER, binder.javaClass, "ServiceManager.getService")
@@ -105,8 +106,7 @@ internal fun LocationHooker.hookSystemTelephonyService(classLoader: ClassLoader)
 
             try {
                 val fakeCellList = buildFakeCellInfoList(classLoader, lat, lng, config)
-                sysLog("[SysCell] Dispatched ${fakeCellList.size} fake CellInfo items to ${explicitPkg ?: "caller"}"
-                )
+                sysLog("[SysCell] Dispatched ${fakeCellList.size} fake CellInfo items to ${explicitPkg ?: "caller"}")
                 return@hookAllMethods fakeCellList
             } catch (e: Throwable) {
                 sysLog("[SysCell] buildFakeCellInfoList failed: $e")
@@ -164,7 +164,7 @@ internal fun LocationHooker.hookSystemTelephonyService(classLoader: ClassLoader)
                                 ?: XposedHelpers.findClassIfExists("android.telephony.CellIdentityGsm", android.telephony.CellIdentity::class.java.classLoader)
                             if (cellIdentityGsmClass != null) {
                                 val fakeIdentity = this@hookSystemTelephonyService.constructCellIdentityByType(
-                                    "GSM", cellIdentityGsmClass, 460, "460", 0, "00", lac, cid, 0
+                                    "GSM", cellIdentityGsmClass, 460, "460", 0, "00", lac, cid, 0,
                                 )
                                 if (fakeIdentity != null && returnType.isInstance(fakeIdentity)) {
                                     sysLog("[SysCell] Dispatched fake CellIdentity to ${explicitPkg ?: "caller"} (lac=$lac, cid=$cid)")
@@ -179,7 +179,8 @@ internal fun LocationHooker.hookSystemTelephonyService(classLoader: ClassLoader)
                     if (returnType.name.contains("CellLocation")) {
                         try {
                             val gsmCellLocationClass = XposedHelpers.findClass(
-                                "android.telephony.gsm.GsmCellLocation", classLoader
+                                "android.telephony.gsm.GsmCellLocation",
+                                classLoader,
                             )
                             val fakeLocation = XposedHelpers.newInstance(gsmCellLocationClass)
                             XposedHelpers.callMethod(fakeLocation, "setLacAndCid", lac, cid)
@@ -228,8 +229,8 @@ internal fun LocationHooker.hookSystemTelephonyService(classLoader: ClassLoader)
                 val callback = chain.args.firstOrNull { arg ->
                     arg != null && (
                         LocationHooker.hasTypeByName(arg.javaClass, "android.telephony.ICellInfoCallback") ||
-                        arg.javaClass.name.contains("CellInfoCallback")
-                    )
+                            arg.javaClass.name.contains("CellInfoCallback")
+                        )
                 }
                 if (callback != null) {
                     // 开关关闭时投递空列表而不是放行真实回调，避免真实基站信息通过异步回调泄露
@@ -237,8 +238,7 @@ internal fun LocationHooker.hookSystemTelephonyService(classLoader: ClassLoader)
                     val onCellInfoMethod = callback.javaClass.methods.firstOrNull { it.name == "onCellInfo" }
                     if (onCellInfoMethod != null) {
                         onCellInfoMethod.invoke(callback, fakeCellList)
-                        sysLog("[SysCell] Intercepted requestCellInfoUpdate for ${explicitPkg ?: "caller"}, dispatched ${fakeCellList.size} fake cells directly"
-                        )
+                        sysLog("[SysCell] Intercepted requestCellInfoUpdate for ${explicitPkg ?: "caller"}, dispatched ${fakeCellList.size} fake cells directly")
                         return@hookAllMethods null
                     }
                 }

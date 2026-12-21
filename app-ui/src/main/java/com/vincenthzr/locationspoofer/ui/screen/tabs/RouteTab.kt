@@ -3,26 +3,69 @@ package com.vincenthzr.locationspoofer.ui.screen.tabs
 import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.AddLocationAlt
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.PersonPin
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,31 +84,39 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
+import com.vincenthzr.locationspoofer.data.model.RouteRunMode
+import com.vincenthzr.locationspoofer.data.model.SearchMode
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.data.model.*
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapMarker
+import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
 import com.vincenthzr.locationspoofer.ui.components.MapTypeDialog
 import com.vincenthzr.locationspoofer.ui.components.MarkerType
 import com.vincenthzr.locationspoofer.ui.screen.AppPoiItem
 import com.vincenthzr.locationspoofer.ui.screen.HomeSearchBar
 import com.vincenthzr.locationspoofer.ui.screen.performPoiSearch
-import com.vincenthzr.locationspoofer.ui.screen.tabs.route.*
+import com.vincenthzr.locationspoofer.ui.screen.tabs.route.RouteBottomPanel
+import com.vincenthzr.locationspoofer.ui.screen.tabs.route.RouteConfigDialog
+import com.vincenthzr.locationspoofer.ui.screen.tabs.route.RouteControlButton
+import com.vincenthzr.locationspoofer.ui.screen.tabs.route.SaveRouteDialog
+import com.vincenthzr.locationspoofer.ui.screen.tabs.route.SavedRoutesDialog
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
-import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
-import com.vincenthzr.locationspoofer.viewmodel.prepareRouteSimulationOptions
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
-import com.vincenthzr.locationspoofer.viewmodel.setAltitude
-import com.vincenthzr.locationspoofer.viewmodel.setAltitudeVariation
 import com.vincenthzr.locationspoofer.viewmodel.ManageDataViewModel
 import com.vincenthzr.locationspoofer.viewmodel.addRoutePoint
 import com.vincenthzr.locationspoofer.viewmodel.fetchCurrentLocation
 import com.vincenthzr.locationspoofer.viewmodel.finishSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.performLocalSearch
+import com.vincenthzr.locationspoofer.viewmodel.prepareRouteSimulationOptions
 import com.vincenthzr.locationspoofer.viewmodel.restartSelectingPoints
+import com.vincenthzr.locationspoofer.viewmodel.setAltitude
+import com.vincenthzr.locationspoofer.viewmodel.setAltitudeVariation
 import com.vincenthzr.locationspoofer.viewmodel.setCustomSpeedMs
 import com.vincenthzr.locationspoofer.viewmodel.setEnableStepSimulation
 import com.vincenthzr.locationspoofer.viewmodel.setIsAutoCadence
@@ -98,7 +149,7 @@ fun RouteTab(
     mapController: AppMapController?,
     isActive: Boolean = true,
     bottomBarHeight: Dp = 90.dp,
-    manageDataViewModel: ManageDataViewModel = koinViewModel()
+    manageDataViewModel: ManageDataViewModel = koinViewModel(),
 ) {
     val collectionRoutes by viewModel.collectionRoutes.collectAsState()
     val context = LocalContext.current
@@ -141,7 +192,7 @@ fun RouteTab(
                 context = context,
                 mapEngine = uiState.mapEngine,
                 keyword = searchQuery,
-                isDomestic = isDomestic
+                isDomestic = isDomestic,
             ) { r ->
                 searchResults = r
                 showSearchResults = r.isNotEmpty()
@@ -176,9 +227,11 @@ fun RouteTab(
         if (!isActive) return@LaunchedEffect
         mapController?.setMapType(uiState.mapType)
         // 高德地图切换地图类型后会把镜头重置到默认位置，需要延迟重新定位到当前坐标
-        val shouldFitRouteBounds = (uiState.routePlanStage == RoutePlanStage.RUNNING ||
-                (uiState.routePlanStage == RoutePlanStage.READY && uiState.selectedCollectionRouteId != null)) &&
-                routePoints.size >= 2
+        val shouldFitRouteBounds = (
+            uiState.routePlanStage == RoutePlanStage.RUNNING ||
+                (uiState.routePlanStage == RoutePlanStage.READY && uiState.selectedCollectionRouteId != null)
+            ) &&
+            routePoints.size >= 2
         if (isAmapEngine && mapController != null && !shouldFitRouteBounds && lat != null && lng != null) {
             delay(100)
             mapController?.moveCamera(lat, lng, 15f)
@@ -202,7 +255,7 @@ fun RouteTab(
             map.addPolyline(
                 routePoints.map { Pair(it.lat, it.lng) },
                 android.graphics.Color.parseColor("#FF388BFD"),
-                8f
+                8f,
             )
         }
         routePoints.forEachIndexed { idx, p ->
@@ -225,7 +278,7 @@ fun RouteTab(
                 p.lat,
                 p.lng,
                 if (type == MarkerType.RED && uiState.useRealRoute && uiState.routePlanStage == RoutePlanStage.RUNNING) endBadge else label,
-                type
+                type,
             )
         }
 
@@ -234,9 +287,10 @@ fun RouteTab(
             val currentLng = uiState.longitudeInput.toDoubleOrNull()
             if (currentLat != null && currentLng != null) {
                 liveMarker = map.addMarker(
-                    currentLat, currentLng,
+                    currentLat,
+                    currentLng,
                     context.getString(R.string.current_location),
-                    MarkerType.ORANGE
+                    MarkerType.ORANGE,
                 )
             }
         }
@@ -251,9 +305,10 @@ fun RouteTab(
                 liveMarker?.setPosition(lat, lng)
             } else {
                 liveMarker = mapController?.addMarker(
-                    lat, lng,
+                    lat,
+                    lng,
                     context.getString(R.string.current_location),
-                    MarkerType.ORANGE
+                    MarkerType.ORANGE,
                 )
             }
         }
@@ -261,8 +316,11 @@ fun RouteTab(
 
     LaunchedEffect(uiState.routePlanStage, routePoints, isActive, mapController, uiState.selectedCollectionRouteId) {
         if (!isActive) return@LaunchedEffect
-        if ((uiState.routePlanStage == RoutePlanStage.RUNNING ||
-                (uiState.routePlanStage == RoutePlanStage.READY && uiState.selectedCollectionRouteId != null)) && routePoints.size >= 2) {
+        if ((
+                uiState.routePlanStage == RoutePlanStage.RUNNING ||
+                    (uiState.routePlanStage == RoutePlanStage.READY && uiState.selectedCollectionRouteId != null)
+                ) && routePoints.size >= 2
+        ) {
             val padLeft = with(density) { 36.dp.roundToPx() }
             val padTop = with(density) { 80.dp.roundToPx() }
             val padRight = with(density) { 36.dp.roundToPx() }
@@ -275,7 +333,7 @@ fun RouteTab(
                 paddingLeft = padLeft,
                 paddingTop = padTop,
                 paddingRight = padRight,
-                paddingBottom = padBottom
+                paddingBottom = padBottom,
             )
         }
     }
@@ -285,9 +343,9 @@ fun RouteTab(
             targetState = isSearchActive,
             transitionSpec = {
                 androidx.compose.animation.EnterTransition.None togetherWith
-                        androidx.compose.animation.ExitTransition.None
+                    androidx.compose.animation.ExitTransition.None
             },
-            label = "route_search_transition"
+            label = "route_search_transition",
         ) content@{ searchActive ->
             val searchModifier = Modifier
                 .sharedElement(
@@ -295,16 +353,16 @@ fun RouteTab(
                     animatedVisibilityScope = this@content,
                     boundsTransform = { initialBounds, targetBounds ->
                         val isTopSearchTransition = (initialBounds.top < 350f && targetBounds.top > 350f) ||
-                                (initialBounds.top > 350f && targetBounds.top < 350f)
+                            (initialBounds.top > 350f && targetBounds.top < 350f)
                         if (isTopSearchTransition) {
                             spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
+                                stiffness = Spring.StiffnessMediumLow,
                             )
                         } else {
                             snap()
                         }
-                    }
+                    },
                 )
                 .onGloballyPositioned { searchBounds = it.boundsInRoot() }
 
@@ -326,7 +384,7 @@ fun RouteTab(
                                         showSearchResults = false
                                     }
                                 }
-                            }
+                            },
                     )
                 }
 
@@ -339,7 +397,7 @@ fun RouteTab(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(36.dp)
-                            .padding(bottom = 16.dp)
+                            .padding(bottom = 16.dp),
                     )
                 }
 
@@ -351,7 +409,7 @@ fun RouteTab(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(36.dp)
-                            .padding(bottom = 16.dp)
+                            .padding(bottom = 16.dp),
                     )
                 }
 
@@ -365,25 +423,25 @@ fun RouteTab(
                             .animateContentSize(),
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                        shadowElevation = 8.dp
+                        shadowElevation = 8.dp,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(CircleShape)
                                     .background(AccentBlue.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     "${routePoints.size}",
                                     color = AccentBlue,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
                                 )
                             }
 
@@ -391,37 +449,37 @@ fun RouteTab(
                                 stringResource(R.string.selected_waypoints_count, routePoints.size),
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
 
                             VerticalDivider(
                                 modifier = Modifier.height(18.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                             )
 
                             // 撤销上一个点
                             IconButton(
                                 onClick = { viewModel.undoLastRoutePoint() },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(28.dp),
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.Undo,
                                     contentDescription = stringResource(R.string.undo),
                                     tint = AccentOrange,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
 
                             // 全部清除 / 重新选点
                             IconButton(
                                 onClick = { viewModel.restartSelectingPoints() },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(28.dp),
                             ) {
                                 Icon(
                                     Icons.Rounded.DeleteSweep,
                                     contentDescription = stringResource(R.string.reselect),
                                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -432,25 +490,25 @@ fun RouteTab(
                 val animatedBottomPadding by animateDpAsState(
                     targetValue = bottomBarHeight + bottomActionHeightDp + 16.dp,
                     animationSpec = tween(durationMillis = 200),
-                    label = "fab_padding"
+                    label = "fab_padding",
                 )
 
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = animatedBottomPadding)
+                        .padding(end = 16.dp, bottom = animatedBottomPadding),
                 ) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         RouteControlButton(
                             icon = Icons.Rounded.Layers,
-                            onClick = { showMapTypeDialog = true }
+                            onClick = { showMapTypeDialog = true },
                         )
                         RouteControlButton(
                             icon = Icons.Rounded.Bookmarks,
-                            onClick = { showSavedRoutesDialog = true }
+                            onClick = { showSavedRoutesDialog = true },
                         )
                         RouteControlButton(
                             icon = Icons.Rounded.MyLocation,
@@ -458,7 +516,7 @@ fun RouteTab(
                                 viewModel.fetchCurrentLocation(context) { lat, lng ->
                                     mapController?.animateCamera(lat, lng, 16f)
                                 }
-                            }
+                            },
                         )
                     }
                 }
@@ -509,13 +567,15 @@ fun RouteTab(
                                     onSearch = submitSearch,
                                     onFocus = { isSearchActive = true },
                                     modifier = searchModifier.then(barModifier),
-                                    focusRequester = searchFocusRequester
+                                    focusRequester = searchFocusRequester,
                                 )
                             } else {
                                 Spacer(modifier = barModifier.height(52.dp))
                             }
                         }
-                    } else null
+                    } else {
+                        null
+                    },
                 )
 
                 // 搜索激活时：顶部搜索栏与联想结果卡片
@@ -524,7 +584,7 @@ fun RouteTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(top = 8.dp)
+                            .padding(top = 8.dp),
                     ) {
                         HomeSearchBar(
                             query = searchQuery,
@@ -536,13 +596,13 @@ fun RouteTab(
                             modifier = searchModifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp),
-                            focusRequester = searchFocusRequester
+                            focusRequester = searchFocusRequester,
                         )
 
                         AnimatedVisibility(
                             visible = showSearchResults && searchResults.isNotEmpty(),
                             enter = fadeIn(tween(160)) + expandVertically(tween(220)),
-                            exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
+                            exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
                         ) {
                             Card(
                                 shape = RoundedCornerShape(16.dp),
@@ -551,7 +611,7 @@ fun RouteTab(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 6.dp)
-                                    .onGloballyPositioned { searchResultBounds = it.boundsInRoot() }
+                                    .onGloballyPositioned { searchResultBounds = it.boundsInRoot() },
                             ) {
                                 LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                                     items(searchResults) { poi ->
@@ -566,20 +626,20 @@ fun RouteTab(
                                                     keyboardController?.hide()
                                                 }
                                                 .padding(horizontal = 16.dp, vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Box(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .background(AccentBlue.copy(alpha = 0.12f)),
-                                                contentAlignment = Alignment.Center
+                                                contentAlignment = Alignment.Center,
                                             ) {
                                                 Icon(
                                                     Icons.Rounded.Place,
                                                     null,
                                                     tint = AccentBlue,
-                                                    modifier = Modifier.size(18.dp)
+                                                    modifier = Modifier.size(18.dp),
                                                 )
                                             }
                                             Spacer(Modifier.width(12.dp))
@@ -588,15 +648,15 @@ fun RouteTab(
                                                     poi.title,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 14.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                 )
                                                 if (poi.snippet.isNotBlank()) {
                                                     Text(
                                                         poi.snippet,
                                                         fontSize = 12.sp,
                                                         color = MaterialTheme.colorScheme.onSurface.copy(
-                                                            alpha = 0.6f
-                                                        )
+                                                            alpha = 0.6f,
+                                                        ),
                                                     )
                                                 }
                                             }
@@ -635,7 +695,7 @@ fun RouteTab(
             onToggleJitter = viewModel::toggleEnableJitter,
             onAltitudeChange = viewModel::setAltitude,
             onAltitudeVariationChange = viewModel::setAltitudeVariation,
-            onSatelliteCountChange = viewModel::setSatelliteCount
+            onSatelliteCountChange = viewModel::setSatelliteCount,
         )
     }
 
@@ -644,25 +704,25 @@ fun RouteTab(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.35f)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
-                modifier = Modifier.padding(32.dp)
+                modifier = Modifier.padding(32.dp),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AccentBlue)
                     Text(
                         stringResource(R.string.planning_route_trajectory),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -675,7 +735,7 @@ fun RouteTab(
             onMapTypeSelected = { viewModel.setMapType(it) },
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = { viewModel.setMapEngine(it) },
-            onDismiss = { showMapTypeDialog = false }
+            onDismiss = { showMapTypeDialog = false },
         )
     }
 
@@ -683,7 +743,7 @@ fun RouteTab(
         SaveRouteDialog(
             routePoints = routePoints,
             viewModel = viewModel,
-            onDismiss = { showSaveRouteDialog = false }
+            onDismiss = { showSaveRouteDialog = false },
         )
     }
 
@@ -694,7 +754,7 @@ fun RouteTab(
             mapController = mapController,
             bottomActionHeightDp = bottomActionHeightDp,
             bottomBarHeight = bottomBarHeight,
-            onDismiss = { showSavedRoutesDialog = false }
+            onDismiss = { showSavedRoutesDialog = false },
         )
     }
 }

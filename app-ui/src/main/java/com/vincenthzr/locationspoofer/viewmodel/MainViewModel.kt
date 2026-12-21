@@ -6,12 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.vincenthzr.locationspoofer.data.db.CompleteLocation
 import com.vincenthzr.locationspoofer.data.db.EnvironmentDao
 import com.vincenthzr.locationspoofer.data.db.LocationRecord
-import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.AppMapType
+import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.RootSolution
-import com.vincenthzr.locationspoofer.vendor.VendorScheme
-import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.data.motion.MotionController
 import com.vincenthzr.locationspoofer.data.repository.LocationRepository
 import com.vincenthzr.locationspoofer.data.repository.SettingsRepository
@@ -19,13 +17,15 @@ import com.vincenthzr.locationspoofer.data.repository.WifiRepository
 import com.vincenthzr.locationspoofer.data.state.SpoofingState
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingUiState
 import com.vincenthzr.locationspoofer.utils.EnvironmentScanner
+import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.utils.LSPosedManager
 import com.vincenthzr.locationspoofer.utils.OpenCellIdClient
+import com.vincenthzr.locationspoofer.vendor.VendorScheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 
@@ -44,7 +44,7 @@ class MainViewModel(
     internal val wifiRepository: WifiRepository,
     internal val opencellidClient: OpenCellIdClient,
     internal val motionController: MotionController,
-    internal val context: Context
+    internal val context: Context,
 ) : ViewModel() {
     internal var lastMapMoveTime = 0L
     internal var mapMoveJob: Job? = null
@@ -102,8 +102,8 @@ class MainViewModel(
             altitudeVariationM = settingsRepository.altitudeVariationM,
             satelliteCountInput = settingsRepository.satelliteCount,
             wigleToken = settingsRepository.getWigleApiToken(),
-            opencellidToken = settingsRepository.getOpencellidApiToken()
-        )
+            opencellidToken = settingsRepository.getOpencellidApiToken(),
+        ),
     )
     val uiState: StateFlow<AppState> = _uiState.asStateFlow()
 
@@ -124,7 +124,7 @@ class MainViewModel(
         var count: Int,
         var hasWifi: Boolean,
         var hasBluetooth: Boolean,
-        var hasCell: Boolean
+        var hasCell: Boolean,
     )
 
     internal var pinnedLocationRecordId: Long? = null

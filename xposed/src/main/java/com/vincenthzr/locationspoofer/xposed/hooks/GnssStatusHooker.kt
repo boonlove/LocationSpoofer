@@ -11,19 +11,14 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 
 /**
  * GNSS 卫星状态与 NMEA 消息拦截模块
@@ -37,7 +32,7 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
         try {
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "addGpsStatusListener"
+                "addGpsStatusListener",
             ) { chain, method ->
                 val listener = chain.args[0]
                 if (listener != null) {
@@ -46,7 +41,7 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
                         try {
                             XposedHelpers.hookAllMethods(
                                 clazz,
-                                "onGpsStatusChanged"
+                                "onGpsStatusChanged",
                             ) { innerChain, innerMethod ->
                                 return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
                             }
@@ -64,13 +59,13 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
         try {
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "registerGnssStatusCallback"
+                "registerGnssStatusCallback",
             ) { chain, method ->
                 var callbackObj: Any? = null
                 for (arg in chain.args) {
                     if (arg != null && LocationHooker.hasTypeByName(
                             arg.javaClass,
-                            "android.location.GnssStatus\$Callback"
+                            "android.location.GnssStatus\$Callback",
                         )
                     ) {
                         callbackObj = arg
@@ -83,7 +78,7 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
                         try {
                             XposedHelpers.hookAllMethods(
                                 clazz,
-                                "onSatelliteStatusChanged"
+                                "onSatelliteStatusChanged",
                             ) { innerChain, innerMethod ->
                                 val statusObj = innerChain.args[0]
                                 val config = readConfig()
@@ -94,7 +89,7 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
                                         classLoader = clazz.classLoader ?: classLoader,
                                         targetCount = count,
                                         enableJitter = enableJitter,
-                                        fallbackOriginalObj = statusObj
+                                        fallbackOriginalObj = statusObj,
                                     )
                                     if (spoofedStatus != null) {
                                         innerChain.args[0] = spoofedStatus
@@ -139,12 +134,12 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
         try {
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "registerGnssMeasurementsCallback"
+                "registerGnssMeasurementsCallback",
             ) { chain, method ->
                 val callback = chain.args.firstOrNull { arg ->
                     arg != null && LocationHooker.hasTypeByName(
                         arg.javaClass,
-                        "android.location.GnssMeasurementsEvent\$Callback"
+                        "android.location.GnssMeasurementsEvent\$Callback",
                     )
                 }
                 if (callback != null) {
@@ -159,12 +154,12 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
         try {
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "registerGnssNavigationMessageCallback"
+                "registerGnssNavigationMessageCallback",
             ) { chain, method ->
                 val callback = chain.args.firstOrNull { arg ->
                     arg != null && LocationHooker.hasTypeByName(
                         arg.javaClass,
-                        "android.location.GnssNavigationMessage\$Callback"
+                        "android.location.GnssNavigationMessage\$Callback",
                     )
                 }
                 if (callback != null) {
@@ -180,7 +175,7 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
         try {
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "getGpsStatus"
+                "getGpsStatus",
             ) { chain, method ->
                 val result = chain.proceed(chain.args.toTypedArray())
                 val config = readConfig()
@@ -204,7 +199,7 @@ internal fun LocationHooker.hookGnssStatus(classLoader: ClassLoader) {
             XposedHelpers.hookMethod(
                 "android.location.GpsStatus",
                 classLoader,
-                "getSatellites"
+                "getSatellites",
             ) { chain, method ->
                 val config = readConfig()
                 if (config != null && config.optBoolean("active", false)) {
@@ -238,5 +233,5 @@ data class SatelliteData(
     val elevation: Float,
     val azimuth: Float,
     val cn0: Float,
-    val usedInFix: Boolean
+    val usedInFix: Boolean,
 )

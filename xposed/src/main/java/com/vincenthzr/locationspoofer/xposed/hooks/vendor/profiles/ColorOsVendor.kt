@@ -2,11 +2,11 @@
 
 package com.vincenthzr.locationspoofer.xposed.hooks.vendor.profiles
 
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemHookVendor
 import com.vincenthzr.locationspoofer.vendor.RomFamily
 import com.vincenthzr.locationspoofer.vendor.VendorProfile
 import com.vincenthzr.locationspoofer.vendor.VendorScheme
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemHookVendor
 
 /**
  * OPPO / OnePlus / realme：ColorOS / OxygenOS 适配器（**模板 / 待实机验证**）。

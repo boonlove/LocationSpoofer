@@ -135,7 +135,7 @@ object VendorRegistry {
         val vendor = try {
             active.classCandidates(component)
         } catch (t: Throwable) {
-            XposedBridge.log("[Vendor] classCandidates(${component}) of ${active.id} threw: $t")
+            XposedBridge.log("[Vendor] classCandidates($component) of ${active.id} threw: $t")
             emptyList()
         }
         return (vendor + AospVendor.classCandidates(component)).distinct()

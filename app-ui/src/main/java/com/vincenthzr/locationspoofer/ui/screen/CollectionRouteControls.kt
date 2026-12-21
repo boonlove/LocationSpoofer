@@ -1,8 +1,20 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -11,7 +23,13 @@ import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
-import com.vincenthzr.locationspoofer.viewmodel.*
+import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
+import com.vincenthzr.locationspoofer.viewmodel.addCollectionRoutePoint
+import com.vincenthzr.locationspoofer.viewmodel.drawCollectionRoute
+import com.vincenthzr.locationspoofer.viewmodel.finishCollectionRouteDrawing
+import com.vincenthzr.locationspoofer.viewmodel.setRouteCollection
+import com.vincenthzr.locationspoofer.viewmodel.toggleContinuousScanning
+import com.vincenthzr.locationspoofer.viewmodel.undoCollectionRoutePoint
 
 @Composable
 fun CollectionRouteControls(viewModel: MainViewModel, state: AppState, map: AppMapController?, modifier: Modifier = Modifier) {
@@ -20,10 +38,18 @@ fun CollectionRouteControls(viewModel: MainViewModel, state: AppState, map: AppM
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!busy) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !state.isRouteCollection, onClick = { viewModel.setRouteCollection(false) },
-                        label = { Text(stringResource(R.string.collection_point_mode)) }, modifier = Modifier.weight(1f))
-                    FilterChip(selected = state.isRouteCollection, onClick = { viewModel.setRouteCollection(true) },
-                        label = { Text(stringResource(R.string.collection_route_mode)) }, modifier = Modifier.weight(1f))
+                    FilterChip(
+                        selected = !state.isRouteCollection,
+                        onClick = { viewModel.setRouteCollection(false) },
+                        label = { Text(stringResource(R.string.collection_point_mode)) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilterChip(
+                        selected = state.isRouteCollection,
+                        onClick = { viewModel.setRouteCollection(true) },
+                        label = { Text(stringResource(R.string.collection_route_mode)) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             if (state.isRouteCollection) {
@@ -57,14 +83,18 @@ fun CollectionRouteControls(viewModel: MainViewModel, state: AppState, map: AppM
                     enabled = !state.isStoppingCollection,
                     onClick = viewModel::toggleContinuousScanning,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = if (state.isContinuousScanning) MaterialTheme.colorScheme.error else AccentGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = if (state.isContinuousScanning) MaterialTheme.colorScheme.error else AccentGreen),
                 ) {
-                    Text(stringResource(when {
-                        state.isStoppingCollection -> R.string.collection_stopping
-                        state.isContinuousScanning -> R.string.stop_collection
-                        state.isRouteCollection -> R.string.collection_route_start
-                        else -> R.string.start_collection
-                    }))
+                    Text(
+                        stringResource(
+                            when {
+                                state.isStoppingCollection -> R.string.collection_stopping
+                                state.isContinuousScanning -> R.string.stop_collection
+                                state.isRouteCollection -> R.string.collection_route_start
+                                else -> R.string.start_collection
+                            },
+                        ),
+                    )
                 }
             }
         }

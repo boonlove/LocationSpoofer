@@ -38,7 +38,7 @@ fun AltitudeSettingsCard(
     variationM: Int,
     onAltitudeChange: (String) -> Unit,
     onVariationChange: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var slider by remember(variationM) { mutableFloatStateOf(variationM.toFloat()) }
     val range = slider.toInt()
@@ -47,24 +47,24 @@ fun AltitudeSettingsCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(R.string.altitude_simulation),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (base != null) {
                     Text(
@@ -74,12 +74,12 @@ fun AltitudeSettingsCard(
                             stringResource(
                                 R.string.altitude_range_value,
                                 formatMeters(base - range),
-                                formatMeters(base + range)
+                                formatMeters(base + range),
                             )
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AccentBlue
+                        color = AccentBlue,
                     )
                 }
             }
@@ -93,25 +93,28 @@ fun AltitudeSettingsCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = AccentBlue,
-                    focusedLabelColor = AccentBlue
-                )
+                    focusedLabelColor = AccentBlue,
+                ),
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     stringResource(R.string.altitude_variation),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 )
                 Text(
-                    if (range == 0) stringResource(R.string.altitude_variation_off)
-                    else stringResource(R.string.altitude_variation_value, range),
+                    if (range == 0) {
+                        stringResource(R.string.altitude_variation_off)
+                    } else {
+                        stringResource(R.string.altitude_variation_value, range)
+                    },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AccentBlue
+                    color = AccentBlue,
                 )
             }
             Slider(
@@ -125,17 +128,16 @@ fun AltitudeSettingsCard(
                 colors = SliderDefaults.colors(
                     thumbColor = AccentBlue,
                     activeTrackColor = AccentBlue,
-                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
             )
             Text(
                 stringResource(R.string.altitude_variation_desc),
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
             )
         }
     }
 }
 
-private fun formatMeters(value: Double): String =
-    if (value % 1.0 == 0.0) value.toLong().toString() else String.format(Locale.US, "%.1f", value)
+private fun formatMeters(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else String.format(Locale.US, "%.1f", value)

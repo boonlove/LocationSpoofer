@@ -1,17 +1,17 @@
 package com.vincenthzr.locationspoofer.viewmodel
 
 import android.widget.Toast
-import com.vincenthzr.locationspoofer.ui.BuildConfig
 import androidx.lifecycle.viewModelScope
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.db.LocationRecord
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.state.SpoofingState
+import com.vincenthzr.locationspoofer.ui.BuildConfig
+import com.vincenthzr.locationspoofer.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,7 +25,7 @@ internal fun MainViewModel.startSpoofing() {
         android.widget.Toast.makeText(
             context,
             context.getString(com.vincenthzr.locationspoofer.ui.R.string.disable_continuous_scan_first),
-            android.widget.Toast.LENGTH_SHORT
+            android.widget.Toast.LENGTH_SHORT,
         ).show()
         return
     }
@@ -66,7 +66,7 @@ internal fun MainViewModel.startSpoofing() {
             updatedState.mockWifi && updatedState.canMockWifi,
             updatedState.mockCell,
             updatedState.mockBluetooth && updatedState.canMockBluetooth,
-            updatedState.enableJitter
+            updatedState.enableJitter,
         )
         motionController.onStaticStarted(lat, lng)
 
@@ -115,7 +115,7 @@ private suspend fun MainViewModel.restartHookedAppsSilently() {
         "com.android.bluetooth",
         "com.android.server.telecom",
         "com.xiaomi.metoknlp",
-        "com.google.android.gms"
+        "com.google.android.gms",
     )
     val toKill = targetPackages.filter { it.isNotBlank() && !exempt.contains(it) }
     if (toKill.isNotEmpty()) {
@@ -146,13 +146,13 @@ internal fun MainViewModel.ensureOverlayPermission(): Boolean {
     android.widget.Toast.makeText(
         context,
         context.getString(R.string.overlay_permission_required),
-        android.widget.Toast.LENGTH_LONG
+        android.widget.Toast.LENGTH_LONG,
     ).show()
     context.startActivity(
         android.content.Intent(
             android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            android.net.Uri.parse("package:${context.packageName}")
-        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            android.net.Uri.parse("package:${context.packageName}"),
+        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
     )
     return false
 }
@@ -223,7 +223,7 @@ internal fun MainViewModel.toggleContinuousScanning() {
         android.widget.Toast.makeText(
             context,
             context.getString(R.string.stop_spoofing_before_scan),
-            android.widget.Toast.LENGTH_SHORT
+            android.widget.Toast.LENGTH_SHORT,
         ).show()
         return
     }
@@ -242,7 +242,7 @@ internal fun MainViewModel.toggleContinuousScanning() {
             isContinuousScanning = true,
             scannedWifiCount = 0,
             scannedCellCount = 0,
-            scannedBluetoothCount = 0
+            scannedBluetoothCount = 0,
         )
     }
     continuousScanJob = viewModelScope.launch(Dispatchers.IO) {
@@ -251,22 +251,27 @@ internal fun MainViewModel.toggleContinuousScanning() {
         try {
             if (state.isRouteCollection) {
                 val route = com.vincenthzr.locationspoofer.data.db.CollectionRouteRecord(
-                    name = context.getString(R.string.collection_route_default_name,
-                        java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())),
+                    name = context.getString(
+                        R.string.collection_route_default_name,
+                        java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date()),
+                    ),
                     pointsJson = kotlinx.serialization.json.Json.encodeToString(
                         kotlinx.serialization.builtins.ListSerializer(com.vincenthzr.locationspoofer.data.model.RoutePoint.serializer()),
-                        state.collectionRoutePoints),
-                    halfWidthM = 50.0
+                        state.collectionRoutePoints,
+                    ),
+                    halfWidthM = 50.0,
                 )
                 withContext(NonCancellable) { routeId = environmentDao.insertCollectionRoute(route) }
             }
             while (isActive) {
                 val realLoc = fetchRealLocationSilent(context)
-                val insideRoute = !state.isRouteCollection || (realLoc != null &&
-                    com.vincenthzr.locationspoofer.utils.PolylineCoverage.distanceMeters(
-                        com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(realLoc.first, realLoc.second),
-                        state.collectionRoutePoints.map { com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(it.lat, it.lng) }
-                    ) <= 50.0)
+                val insideRoute = !state.isRouteCollection || (
+                    realLoc != null &&
+                        com.vincenthzr.locationspoofer.utils.PolylineCoverage.distanceMeters(
+                            com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(realLoc.first, realLoc.second),
+                            state.collectionRoutePoints.map { com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(it.lat, it.lng) },
+                        ) <= 50.0
+                    )
                 if (realLoc != null && insideRoute) {
                     val lat = realLoc.first
                     val lng = realLoc.second
@@ -283,7 +288,7 @@ internal fun MainViewModel.toggleContinuousScanning() {
                             it.copy(
                                 scannedWifiCount = it.scannedWifiCount + wCount,
                                 scannedCellCount = it.scannedCellCount + cCount,
-                                scannedBluetoothCount = it.scannedBluetoothCount + bCount
+                                scannedBluetoothCount = it.scannedBluetoothCount + bCount,
                             )
                         }
                     }
@@ -309,7 +314,9 @@ internal fun MainViewModel.toggleContinuousScanning() {
                     if (savedIds.isEmpty()) {
                         environmentDao.deleteCollectionRoute(id)
                         null
-                    } else runCatching { environmentDao.getCollectionRoute(id)?.route }.getOrNull()
+                    } else {
+                        runCatching { environmentDao.getCollectionRoute(id)?.route }.getOrNull()
+                    }
                 }
                 withContext(Dispatchers.Main) {
                     val requestedStop = _uiState.value.isStoppingCollection
@@ -319,7 +326,7 @@ internal fun MainViewModel.toggleContinuousScanning() {
                             isContinuousScanning = false,
                             isStoppingCollection = false,
                             pendingCollectionLocations = if (routeId == null) records else emptyList(),
-                            pendingCollectionRoute = savedRoute
+                            pendingCollectionRoute = savedRoute,
                         )
                     }
                     if (requestedStop && savedIds.isEmpty()) {
@@ -351,7 +358,9 @@ internal fun MainViewModel.saveCollectionInfo(locationId: Long, placeName: Strin
                     pendingCollectionLocations = it.pendingCollectionLocations.drop(1),
                     pinnedLocationName = if (it.pinnedCollectedLocationId == locationId) {
                         remark.trim().ifBlank { placeName.trim() }.ifBlank { it.pinnedLocationName }
-                    } else it.pinnedLocationName
+                    } else {
+                        it.pinnedLocationName
+                    },
                 )
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {

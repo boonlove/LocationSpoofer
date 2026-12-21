@@ -34,10 +34,10 @@ class LocationSpooferDataPackageTest {
     fun `未勾选密钥时导出的 JSON 不包含任何密钥内容`() {
         val pkg = LocationSpooferDataPackage(
             savedLocations = listOf(
-                com.vincenthzr.locationspoofer.data.model.SavedLocation("家", 31.0, 121.0)
+                com.vincenthzr.locationspoofer.data.model.SavedLocation("家", 31.0, 121.0),
             ),
             settings = ExportedSettings(altitude = "25.0", satelliteCount = "20"),
-            apiKeys = null
+            apiKeys = null,
         )
 
         val text = exportJson.encodeToString(pkg)
@@ -46,8 +46,11 @@ class LocationSpooferDataPackageTest {
         assertTrue(text.contains("\"apiKeys\": null"))
         // 任何一个密钥字段名都不应该出现在文件里
         listOf(
-            "amapApiKey", "baiduApiKey", "googleApiKey",
-            "wigleApiToken", "opencellidApiToken"
+            "amapApiKey",
+            "baiduApiKey",
+            "googleApiKey",
+            "wigleApiToken",
+            "opencellidApiToken",
         ).forEach { field ->
             assertFalse("导出文件里不应出现密钥字段 $field", text.contains(field))
         }
@@ -56,7 +59,7 @@ class LocationSpooferDataPackageTest {
     @Test
     fun `勾选密钥时导出的 JSON 才会带上密钥`() {
         val pkg = LocationSpooferDataPackage(
-            apiKeys = ExportedApiKeys(amapApiKey = "test-amap-key")
+            apiKeys = ExportedApiKeys(amapApiKey = "test-amap-key"),
         )
         val text = exportJson.encodeToString(pkg)
         assertTrue(text.contains("amapApiKey"))
@@ -94,7 +97,7 @@ class LocationSpooferDataPackageTest {
     fun `新格式可以完整往返序列化`() {
         val original = LocationSpooferDataPackage(
             savedLocations = listOf(
-                com.vincenthzr.locationspoofer.data.model.SavedLocation("家", 31.0, 121.0)
+                com.vincenthzr.locationspoofer.data.model.SavedLocation("家", 31.0, 121.0),
             ),
             appCoordinateSystems = mapOf("com.autonavi.minimap" to "GCJ-02"),
             settings = ExportedSettings(
@@ -105,13 +108,13 @@ class LocationSpooferDataPackageTest {
                 altitude = "12.5",
                 satelliteCount = "18",
                 mapType = "SATELLITE",
-                mapEngine = "AMAP"
+                mapEngine = "AMAP",
             ),
-            apiKeys = ExportedApiKeys(baiduApiKey = "bd-key")
+            apiKeys = ExportedApiKeys(baiduApiKey = "bd-key"),
         )
 
         val restored = importJson.decodeFromString<LocationSpooferDataPackage>(
-            exportJson.encodeToString(original)
+            exportJson.encodeToString(original),
         )
 
         assertEquals(4, restored.version)

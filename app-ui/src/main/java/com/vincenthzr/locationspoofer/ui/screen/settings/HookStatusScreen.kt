@@ -4,15 +4,35 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +76,7 @@ fun HookStatusScreen(
     debugDump: Boolean,
     onDebugDumpChange: (Boolean) -> Unit,
     isDark: Boolean = isSystemInDarkTheme(),
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
     val boot = remember(reports) { bootTimeMs() }
@@ -65,23 +85,23 @@ fun HookStatusScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             SettingsPageHeader(
                 title = stringResource(R.string.hook_status_title),
                 subtitle = vendorReport?.let {
                     stringResource(
                         if (it.manualVendor) R.string.hook_status_adapter_manual else R.string.hook_status_adapter_auto,
-                        it.vendorId
+                        it.vendorId,
                     )
                 },
                 isDark = isDark,
-                onBack = onClose
+                onBack = onClose,
             ) {
                 if (loading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = AccentBlue)
@@ -90,7 +110,7 @@ fun HookStatusScreen(
                         Icon(
                             Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.progress_refresh),
-                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         )
                     }
                 }
@@ -102,14 +122,14 @@ fun HookStatusScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 reports.forEach { (process, report) -> ProcessCard(process, report, boot) }
 
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -117,19 +137,19 @@ fun HookStatusScreen(
                                 stringResource(R.string.hook_status_debug_dump),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 stringResource(R.string.hook_status_debug_dump_desc),
                                 fontSize = 11.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         Switch(
                             checked = debugDump,
                             onCheckedChange = onDebugDumpChange,
-                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentBlue)
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentBlue),
                         )
                     }
                 }
@@ -145,32 +165,37 @@ private fun ProcessCard(process: String, report: HookStatusReport?, bootTime: Lo
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
-        insideMargin = PaddingValues(16.dp)
+        insideMargin = PaddingValues(16.dp),
     ) {
         Text(
             stringResource(processName(process)),
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(4.dp))
         when {
             report == null -> Hint(stringResource(R.string.hook_status_no_report))
+
             report.isStale(bootTime) -> Hint(stringResource(R.string.hook_status_stale))
+
             else -> {
                 Hint(
                     stringResource(
                         R.string.hook_status_updated_at,
-                        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(report.updatedAt))
-                    )
+                        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(report.updatedAt)),
+                    ),
                 )
                 Hint(
-                    if (report.configPath.isBlank()) stringResource(R.string.hook_status_config_none)
-                    else stringResource(
-                        R.string.hook_status_config,
-                        report.configPath,
-                        SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(report.configModified))
-                    )
+                    if (report.configPath.isBlank()) {
+                        stringResource(R.string.hook_status_config_none)
+                    } else {
+                        stringResource(
+                            R.string.hook_status_config,
+                            report.configPath,
+                            SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(report.configModified)),
+                        )
+                    },
                 )
                 Spacer(Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,7 +207,7 @@ private fun ProcessCard(process: String, report: HookStatusReport?, bootTime: Lo
                         stringResource(R.string.hook_status_errors),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StateRed
+                        color = StateRed,
                     )
                     report.errors.forEach {
                         Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = StateRed.copy(alpha = 0.85f))
@@ -204,7 +229,7 @@ private fun ComponentRow(component: HookStatusReport.Component) {
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,13 +238,13 @@ private fun ComponentRow(component: HookStatusReport.Component) {
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Box(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(color)
+                        .background(color),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(label), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = color)
@@ -229,12 +254,12 @@ private fun ComponentRow(component: HookStatusReport.Component) {
                     component.className,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 )
                 Text(
                     stringResource(R.string.hook_status_source, component.source),
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 )
                 val (hooked, absent) = component.methods.entries.partition { it.value > 0 }
                 if (hooked.isNotEmpty()) {
@@ -242,7 +267,7 @@ private fun ComponentRow(component: HookStatusReport.Component) {
                         hooked.joinToString("  ") { (name, count) -> "$name ×$count" },
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                 }
                 if (absent.isNotEmpty()) {
@@ -250,7 +275,7 @@ private fun ComponentRow(component: HookStatusReport.Component) {
                     Text(
                         stringResource(R.string.hook_status_absent_methods, absent.joinToString(", ") { it.key }),
                         fontSize = 11.sp,
-                        color = if (hooked.isEmpty()) AccentOrange else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                        color = if (hooked.isEmpty()) AccentOrange else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                     )
                 }
             }

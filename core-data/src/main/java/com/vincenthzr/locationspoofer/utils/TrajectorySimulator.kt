@@ -73,7 +73,7 @@ object TrajectorySimulator {
         simModeName: String,
         bearingDeg: Float,
         currentTime: Long = System.currentTimeMillis(),
-        enableJitter: Boolean = true
+        enableJitter: Boolean = true,
     ): SimulatedLocation {
         val elapsedSec = (currentTime - startTimestamp) / 1000.0
         if (elapsedSec <= 0) return SimulatedLocation(baseLat, baseLng, 0f, bearingDeg, 5.0f, 0.0)
@@ -85,11 +85,11 @@ object TrajectorySimulator {
         val latRad = Math.toRadians(baseLat)
         val lngRad = Math.toRadians(baseLng)
         val newLatRad = Math.asin(
-            sin(latRad) * cos(distance / R) + cos(latRad) * sin(distance / R) * cos(bearingRad)
+            sin(latRad) * cos(distance / R) + cos(latRad) * sin(distance / R) * cos(bearingRad),
         )
         val newLngRad = lngRad + Math.atan2(
             sin(bearingRad) * sin(distance / R) * cos(latRad),
-            cos(distance / R) - sin(latRad) * sin(newLatRad)
+            cos(distance / R) - sin(latRad) * sin(newLatRad),
         )
 
         var currentLat = Math.toDegrees(newLatRad)
@@ -103,7 +103,7 @@ object TrajectorySimulator {
             val perpBearingRad = bearingRad + Math.PI / 2
             currentLat += Math.toDegrees((stepJitterMeters * cos(perpBearingRad)) / R)
             currentLng += Math.toDegrees(
-                (stepJitterMeters * sin(perpBearingRad)) / (R * cos(newLatRad))
+                (stepJitterMeters * sin(perpBearingRad)) / (R * cos(newLatRad)),
             )
         }
 
@@ -126,7 +126,7 @@ object TrajectorySimulator {
             speedMs.toFloat(),
             bearingDeg,
             accuracy,
-            altitude
+            altitude,
         )
     }
 
@@ -142,7 +142,7 @@ object TrajectorySimulator {
         startTimestamp: Long,
         simModeName: String,
         currentTime: Long = System.currentTimeMillis(),
-        enableJitter: Boolean = true
+        enableJitter: Boolean = true,
     ): SimulatedLocation {
         if (points.size < 2) {
             val p = points.firstOrNull() ?: RoutePoint(0.0, 0.0)
@@ -256,12 +256,12 @@ object TrajectorySimulator {
 
         val newLatRad = Math.asin(
             sin(fromLatRad) * cos(interpDist / R) + cos(fromLatRad) * sin(interpDist / R) * cos(
-                bearingRad
-            )
+                bearingRad,
+            ),
         )
         val newLngRad = fromLngRad + Math.atan2(
             sin(bearingRad) * sin(interpDist / R) * cos(fromLatRad),
-            cos(interpDist / R) - sin(fromLatRad) * sin(newLatRad)
+            cos(interpDist / R) - sin(fromLatRad) * sin(newLatRad),
         )
 
         var lat = Math.toDegrees(newLatRad)

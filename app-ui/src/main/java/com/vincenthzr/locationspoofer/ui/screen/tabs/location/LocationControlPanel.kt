@@ -12,13 +12,32 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.StopCircle
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,9 +52,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.ActionButtons
 import com.vincenthzr.locationspoofer.ui.screen.CoordinateInputCard
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
@@ -45,7 +64,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun LocationControlPanel(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     uiState: AppState,
     isDark: Boolean,
     panelState: LocationPanelState,
@@ -63,7 +82,7 @@ fun LocationControlPanel(
     onSelectSavedLocation: (SavedLocation) -> Unit,
     onDeleteSavedLocation: (SavedLocation) -> Unit,
     onOpenManageSavedLocations: () -> Unit,
-    searchBar: @Composable (Modifier) -> Unit
+    searchBar: @Composable (Modifier) -> Unit,
 ) {
     var dragAccumulator by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
@@ -90,7 +109,7 @@ fun LocationControlPanel(
                 }
                 dragAccumulator = 0f
             },
-            onDragCancel = { dragAccumulator = 0f }
+            onDragCancel = { dragAccumulator = 0f },
         )
     }
 
@@ -106,9 +125,9 @@ fun LocationControlPanel(
         },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
+            stiffness = Spring.StiffnessMediumLow,
         ),
-        label = "drawer_offset_y"
+        label = "drawer_offset_y",
     )
 
     val drawerOffsetYPx = with(density) { rawDrawerOffsetY.toPx() }
@@ -118,12 +137,12 @@ fun LocationControlPanel(
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
             .padding(bottom = (tabBarHeight + 10.dp).coerceAtLeast(0.dp))
-            .offset { IntOffset(0, drawerOffsetYPx.roundToInt()) }
+            .offset { IntOffset(0, drawerOffsetYPx.roundToInt()) },
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // 顶部阻尼拖拽药丸指示条（支持点击快速折叠/展开与拖拽）
             Box(
@@ -139,7 +158,7 @@ fun LocationControlPanel(
                         }
                         onPanelStateChange(next)
                     },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
@@ -147,8 +166,8 @@ fun LocationControlPanel(
                         .height(4.5.dp)
                         .clip(RoundedCornerShape(3.dp))
                         .background(
-                            if (isDark) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.20f)
-                        )
+                            if (isDark) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.20f),
+                        ),
                 )
             }
 
@@ -158,19 +177,19 @@ fun LocationControlPanel(
                     .fillMaxWidth()
                     .padding(vertical = 2.dp)
                     .then(dragGestureModifier),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 searchBar(
                     Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .height(52.dp),
                 )
 
                 // 正在模拟时的停止模拟按钮
                 AnimatedVisibility(
                     visible = uiState.isSpoofingActive,
                     enter = expandHorizontally(tween(200, easing = FastOutSlowInEasing)) + fadeIn(tween(200)),
-                    exit = shrinkHorizontally(tween(180, easing = FastOutSlowInEasing)) + fadeOut(tween(180))
+                    exit = shrinkHorizontally(tween(180, easing = FastOutSlowInEasing)) + fadeOut(tween(180)),
                 ) {
                     val errorColor = MaterialTheme.colorScheme.error
                     val errorContainer = MaterialTheme.colorScheme.errorContainer
@@ -182,32 +201,32 @@ fun LocationControlPanel(
                                 elevation = 6.dp,
                                 shape = RoundedCornerShape(26.dp),
                                 ambientColor = Color.Black.copy(alpha = 0.08f),
-                                spotColor = errorColor.copy(alpha = 0.25f)
+                                spotColor = errorColor.copy(alpha = 0.25f),
                             )
                             .clip(RoundedCornerShape(26.dp))
                             .background(errorContainer.copy(alpha = 0.95f))
                             .noRippleClickable(onClick = onStopSpoofing),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.StopCircle,
                                 contentDescription = null,
                                 tint = errorColor,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 stringResource(R.string.stop_simulation),
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = errorColor
+                                color = errorColor,
                             )
                         }
                     }
@@ -217,7 +236,7 @@ fun LocationControlPanel(
                 AnimatedVisibility(
                     visible = !uiState.isSpoofingActive && panelState == LocationPanelState.COLLAPSED,
                     enter = expandHorizontally(tween(200, easing = FastOutSlowInEasing)) + fadeIn(tween(200)),
-                    exit = shrinkHorizontally(tween(180, easing = FastOutSlowInEasing)) + fadeOut(tween(180))
+                    exit = shrinkHorizontally(tween(180, easing = FastOutSlowInEasing)) + fadeOut(tween(180)),
                 ) {
                     Box(
                         modifier = Modifier
@@ -227,46 +246,46 @@ fun LocationControlPanel(
                                 elevation = 6.dp,
                                 shape = RoundedCornerShape(26.dp),
                                 ambientColor = Color.Black.copy(alpha = 0.08f),
-                                spotColor = AccentBlue.copy(alpha = 0.32f)
+                                spotColor = AccentBlue.copy(alpha = 0.32f),
                             )
                             .clip(RoundedCornerShape(26.dp))
                             .background(AccentBlue)
                             .noRippleClickable(onClick = onStartFixedSpoofing),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
                         ) {
                             if (uiState.isSavingConfig) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     color = Color.White,
-                                    strokeWidth = 2.dp
+                                    strokeWidth = 2.dp,
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.starting_ellipsis),
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = Color.White,
                                 )
                             } else {
                                 Icon(
                                     Icons.Rounded.MyLocation,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.fixed_simulation),
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = Color.White,
                                 )
                             }
                         }
@@ -286,19 +305,19 @@ fun LocationControlPanel(
                     .then(dragGestureModifier),
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp
+                shadowElevation = 8.dp,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     CoordinateInputCard(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
                         onSaveClick = onSaveClick,
-                        onCustomClick = onCustomClick
+                        onCustomClick = onCustomClick,
                     )
 
                     Spacer(Modifier.height(12.dp))
@@ -307,7 +326,7 @@ fun LocationControlPanel(
                         viewModel = viewModel,
                         uiState = uiState,
                         onOpenMap = {},
-                        onStartFixedSpoofing = onStartFixedSpoofing
+                        onStartFixedSpoofing = onStartFixedSpoofing,
                     )
                 }
             }
@@ -333,7 +352,7 @@ fun LocationControlPanel(
                     onPanelStateChange(next)
                 },
                 onOpenManageDialog = onOpenManageSavedLocations,
-                dragGestureModifier = dragGestureModifier
+                dragGestureModifier = dragGestureModifier,
             )
         }
     }

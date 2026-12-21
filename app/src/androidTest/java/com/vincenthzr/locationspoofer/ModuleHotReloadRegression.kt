@@ -3,17 +3,17 @@ package com.vincenthzr.locationspoofer
 import android.app.Instrumentation
 import android.os.Bundle
 import com.vincenthzr.locationspoofer.utils.FrameworkConfigChannel
-import com.vincenthzr.locationspoofer.utils.XposedModuleStatus
 import com.vincenthzr.locationspoofer.utils.RootManager
+import com.vincenthzr.locationspoofer.utils.XposedModuleStatus
 import com.vincenthzr.locationspoofer.vendor.HookStatusFiles
 import io.github.libxposed.service.HotReloadResult
 import io.github.libxposed.service.XposedService
+import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
-import java.util.UUID
 
 private suspend fun moduleService(): XposedService {
     repeat(150) {
@@ -31,9 +31,12 @@ internal fun Instrumentation.verifyModuleRuntime(): Bundle {
         output.putString("framework", "${service.frameworkName} ${service.frameworkVersion} API ${service.apiVersion}")
         output.putString("scope", service.scope.sorted().joinToString())
         if (service.apiVersion >= 102) {
-            output.putString("targets", service.runningTargets.joinToString { target ->
-                "${target.processName}:pid=${target.pid},state=${target.state},version=${target.loadedVersionCode}"
-            })
+            output.putString(
+                "targets",
+                service.runningTargets.joinToString { target ->
+                    "${target.processName}:pid=${target.pid},state=${target.state},version=${target.loadedVersionCode}"
+                },
+            )
         }
         val text = service.getRemotePreferences(FrameworkConfigChannel.GROUP)
             .getString(FrameworkConfigChannel.SNAPSHOT_KEY, null)
@@ -106,7 +109,10 @@ internal fun Instrumentation.verifyModuleHotReload(): Bundle {
                                 report.optString("generation").isNotBlank() &&
                                     report.optString("generation") != baseline.getValue(process).optString("generation") &&
                                     report.optJSONObject("config")?.optLong("modified") == timestamp
-                            }) after = current
+                            }
+                        ) {
+                            after = current
+                        }
                     }
                 }
                 val verified = requireNotNull(after)
@@ -120,9 +126,11 @@ internal fun Instrumentation.verifyModuleHotReload(): Bundle {
                     check(report.getString("load_kind") == "hot-reload")
                     check(report.getJSONArray("errors").length() == 0) { "$process: ${report.getJSONArray("errors")}" }
                     val counts = hookCounts(report)
-                    check(counts.isNotEmpty() && hookCounts(baseline.getValue(process)).all { (method, count) ->
-                        counts.getOrDefault(method, 0) >= count
-                    }) { "$process lost hooks" }
+                    check(
+                        counts.isNotEmpty() && hookCounts(baseline.getValue(process)).all { (method, count) ->
+                            counts.getOrDefault(method, 0) >= count
+                        },
+                    ) { "$process lost hooks" }
                 }
                 check(service.scope.sorted() == scope)
                 check(service.runningTargets.associate { it.processName to it.pid } == pids)

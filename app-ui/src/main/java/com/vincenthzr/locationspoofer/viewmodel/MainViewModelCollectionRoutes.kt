@@ -6,9 +6,9 @@ import com.vincenthzr.locationspoofer.data.db.CompleteLocation
 import com.vincenthzr.locationspoofer.data.model.CollectionRouteMatcher
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.geometry
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
 import com.vincenthzr.locationspoofer.utils.GeoMath
-import com.vincenthzr.locationspoofer.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -71,11 +71,16 @@ internal fun MainViewModel.selectCollectedRoute(id: Long) {
     val point = route.route.geometry().firstOrNull() ?: return
     pinnedLocationRecordId = null
     _uiState.update {
-        it.copy(selectedCollectionRouteId = id, pinnedCollectedLocationId = null, pinnedLocationName = null,
-            latitudeInput = point.lat.toString(), longitudeInput = point.lng.toString(),
+        it.copy(
+            selectedCollectionRouteId = id,
+            pinnedCollectedLocationId = null,
+            pinnedLocationName = null,
+            latitudeInput = point.lat.toString(),
+            longitudeInput = point.lng.toString(),
             routePoints = route.route.geometry().map { p -> RoutePoint(p.lat, p.lng) },
             routePlanStage = com.vincenthzr.locationspoofer.data.model.RoutePlanStage.READY,
-            useRealRoute = false)
+            useRealRoute = false,
+        )
     }
     evaluateMockCapabilities()
 }
@@ -95,7 +100,6 @@ internal suspend fun MainViewModel.environmentRecordsAt(lat: Double, lng: Double
     return environmentLocations.value
         .filter { it.location.collectionRouteId == null && GeoMath.distance(position, LatLng(it.location.lat, it.location.lng)) <= 50.0 }
         .sortedBy { GeoMath.distance(position, LatLng(it.location.lat, it.location.lng)) }
-
 }
 
 internal fun MainViewModel.prepareRouteSimulationOptions(onReady: () -> Unit) {
@@ -103,11 +107,13 @@ internal fun MainViewModel.prepareRouteSimulationOptions(onReady: () -> Unit) {
     viewModelScope.launch {
         _uiState.update { it.copy(latitudeInput = point.lat.toString(), longitudeInput = point.lng.toString()) }
         evaluateMockCapabilitiesSuspend(point.lat, point.lng)
-        _uiState.update { state -> state.copy(
-            mockWifi = state.mockWifi || state.canMockWifi,
-            mockCell = state.mockCell || state.canMockCell,
-            mockBluetooth = state.mockBluetooth || state.canMockBluetooth
-        ) }
+        _uiState.update { state ->
+            state.copy(
+                mockWifi = state.mockWifi || state.canMockWifi,
+                mockCell = state.mockCell || state.canMockCell,
+                mockBluetooth = state.mockBluetooth || state.canMockBluetooth,
+            )
+        }
         settingsRepository.mockWifi = _uiState.value.mockWifi
         settingsRepository.mockCell = _uiState.value.mockCell
         settingsRepository.mockBluetooth = _uiState.value.mockBluetooth

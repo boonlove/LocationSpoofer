@@ -5,7 +5,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,18 +35,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.ImportExportCounts
+import com.vincenthzr.locationspoofer.data.model.ImportExportSelection
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.ui.components.ImportExportSelectionDialog
 import com.vincenthzr.locationspoofer.ui.screen.AppCoordinateConfigCard
-import com.vincenthzr.locationspoofer.ui.screen.FooterLinks
 import com.vincenthzr.locationspoofer.ui.screen.ImportExportDataCard
 import com.vincenthzr.locationspoofer.ui.screen.ManageDataCard
 import com.vincenthzr.locationspoofer.ui.screen.ScannerMapCard
 import com.vincenthzr.locationspoofer.ui.screen.SystemHookAppsConfigCard
-import com.vincenthzr.locationspoofer.ui.components.ImportExportSelectionDialog
-import com.vincenthzr.locationspoofer.data.model.ImportExportCounts
-import com.vincenthzr.locationspoofer.data.model.ImportExportSelection
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
@@ -53,7 +62,7 @@ fun FeaturesTab(
     onNavigateToCoordinate: () -> Unit,
     onNavigateToScanner: () -> Unit,
     onNavigateToManageData: () -> Unit,
-    onNavigateToSystemHookApps: () -> Unit
+    onNavigateToSystemHookApps: () -> Unit,
 ) {
     val isDark = isSystemInDarkTheme()
     val context = LocalContext.current
@@ -67,20 +76,20 @@ fun FeaturesTab(
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         uri?.let {
             viewModel.exportEnvironmentData(it, exportSelection) { success ->
                 Toast.makeText(
                     context,
                     context.getString(if (success) R.string.export_success else R.string.export_failed),
-                    Toast.LENGTH_SHORT
+                    Toast.LENGTH_SHORT,
                 ).show()
             }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
+        ActivityResultContracts.OpenDocument(),
     ) { uri ->
         uri?.let {
             viewModel.parseImportPackage(it) { pkg ->
@@ -88,7 +97,7 @@ fun FeaturesTab(
                     Toast.makeText(
                         context,
                         context.getString(R.string.import_parse_failed),
-                        Toast.LENGTH_SHORT
+                        Toast.LENGTH_SHORT,
                     ).show()
                 } else {
                     pendingImportPackage = pkg
@@ -108,7 +117,7 @@ fun FeaturesTab(
                     .format(java.util.Date())
                 exportLauncher.launch("environment_data_$stamp.json")
             },
-            onDismiss = { exportCounts = null }
+            onDismiss = { exportCounts = null },
         )
     }
 
@@ -121,7 +130,7 @@ fun FeaturesTab(
                 savedRoutes = pkg.savedRoutes.size,
                 appCoordinateSystems = pkg.appCoordinateSystems.size,
                 settings = if (pkg.settings != null) 1 else 0,
-                apiKeys = if (pkg.apiKeys != null) 1 else 0
+                apiKeys = if (pkg.apiKeys != null) 1 else 0,
             ),
             onConfirm = { selection ->
                 pendingImportPackage = null
@@ -129,32 +138,32 @@ fun FeaturesTab(
                     Toast.makeText(
                         context,
                         context.getString(R.string.import_merge_success),
-                        Toast.LENGTH_SHORT
+                        Toast.LENGTH_SHORT,
                     ).show()
                 }
             },
-            onDismiss = { pendingImportPackage = null }
+            onDismiss = { pendingImportPackage = null },
         )
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .background(AccentBlue.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.Extension, null, tint = AccentBlue)
                 }
@@ -164,12 +173,12 @@ fun FeaturesTab(
                         text = stringResource(R.string.features_tab_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.features_tab_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                     )
                 }
             }
@@ -179,14 +188,14 @@ fun FeaturesTab(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(bottom = tabBarHeight + 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 // 1. 采集本地数据
                 item {
                     ScannerMapCard(
                         uiState = uiState,
                         isDark = isDark,
-                        onClick = onNavigateToScanner
+                        onClick = onNavigateToScanner,
                     )
                 }
 
@@ -194,7 +203,7 @@ fun FeaturesTab(
                 item {
                     ManageDataCard(
                         isDark = isDark,
-                        onClick = onNavigateToManageData
+                        onClick = onNavigateToManageData,
                     )
                 }
 
@@ -202,7 +211,7 @@ fun FeaturesTab(
                 item {
                     AppCoordinateConfigCard(
                         isDark = isDark,
-                        onClick = onNavigateToCoordinate
+                        onClick = onNavigateToCoordinate,
                     )
                 }
 
@@ -212,7 +221,7 @@ fun FeaturesTab(
                         SystemHookAppsConfigCard(
                             uiState = uiState,
                             isDark = isDark,
-                            onClick = onNavigateToSystemHookApps
+                            onClick = onNavigateToSystemHookApps,
                         )
                     }
                 }
@@ -231,7 +240,7 @@ fun FeaturesTab(
                             // DocumentsProvider 处理重名的方式是另建一个 xxx_1.json 空占位文件、
                             // 却把返回的 Uri 指向原来那个旧文件，导致"旧备份被覆盖 + 多出 0B 空文件"（issue #57）。
                             viewModel.collectExportCounts { counts -> exportCounts = counts }
-                        }
+                        },
                     )
                 }
             }

@@ -11,32 +11,30 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks.network
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.Member
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 
 /**
  * 根据经纬度构造伪基站列表（CellInfo），及相关辅助函数。
  */
 internal fun LocationHooker.buildFakeCellInfoList(
-    classLoader: ClassLoader, lat: Double, lng: Double, config: org.json.JSONObject?
+    classLoader: ClassLoader,
+    lat: Double,
+    lng: Double,
+    config: org.json.JSONObject?,
 ): java.util.ArrayList<Any> {
     val result = java.util.ArrayList<Any>()
 
     val cellArray = config?.optJSONArray("cell_json")
     XposedBridge.logOpenCellIdEvery(
         "buildFakeCellInfoList:called:${cellArray?.length() ?: 0}",
-        "buildFakeCellInfoList called cellJsonCount=${cellArray?.length() ?: 0}"
+        "buildFakeCellInfoList called cellJsonCount=${cellArray?.length() ?: 0}",
     )
     if (cellArray != null && cellArray.length() > 0) {
         var hasLteOrNr = false
@@ -69,7 +67,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
                     obj,
                     "pci",
                     "psc",
-                    default = (ciOrCid % 504).coerceIn(0, 503)
+                    default = (ciOrCid % 504).coerceIn(0, 503),
                 )
                 val dbm = signalDbm(obj, i)
                 if (firstSummary == null) {
@@ -81,9 +79,9 @@ internal fun LocationHooker.buildFakeCellInfoList(
                         "buildFakeCellInfoList source[$i] radio=${
                             obj.optString(
                                 "radio",
-                                ""
+                                "",
                             )
-                        } type=$type registered=$isRegistered mcc=$mcc mnc=$mnc area=$tacOrLac identity=$ciOrCid pci=$pci dbm=$dbm"
+                        } type=$type registered=$isRegistered mcc=$mcc mnc=$mnc area=$tacOrLac identity=$ciOrCid pci=$pci dbm=$dbm",
                     )
                 }
 
@@ -91,12 +89,12 @@ internal fun LocationHooker.buildFakeCellInfoList(
                 val cellInfoClass = when (type) {
                     "GSM" -> XposedHelpers.findClass(
                         "android.telephony.CellInfoGsm",
-                        classLoader
+                        classLoader,
                     )
 
                     "WCDMA", "UMTS" -> XposedHelpers.findClass(
                         "android.telephony.CellInfoWcdma",
-                        classLoader
+                        classLoader,
                     )
 
                     "NR" -> try {
@@ -107,7 +105,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
 
                     else -> XposedHelpers.findClass(
                         "android.telephony.CellInfoLte",
-                        classLoader
+                        classLoader,
                     )
                 }
                 val cellInfo = XposedHelpers.newInstance(cellInfoClass)
@@ -123,7 +121,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
                     XposedHelpers.setIntField(
                         cellInfo,
                         "mCellConnectionStatus",
-                        connectionStatus
+                        connectionStatus,
                     )
                 } catch (_: Throwable) {
                 }
@@ -136,7 +134,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
                     XposedHelpers.setLongField(
                         cellInfo,
                         "mTimeStamp",
-                        android.os.SystemClock.elapsedRealtimeNanos()
+                        android.os.SystemClock.elapsedRealtimeNanos(),
                     )
                 } catch (e: Throwable) {
                 }
@@ -145,12 +143,12 @@ internal fun LocationHooker.buildFakeCellInfoList(
                 val cellIdentityClass = when (type) {
                     "GSM" -> XposedHelpers.findClass(
                         "android.telephony.CellIdentityGsm",
-                        classLoader
+                        classLoader,
                     )
 
                     "WCDMA", "UMTS" -> XposedHelpers.findClass(
                         "android.telephony.CellIdentityWcdma",
-                        classLoader
+                        classLoader,
                     )
 
                     "NR" -> try {
@@ -158,19 +156,19 @@ internal fun LocationHooker.buildFakeCellInfoList(
                     } catch (e: Throwable) {
                         XposedHelpers.findClass(
                             "android.telephony.CellIdentityLte",
-                            classLoader
+                            classLoader,
                         )
                     }
 
                     else -> XposedHelpers.findClass(
                         "android.telephony.CellIdentityLte",
-                        classLoader
+                        classLoader,
                     )
                 }
                 val mccStr = mcc.toString()
                 val mncStr = if (mnc < 10) "0$mnc" else mnc.toString()
                 val cellIdentity = constructCellIdentityByType(
-                    type, cellIdentityClass, mcc, mccStr, mnc, mncStr, tacOrLac, ciOrCid, pci
+                    type, cellIdentityClass, mcc, mccStr, mnc, mncStr, tacOrLac, ciOrCid, pci,
                 )
                 if (LocationHooker.VERBOSE_CELL_BUILD_LOGS) {
                     XposedBridge.logOpenCellId("Built $type identity: MCC=$mcc MNC=$mnc TAC/LAC=$tacOrLac CI/CID=$ciOrCid PCI=$pci -> ${cellIdentity.javaClass.simpleName}")
@@ -214,29 +212,29 @@ internal fun LocationHooker.buildFakeCellInfoList(
                 val cssClass = when (type) {
                     "GSM" -> XposedHelpers.findClass(
                         "android.telephony.CellSignalStrengthGsm",
-                        classLoader
+                        classLoader,
                     )
 
                     "WCDMA", "UMTS" -> XposedHelpers.findClass(
                         "android.telephony.CellSignalStrengthWcdma",
-                        classLoader
+                        classLoader,
                     )
 
                     "NR" -> try {
                         XposedHelpers.findClass(
                             "android.telephony.CellSignalStrengthNr",
-                            classLoader
+                            classLoader,
                         )
                     } catch (e: Throwable) {
                         XposedHelpers.findClass(
                             "android.telephony.CellSignalStrengthLte",
-                            classLoader
+                            classLoader,
                         )
                     }
 
                     else -> XposedHelpers.findClass(
                         "android.telephony.CellSignalStrengthLte",
-                        classLoader
+                        classLoader,
                     )
                 }
                 val css = XposedHelpers.newInstance(cssClass)
@@ -337,7 +335,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
             } catch (e: Throwable) {
                 XposedBridge.logOpenCellId(
                     "buildFakeCellInfoList failed to parse/build cell_json[$i]",
-                    e
+                    e,
                 )
             }
         }
@@ -350,7 +348,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
                 }
                 val syntheticConfig = org.json.JSONObject().put(
                     "cell_json",
-                    org.json.JSONArray().put(seed)
+                    org.json.JSONArray().put(seed),
                 )
                 val syntheticLte = buildFakeCellInfoList(classLoader, lat, lng, syntheticConfig)
                 if (syntheticLte.isNotEmpty()) {
@@ -358,7 +356,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
                     XposedBridge.logOpenCellIdEvery(
                         "buildFakeCellInfoList:synthetic-lte",
                         "OpenCellID data has no LTE/NR cells; prepended synthetic LTE primary cell for 4G-only readers",
-                        60_000L
+                        60_000L,
                     )
                 }
             } catch (e: Throwable) {
@@ -367,7 +365,7 @@ internal fun LocationHooker.buildFakeCellInfoList(
         }
         XposedBridge.logOpenCellIdEvery(
             "buildFakeCellInfoList:return:$lteCount:$nrCount:$wcdmaCount:$gsmCount:${result.size}:$firstSummary",
-            "buildFakeCellInfoList returning ${result.size} cells from cell_json types=LTE:$lteCount NR:$nrCount WCDMA:$wcdmaCount GSM:$gsmCount first=$firstSummary"
+            "buildFakeCellInfoList returning ${result.size} cells from cell_json types=LTE:$lteCount NR:$nrCount WCDMA:$wcdmaCount GSM:$gsmCount first=$firstSummary",
         )
         return result
     }
@@ -376,14 +374,14 @@ internal fun LocationHooker.buildFakeCellInfoList(
     XposedBridge.logOpenCellIdEvery(
         "buildFakeCellInfoList:fallback:$coordSeed",
         "buildFakeCellInfoList has no cell_json; generating deterministic LTE fallback cells seed=$coordSeed",
-        60_000L
+        60_000L,
     )
 
     // 中国运营商MCC/MNC组合
     val operators = listOf(
-        Pair(460, 0),  // 中国移动
-        Pair(460, 1),  // 中国联通
-        Pair(460, 11)  // 中国电信
+        Pair(460, 0), // 中国移动
+        Pair(460, 1), // 中国联通
+        Pair(460, 11), // 中国电信
     )
 
     // 生成2-3个基站(1个服务小区+1-2个邻区)
@@ -401,10 +399,12 @@ internal fun LocationHooker.buildFakeCellInfoList(
 
             // 方案A: 通过反射CellIdentityLte构造器(Android 9+有多参数版本)
             val cellIdentityLteClass = XposedHelpers.findClass(
-                "android.telephony.CellIdentityLte", classLoader
+                "android.telephony.CellIdentityLte",
+                classLoader,
             )
             val cellInfoLteClass = XposedHelpers.findClass(
-                "android.telephony.CellInfoLte", classLoader
+                "android.telephony.CellInfoLte",
+                classLoader,
             )
 
             val cellInfo = XposedHelpers.newInstance(cellInfoLteClass)
@@ -415,36 +415,41 @@ internal fun LocationHooker.buildFakeCellInfoList(
             } catch (e: Throwable) {
                 try {
                     XposedHelpers.callMethod(cellInfo, "setRegistered", i == 0)
-                } catch (e2: Throwable) { /* 忽略 */
+                } catch (e2: Throwable) {
+                    /* 忽略 */
                 }
             }
 
             // 设置时间戳
             try {
                 XposedHelpers.setLongField(
-                    cellInfo, "mTimeStamp",
-                    android.os.SystemClock.elapsedRealtimeNanos()
+                    cellInfo,
+                    "mTimeStamp",
+                    android.os.SystemClock.elapsedRealtimeNanos(),
                 )
-            } catch (e: Throwable) { /* 忽略 */
+            } catch (e: Throwable) {
+                /* 忽略 */
             }
 
             // 构造CellIdentityLte并注入字段（使用安全的 Unsafe/最小参数反射引擎）
             val mccStr = mcc.toString()
             val mncStr = if (mnc < 10) "0$mnc" else mnc.toString()
             val cellIdentity = constructCellIdentityByType(
-                "LTE", cellIdentityLteClass, mcc, mccStr, mnc, mncStr, tac, ci, pci
+                "LTE", cellIdentityLteClass, mcc, mccStr, mnc, mncStr, tac, ci, pci,
             )
 
             // 将CellIdentityLte写入CellInfoLte
             try {
                 XposedHelpers.setObjectField(cellInfo, "mCellIdentityLte", cellIdentity)
-            } catch (e: Throwable) { /* 忽略 */
+            } catch (e: Throwable) {
+                /* 忽略 */
             }
 
             // 构造CellSignalStrengthLte
             try {
                 val cssClass = XposedHelpers.findClass(
-                    "android.telephony.CellSignalStrengthLte", classLoader
+                    "android.telephony.CellSignalStrengthLte",
+                    classLoader,
                 )
                 val css = XposedHelpers.newInstance(cssClass)
                 // RSRP: -140~-44 dBm, 典型值-80~-100
@@ -466,7 +471,8 @@ internal fun LocationHooker.buildFakeCellInfoList(
                 } catch (e2: Throwable) {
                 }
                 XposedHelpers.setObjectField(cellInfo, "mCellSignalStrengthLte", css)
-            } catch (e: Throwable) { /* 忽略 */
+            } catch (e: Throwable) {
+                /* 忽略 */
             }
 
             result.add(cellInfo)
@@ -480,25 +486,21 @@ internal fun LocationHooker.buildFakeCellInfoList(
     XposedBridge.logOpenCellIdEvery(
         "buildFakeCellInfoList:fallback-return:${result.size}",
         "buildFakeCellInfoList returning ${result.size} fallback LTE cells",
-        60_000L
+        60_000L,
     )
     return result
 }
 
-internal fun LocationHooker.normalizeCellType(rawType: String): String {
-    return when (rawType.uppercase(java.util.Locale.US)) {
-        "GSM" -> "GSM"
-        "UMTS", "WCDMA" -> "WCDMA"
-        "NR", "NR5G", "5G" -> "NR"
-        else -> "LTE"
-    }
+internal fun LocationHooker.normalizeCellType(rawType: String): String = when (rawType.uppercase(java.util.Locale.US)) {
+    "GSM" -> "GSM"
+    "UMTS", "WCDMA" -> "WCDMA"
+    "NR", "NR5G", "5G" -> "NR"
+    else -> "LTE"
 }
 
-internal fun LocationHooker.cellAreaCode(cell: org.json.JSONObject, default: Int): Int =
-    positiveJsonInt(cell, "tac", "lac", "area", default = default)
+internal fun LocationHooker.cellAreaCode(cell: org.json.JSONObject, default: Int): Int = positiveJsonInt(cell, "tac", "lac", "area", default = default)
 
-internal fun LocationHooker.cellIdentityCode(cell: org.json.JSONObject, default: Int): Int =
-    positiveJsonInt(cell, "ci", "cid", "cellid", "cell", default = default)
+internal fun LocationHooker.cellIdentityCode(cell: org.json.JSONObject, default: Int): Int = positiveJsonInt(cell, "ci", "cid", "cellid", "cell", default = default)
 
 internal fun LocationHooker.fallbackAreaCode(lat: Double, lng: Double): Int {
     val coordSeed = ((lat * 1e5).toLong() xor (lng * 1e5).toLong())
@@ -514,7 +516,7 @@ internal fun LocationHooker.fallbackCellIdentity(lat: Double, lng: Double): Int 
 internal fun LocationHooker.positiveJsonInt(
     cell: org.json.JSONObject,
     vararg keys: String,
-    default: Int
+    default: Int,
 ): Int {
     for (key in keys) {
         if (!cell.has(key) || cell.isNull(key)) continue
@@ -547,10 +549,8 @@ internal fun LocationHooker.firstCell(config: org.json.JSONObject?): org.json.JS
 internal fun LocationHooker.isTelephonyCallbackListener(
     classLoader: ClassLoader,
     callback: Any,
-    listenerName: String
-): Boolean {
-    return LocationHooker.hasTypeByName(
-        callback.javaClass,
-        "android.telephony.TelephonyCallback\$$listenerName"
-    )
-}
+    listenerName: String,
+): Boolean = LocationHooker.hasTypeByName(
+    callback.javaClass,
+    "android.telephony.TelephonyCallback\$$listenerName",
+)

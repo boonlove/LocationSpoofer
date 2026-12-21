@@ -14,12 +14,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Gamepad
@@ -27,12 +36,23 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,21 +76,25 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.vincenthzr.locationspoofer.data.motion.MotionController
-import kotlinx.coroutines.launch
-import org.koin.android.ext.android.inject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 /**
  * 悬浮摇杆：浮在其他 App 之上操作模拟位置，所有操作都转给进程级 [MotionController]，
  * 和 App 里的界面共用同一份状态。可以收起成小圆点，减少对下层 App 的遮挡。
  * 只在"摇杆手动控制"的路线模拟中出现，没有关闭按钮；路线停止（且录制的路线已保存或丢弃）后自动关闭。
  */
-class FloatingJoystickService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+class FloatingJoystickService :
+    Service(),
+    LifecycleOwner,
+    ViewModelStoreOwner,
+    SavedStateRegistryOwner {
 
     private val motionController: MotionController by inject()
 
@@ -110,7 +134,7 @@ class FloatingJoystickService : Service(), LifecycleOwner, ViewModelStoreOwner, 
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
+            PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = (16 * density).toInt()
@@ -135,7 +159,7 @@ class FloatingJoystickService : Service(), LifecycleOwner, ViewModelStoreOwner, 
                         onStopRecording = { motionController.stopRecording() },
                         onSaveRecording = { name -> saveRecording(name) },
                         onDiscardRecording = { motionController.discardRecording() },
-                        onNeedKeyboard = { setFocusable(it) }
+                        onNeedKeyboard = { setFocusable(it) },
                     )
                 }
             }
@@ -194,7 +218,7 @@ private data class Palette(
     val segment: Color,
     val text: Color,
     val textSecondary: Color,
-    val red: Color
+    val red: Color,
 )
 
 private val LightPalette = Palette(
@@ -204,7 +228,7 @@ private val LightPalette = Palette(
     segment = Color(0xFFFFFFFF),
     text = Color(0xFF24292F),
     textSecondary = Color(0xFF57606A),
-    red = Color(0xFFCF222E)
+    red = Color(0xFFCF222E),
 )
 
 private val DarkPalette = Palette(
@@ -214,7 +238,7 @@ private val DarkPalette = Palette(
     segment = Color(0xFF30363D),
     text = Color(0xFFE6EDF3),
     textSecondary = Color(0xFF8B949E),
-    red = Color(0xFFF85149)
+    red = Color(0xFFF85149),
 )
 
 private val AccentBlue = Color(0xFF388BFD)
@@ -241,7 +265,7 @@ private fun FloatingJoystickOverlay(
     onStopRecording: () -> Unit,
     onSaveRecording: (String) -> Unit,
     onDiscardRecording: () -> Unit,
-    onNeedKeyboard: (Boolean) -> Unit
+    onNeedKeyboard: (Boolean) -> Unit,
 ) {
     val palette = if (isSystemInDarkTheme()) DarkPalette else LightPalette
     var collapsed by remember { mutableStateOf(false) }
@@ -271,7 +295,7 @@ private fun FloatingJoystickOverlay(
             .border(1.dp, palette.border.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // 拖动条：按住整条区域即可移动悬浮窗
         Box(
@@ -279,13 +303,13 @@ private fun FloatingJoystickOverlay(
                 .fillMaxWidth()
                 .height(18.dp)
                 .then(dragModifier),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
                     .size(width = 28.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(palette.border)
+                    .background(palette.border),
             )
         }
 
@@ -301,7 +325,7 @@ private fun FloatingJoystickOverlay(
 }
 
 @Composable
-private fun CollapsedBubble(state: MotionController.State, palette: Palette, dragModifier: Modifier, onExpand: () -> Unit) {
+private fun CollapsedBubble(state: MotionController.State, palette: Palette, dragModifier: Modifier = Modifier, onExpand: () -> Unit) {
     Box(modifier = Modifier.padding(12.dp)) {
         Box(
             modifier = Modifier
@@ -312,13 +336,13 @@ private fun CollapsedBubble(state: MotionController.State, palette: Palette, dra
                 .border(2.dp, statusColor(state, palette), CircleShape)
                 .then(dragModifier)
                 .pointerInput(Unit) { detectTapGestures(onTap = { onExpand() }) },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.Gamepad,
                 stringResource(R.string.floating_joystick_title),
                 tint = AccentBlue,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp),
             )
         }
         if (state.recording) {
@@ -330,7 +354,7 @@ private fun CollapsedBubble(state: MotionController.State, palette: Palette, dra
                     .background(palette.card)
                     .padding(2.dp)
                     .clip(CircleShape)
-                    .background(palette.red)
+                    .background(palette.red),
             )
         }
     }
@@ -363,7 +387,7 @@ private fun Joystick(enabled: Boolean, palette: Palette, onJoystick: (Double, Fl
                     onDragCancel = {
                         thumb = Offset.Zero
                         onJoystick(0.0, 0f)
-                    }
+                    },
                 ) { change, drag ->
                     change.consume()
                     val raw = thumb + drag
@@ -374,7 +398,7 @@ private fun Joystick(enabled: Boolean, palette: Palette, onJoystick: (Double, Fl
                     onJoystick((Math.toDegrees(angle) + 90 + 360) % 360, intensity)
                 }
             },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         listOf(Alignment.TopCenter, Alignment.BottomCenter, Alignment.CenterStart, Alignment.CenterEnd).forEach { align ->
             Box(
@@ -383,7 +407,7 @@ private fun Joystick(enabled: Boolean, palette: Palette, onJoystick: (Double, Fl
                     .padding(6.dp)
                     .size(4.dp)
                     .clip(CircleShape)
-                    .background(palette.textSecondary.copy(alpha = 0.45f))
+                    .background(palette.textSecondary.copy(alpha = 0.45f)),
             )
         }
         Box(
@@ -393,13 +417,13 @@ private fun Joystick(enabled: Boolean, palette: Palette, onJoystick: (Double, Fl
                 .shadow(if (enabled) 6.dp else 0.dp, CircleShape)
                 .clip(CircleShape)
                 .background(AccentBlue),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
                     .size(14.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.85f))
+                    .background(Color.White.copy(alpha = 0.85f)),
             )
         }
     }
@@ -411,7 +435,7 @@ private fun SpeedSegments(state: MotionController.State, palette: Palette, onPre
         "WALKING" to stringResource(R.string.fj_preset_walking),
         "RUNNING" to stringResource(R.string.fj_preset_running),
         "CYCLING" to stringResource(R.string.fj_preset_cycling),
-        "DRIVING" to stringResource(R.string.fj_preset_driving)
+        "DRIVING" to stringResource(R.string.fj_preset_driving),
     )
     // 界面里选了自定义速度时，把它作为额外一档显示，方便切回去
     val presets = MotionController.PRESETS +
@@ -422,7 +446,7 @@ private fun SpeedSegments(state: MotionController.State, palette: Palette, onPre
             .clip(RoundedCornerShape(11.dp))
             .background(palette.variant)
             .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         presets.forEach { preset ->
             val selected = preset.name == state.preset.name
@@ -434,14 +458,14 @@ private fun SpeedSegments(state: MotionController.State, palette: Palette, onPre
                     .background(if (selected) palette.segment else Color.Transparent)
                     .clickable(enabled = state.active) { onPreset(preset) }
                     .padding(vertical = 6.dp),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     labels[preset.name] ?: stringResource(R.string.fj_preset_custom),
                     color = if (selected) AccentBlue else palette.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1
+                    maxLines = 1,
                 )
             }
         }
@@ -457,38 +481,56 @@ private fun ActionTabs(
     onResume: () -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
-    onCollapse: () -> Unit
+    onCollapse: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (state.hasRoute) {
             when {
                 state.paused -> TabButton(
-                    Icons.Rounded.PlayArrow, stringResource(R.string.fj_resume),
-                    container = AccentGreen, content = Color.White,
-                    enabled = state.active && !state.returning, onClick = onResume
+                    Icons.Rounded.PlayArrow,
+                    stringResource(R.string.fj_resume),
+                    container = AccentGreen,
+                    content = Color.White,
+                    enabled = state.active && !state.returning,
+                    onClick = onResume,
                 )
+
                 else -> TabButton(
-                    Icons.Rounded.Pause, stringResource(R.string.fj_pause),
-                    container = AccentOrange, content = Color.White,
-                    enabled = state.active && !state.returning, onClick = onPause
+                    Icons.Rounded.Pause,
+                    stringResource(R.string.fj_pause),
+                    container = AccentOrange,
+                    content = Color.White,
+                    enabled = state.active && !state.returning,
+                    onClick = onPause,
                 )
             }
         }
         if (state.recording) {
             TabButton(
-                Icons.Rounded.Stop, stringResource(R.string.fj_stop_record),
-                container = palette.red, content = Color.White, enabled = true, onClick = onStopRecording
+                Icons.Rounded.Stop,
+                stringResource(R.string.fj_stop_record),
+                container = palette.red,
+                content = Color.White,
+                enabled = true,
+                onClick = onStopRecording,
             )
         } else {
             TabButton(
-                Icons.Rounded.FiberManualRecord, stringResource(R.string.fj_record),
-                container = palette.red.copy(alpha = 0.12f), content = palette.red,
-                enabled = state.active, onClick = onStartRecording
+                Icons.Rounded.FiberManualRecord,
+                stringResource(R.string.fj_record),
+                container = palette.red.copy(alpha = 0.12f),
+                content = palette.red,
+                enabled = state.active,
+                onClick = onStartRecording,
             )
         }
         TabButton(
-            Icons.Rounded.Remove, stringResource(R.string.fj_collapse),
-            container = palette.variant, content = palette.textSecondary, enabled = true, onClick = onCollapse
+            Icons.Rounded.Remove,
+            stringResource(R.string.fj_collapse),
+            container = palette.variant,
+            content = palette.textSecondary,
+            enabled = true,
+            onClick = onCollapse,
         )
     }
 }
@@ -500,7 +542,7 @@ private fun RowScope.TabButton(
     container: Color,
     content: Color,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -510,7 +552,7 @@ private fun RowScope.TabButton(
             .clip(RoundedCornerShape(11.dp))
             .background(container)
             .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Icon(icon, description, tint = content, modifier = Modifier.size(20.dp))
     }
@@ -520,7 +562,7 @@ private fun RowScope.TabButton(
 private fun SaveRecordingForm(palette: Palette, onSave: (String) -> Unit, onDiscard: () -> Unit) {
     val defaultName = stringResource(
         R.string.fj_default_route_name,
-        SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
+        SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date()),
     )
     var name by remember { mutableStateOf(defaultName) }
     OutlinedTextField(
@@ -535,18 +577,26 @@ private fun SaveRecordingForm(palette: Palette, onSave: (String) -> Unit, onDisc
             unfocusedTextColor = palette.text,
             focusedBorderColor = AccentBlue,
             unfocusedBorderColor = palette.border,
-            cursorColor = AccentBlue
+            cursorColor = AccentBlue,
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         TabButton(
-            Icons.Rounded.Close, stringResource(R.string.fj_discard),
-            container = palette.variant, content = palette.textSecondary, enabled = true, onClick = onDiscard
+            Icons.Rounded.Close,
+            stringResource(R.string.fj_discard),
+            container = palette.variant,
+            content = palette.textSecondary,
+            enabled = true,
+            onClick = onDiscard,
         )
         TabButton(
-            Icons.Rounded.Check, stringResource(R.string.fj_save),
-            container = AccentBlue, content = Color.White, enabled = name.isNotBlank(), onClick = { onSave(name) }
+            Icons.Rounded.Check,
+            stringResource(R.string.fj_save),
+            container = AccentBlue,
+            content = Color.White,
+            enabled = name.isNotBlank(),
+            onClick = { onSave(name) },
         )
     }
 }

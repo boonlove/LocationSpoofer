@@ -17,7 +17,6 @@ object RomRules {
         return profile.family == RomFamily.COLOROS && profile.sdkInt == 36 && major == 16
     }
 
-
     /** 采集设备画像时会尝试读取的系统属性——各 OEM 用来标识自身 ROM 与版本的关键属性都放这里。 */
     val PROBED_PROPS = listOf(
         // 小米 HyperOS / MIUI
@@ -54,13 +53,19 @@ object RomRules {
         return when {
             p.hasProp("ro.mi.os.version.name") || p.hasProp("ro.miui.ui.version.name") || brandIn(XIAOMI_BRANDS) ->
                 RomFamily.HYPEROS_MIUI
+
             p.hasProp("ro.build.version.oplusrom") || p.hasProp("ro.build.version.opporom") || brandIn(OPLUS_BRANDS) ->
                 RomFamily.COLOROS
+
             p.hasProp("ro.build.version.oneui") || brandIn(setOf("samsung")) -> RomFamily.ONEUI
+
             p.hasProp("ro.vivo.os.version") || brandIn(VIVO_BRANDS) -> RomFamily.ORIGINOS_FUNTOUCH
+
             p.hasProp("ro.build.version.magic") || p.hasProp("ro.build.version.emui") || brandIn(HONOR_HUAWEI_BRANDS) ->
                 RomFamily.MAGICOS_EMUI
+
             p.hasProp("ro.flyme.published") || brandIn(setOf("meizu")) -> RomFamily.FLYME
+
             else -> RomFamily.AOSP
         }
     }
@@ -69,6 +74,7 @@ object RomRules {
     fun romName(p: VendorProfile): String = when (val family = familyOf(p)) {
         RomFamily.HYPEROS_MIUI ->
             if (!p.hasProp("ro.mi.os.version.name") && p.hasProp("ro.miui.ui.version.name")) "MIUI" else family.displayName
+
         else -> family.displayName
     }
 
@@ -76,11 +82,16 @@ object RomRules {
     fun romVersion(p: VendorProfile): String = when (familyOf(p)) {
         RomFamily.HYPEROS_MIUI -> p.prop("ro.mi.os.version.name").removePrefix("OS")
             .ifBlank { p.prop("ro.miui.ui.version.name") }
+
         RomFamily.COLOROS -> p.prop("ro.build.version.oplusrom").ifBlank { p.prop("ro.build.version.opporom") }
             .removePrefix("V")
+
         RomFamily.ONEUI -> formatOneUi(p.prop("ro.build.version.oneui"))
+
         RomFamily.ORIGINOS_FUNTOUCH -> p.prop("ro.vivo.os.version")
+
         RomFamily.MAGICOS_EMUI -> p.prop("ro.build.version.magic").ifBlank { p.prop("ro.build.version.emui") }
+
         RomFamily.FLYME, RomFamily.AOSP -> ""
     }
 

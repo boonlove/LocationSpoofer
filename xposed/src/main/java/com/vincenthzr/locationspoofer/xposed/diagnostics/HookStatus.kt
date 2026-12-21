@@ -25,9 +25,14 @@ object HookStatus {
 
     const val FORMAT_VERSION = 1
     val generationId: String = java.util.UUID.randomUUID().toString()
+
     @Volatile private var hotReload = false
+
     @Volatile private var closed = false
-    fun markHotReload() { hotReload = true }
+    fun markHotReload() {
+        hotReload = true
+    }
+
     @Synchronized fun close() {
         closed = true
         if (writerDelegate.isInitialized()) writer.shutdownNow()
@@ -78,6 +83,7 @@ object HookStatus {
     }
 
     @Volatile private var configPath: String? = null
+
     @Volatile private var configModified = 0L
 
     /** 当前配置来源与发布时刻，用于确认各系统进程是否收到了框架更新。 */
@@ -130,17 +136,19 @@ object HookStatus {
         val components = JSONArray()
         for (component in SystemComponent.entries.filter { it.process == proc }) {
             val loc = located[component]
-            components.put(JSONObject().apply {
-                put("name", component.name)
-                put("found", loc != null)
-                // 查找过但没找到，区别于"还没轮到查找"（例如服务稍后才注册）
-                put("searched", loc != null || component in missing)
-                if (loc != null) {
-                    put("class", loc.className)
-                    put("source", loc.source)
-                    put("methods", JSONObject(methods[loc.className].orEmpty().toSortedMap() as Map<*, *>))
-                }
-            })
+            components.put(
+                JSONObject().apply {
+                    put("name", component.name)
+                    put("found", loc != null)
+                    // 查找过但没找到，区别于"还没轮到查找"（例如服务稍后才注册）
+                    put("searched", loc != null || component in missing)
+                    if (loc != null) {
+                        put("class", loc.className)
+                        put("source", loc.source)
+                        put("methods", JSONObject(methods[loc.className].orEmpty().toSortedMap() as Map<*, *>))
+                    }
+                },
+            )
         }
         return JSONObject().apply {
             put("format", FORMAT_VERSION)
@@ -149,11 +157,14 @@ object HookStatus {
             put("pid", android.os.Process.myPid())
             put("process", proc.name)
             put("updated_at", System.currentTimeMillis())
-            put("vendor", JSONObject().apply {
-                put("id", active.id)
-                put("family", active.family.name)
-                put("manual", VendorRegistry.isManualOverride)
-            })
+            put(
+                "vendor",
+                JSONObject().apply {
+                    put("id", active.id)
+                    put("family", active.family.name)
+                    put("manual", VendorRegistry.isManualOverride)
+                },
+            )
             configPath?.let { put("config", JSONObject().put("path", it).put("modified", configModified)) }
             put("system", profile.systemLabel)
             put("model", profile.model)

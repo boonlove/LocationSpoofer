@@ -13,7 +13,7 @@ val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidVersionName = rootProject.extra["androidVersionName"] as String
 
 android {
-    namespace = "${androidNameSpace}.ui"
+    namespace = "$androidNameSpace.ui"
     compileSdk = androidCompileSdkVersion
 
     defaultConfig {
@@ -24,7 +24,7 @@ android {
         buildConfigField(
             "String",
             "VERSION_NAME",
-            "\"${androidVersionName}\""
+            "\"${androidVersionName}\"",
         )
 
         vectorDrawables {
@@ -85,7 +85,7 @@ kotlin {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.addAll(
             "-Xskip-metadata-version-check",
-            "-opt-in=kotlinx.serialization.InternalSerializationApi"
+            "-opt-in=kotlinx.serialization.InternalSerializationApi",
         )
     }
 }

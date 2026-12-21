@@ -1,7 +1,7 @@
 package com.vincenthzr.locationspoofer.utils
 
-import org.json.JSONObject
 import java.util.UUID
+import org.json.JSONObject
 
 /** The framework owns storage; the app publishes one atomic snapshot pointer. */
 internal interface FrameworkConfigStore {
@@ -19,7 +19,9 @@ internal class FrameworkConfigPublisher {
         val publishedAt = System.currentTimeMillis()
         val file = if (bytes.size > FrameworkConfigChannel.INLINE_LIMIT_BYTES) {
             "${FrameworkConfigChannel.FILE_PREFIX}${UUID.randomUUID()}.json"
-        } else null
+        } else {
+            null
+        }
         var commitAttempted = false
         try {
             // Finish and close the immutable file before exposing its name to readers.
@@ -40,13 +42,17 @@ internal class FrameworkConfigPublisher {
             throw error
         }
         // A delayed reader can retry the current pointer if an older file was removed.
-        if (cleanupNeeded || file != null) runCatching {
-            store.listFiles().filter { FrameworkConfigChannel.isConfigFile(it) && it != file }
-                .forEach { store.deleteFile(it) }
-            cleanupNeeded = file != null
+        if (cleanupNeeded || file != null) {
+            runCatching {
+                store.listFiles().filter { FrameworkConfigChannel.isConfigFile(it) && it != file }
+                    .forEach { store.deleteFile(it) }
+                cleanupNeeded = file != null
+            }
         }
         return publishedAt
     }
 
-    fun onReconnect() { cleanupNeeded = true }
+    fun onReconnect() {
+        cleanupNeeded = true
+    }
 }

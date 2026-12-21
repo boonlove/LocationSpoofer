@@ -5,14 +5,37 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,8 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.db.CompleteLocation
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
@@ -50,7 +73,7 @@ fun SwipeableDataListItem(
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onFavorite: () -> Unit
+    onFavorite: () -> Unit,
 ) {
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -88,7 +111,7 @@ fun SwipeableDataListItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
+            .height(IntrinsicSize.Min),
     ) {
         // 底层操作按键区（向左滑动时显露）
         Row(
@@ -97,7 +120,7 @@ fun SwipeableDataListItem(
                 .fillMaxHeight()
                 .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // 收藏按钮
             Box(
@@ -112,33 +135,33 @@ fun SwipeableDataListItem(
                                 0f,
                                 spring(
                                     dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = 500f
-                                )
+                                    stiffness = 500f,
+                                ),
                             )
                         }
                         onFavorite()
                     },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Icon(
                         if (isFavorited) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                         contentDescription = stringResource(
-                            if (isFavorited) R.string.remove_from_favorites else R.string.add_to_favorites
+                            if (isFavorited) R.string.remove_from_favorites else R.string.add_to_favorites,
                         ),
                         tint = Color.White,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(19.dp),
                     )
                     Text(
                         text = stringResource(
-                            if (isFavorited) R.string.remove_from_favorites else R.string.add_to_favorites
+                            if (isFavorited) R.string.remove_from_favorites else R.string.add_to_favorites,
                         ),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
                     )
                 }
             }
@@ -156,29 +179,29 @@ fun SwipeableDataListItem(
                                 0f,
                                 spring(
                                     dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = 500f
-                                )
+                                    stiffness = 500f,
+                                ),
                             )
                         }
                         onEdit()
                     },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Icon(
                         Icons.Rounded.Edit,
                         contentDescription = stringResource(R.string.edit),
                         tint = Color.White,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(19.dp),
                     )
                     Text(
                         text = stringResource(R.string.edit),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
                     )
                 }
             }
@@ -196,29 +219,29 @@ fun SwipeableDataListItem(
                                 0f,
                                 spring(
                                     dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = 500f
-                                )
+                                    stiffness = 500f,
+                                ),
                             )
                         }
                         onDelete()
                     },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Icon(
                         Icons.Rounded.DeleteOutline,
                         contentDescription = stringResource(R.string.delete),
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = stringResource(R.string.delete),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
                     )
                 }
             }
@@ -228,7 +251,7 @@ fun SwipeableDataListItem(
         Box(
             modifier = Modifier
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                .fillMaxWidth()
+                .fillMaxWidth(),
         ) {
             MiuixCard(
                 modifier = Modifier
@@ -238,7 +261,7 @@ fun SwipeableDataListItem(
                             coroutineScope.launch {
                                 offsetX.animateTo(
                                     0f,
-                                    spring(dampingRatio = 0.8f, stiffness = 450f)
+                                    spring(dampingRatio = 0.8f, stiffness = 450f),
                                 )
                             }
                         } else {
@@ -246,34 +269,34 @@ fun SwipeableDataListItem(
                         }
                     },
                 cornerRadius = 16.dp,
-                insideMargin = PaddingValues(14.dp)
+                insideMargin = PaddingValues(14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         // 主标题与时间
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = primaryTitle,
                                 fontSize = 15.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.weight(1f, fill = false),
                             )
 
                             Text(
                                 text = timeStr,
                                 fontSize = 11.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                             )
                         }
 
@@ -281,18 +304,18 @@ fun SwipeableDataListItem(
                         if (subtitle != null) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
                                     Icons.Rounded.Description,
                                     contentDescription = null,
                                     tint = AccentBlue,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(13.dp),
                                 )
                                 Text(
                                     text = subtitle,
                                     fontSize = 12.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                 )
                             }
                         }
@@ -303,35 +326,35 @@ fun SwipeableDataListItem(
                                 String.format(
                                     Locale.US,
                                     "%.5f",
-                                    item.location.lat
+                                    item.location.lat,
                                 )
                             }, ${String.format(Locale.US, "%.5f", item.location.lng)}",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                         )
 
                         // 信号设备标签组（Wi-Fi、基站、蓝牙）
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             SignalChip(
                                 icon = Icons.Rounded.Wifi,
                                 text = "$wifiCount",
                                 tint = AccentBlue,
-                                isDark = isDark
+                                isDark = isDark,
                             )
                             SignalChip(
                                 icon = Icons.Rounded.CellTower,
                                 text = "$cellCount",
                                 tint = AccentOrange,
-                                isDark = isDark
+                                isDark = isDark,
                             )
                             SignalChip(
                                 icon = Icons.Rounded.Bluetooth,
                                 text = "$btCount",
                                 tint = AccentGreen,
-                                isDark = isDark
+                                isDark = isDark,
                             )
                         }
                     }
@@ -345,7 +368,7 @@ fun SwipeableDataListItem(
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = chevronAlpha),
                         modifier = Modifier
                             .padding(start = 6.dp)
-                            .size(18.dp)
+                            .size(18.dp),
                     )
                 }
             }
@@ -369,8 +392,8 @@ fun SwipeableDataListItem(
                                         targetValue = target,
                                         animationSpec = spring(
                                             dampingRatio = 0.8f,
-                                            stiffness = 450f
-                                        )
+                                            stiffness = 450f,
+                                        ),
                                     )
                                 }
                             },
@@ -398,9 +421,9 @@ fun SwipeableDataListItem(
                                     }
                                     offsetX.snapTo(newOffset.coerceAtLeast(-maxRevealWidthPx * 1.35f))
                                 }
-                            }
+                            },
                         )
-                    }
+                    },
             )
         }
     }
@@ -411,27 +434,27 @@ fun SignalChip(
     icon: ImageVector,
     text: String,
     tint: Color,
-    isDark: Boolean
+    isDark: Boolean,
 ) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
             .background(tint.copy(alpha = if (isDark) 0.12f else 0.08f))
-            .padding(horizontal = 7.dp, vertical = 2.5.dp)
+            .padding(horizontal = 7.dp, vertical = 2.5.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 icon,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
-                tint = tint
+                tint = tint,
             )
             Spacer(modifier = Modifier.width(3.5.dp))
             Text(
                 text = text,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = tint
+                color = tint,
             )
         }
     }

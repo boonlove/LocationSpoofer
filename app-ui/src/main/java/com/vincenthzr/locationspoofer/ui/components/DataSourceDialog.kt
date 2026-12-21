@@ -2,15 +2,29 @@ package com.vincenthzr.locationspoofer.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material3.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,8 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.SearchMode
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 
 @Composable
@@ -30,7 +44,7 @@ fun DataSourceDialog(
     currentSearchMode: SearchMode,
     onSearchModeSelected: (SearchMode) -> Unit,
     onImportLocalData: (() -> Unit)? = null,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -39,28 +53,28 @@ fun DataSourceDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(AccentBlue.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.Storage,
                             contentDescription = null,
                             tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -69,12 +83,12 @@ fun DataSourceDialog(
                             text = stringResource(R.string.select_data_source),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(R.string.select_data_source_desc),
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                         )
                     }
                 }
@@ -89,7 +103,7 @@ fun DataSourceDialog(
                     onClick = {
                         onSearchModeSelected(SearchMode.NETWORK)
                         onDismiss()
-                    }
+                    },
                 )
 
                 DataSourceItem(
@@ -100,13 +114,13 @@ fun DataSourceDialog(
                     onClick = {
                         onSearchModeSelected(SearchMode.LOCAL)
                         onDismiss()
-                    }
+                    },
                 )
 
                 if (onImportLocalData != null) {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 2.dp),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                     )
 
                     Surface(
@@ -116,26 +130,26 @@ fun DataSourceDialog(
                         },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 Icons.Rounded.FolderOpen,
                                 contentDescription = null,
                                 tint = AccentBlue,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = stringResource(R.string.import_external_datasource),
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -151,37 +165,45 @@ private fun DataSourceItem(
     subtitle: String,
     icon: ImageVector,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) AccentBlue.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-            alpha = 0.35f
-        ),
+        color = if (isSelected) {
+            AccentBlue.copy(alpha = 0.08f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(
+                alpha = 0.35f,
+            )
+        },
         border = if (isSelected) BorderStroke(1.5.dp, AccentBlue) else null,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (isSelected) AccentBlue.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                        alpha = 0.7f
-                    ),
-                    modifier = Modifier.size(20.dp)
+                    tint = if (isSelected) {
+                        AccentBlue
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(
+                            alpha = 0.7f,
+                        )
+                    },
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -190,14 +212,14 @@ private fun DataSourceItem(
                     text = title,
                     fontSize = 14.5.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface
+                    color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                    lineHeight = 15.sp
+                    lineHeight = 15.sp,
                 )
             }
             if (isSelected) {
@@ -206,7 +228,7 @@ private fun DataSourceItem(
                     Icons.Rounded.CheckCircle,
                     contentDescription = null,
                     tint = AccentBlue,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

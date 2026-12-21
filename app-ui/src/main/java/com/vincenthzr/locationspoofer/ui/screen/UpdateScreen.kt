@@ -63,16 +63,16 @@ import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.UpdateViewModel
 import com.vincenthzr.locationspoofer.viewmodel.setCheckBetaUpdates
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
 fun UpdateScreen(
     updateViewModel: UpdateViewModel,
     viewModel: MainViewModel,
     isDark: Boolean = isSystemInDarkTheme(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val uiState by updateViewModel.uiState.collectAsState()
@@ -123,7 +123,7 @@ fun UpdateScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         // 主内容列表
         LazyColumn(
@@ -133,26 +133,26 @@ fun UpdateScreen(
                 .layerBackdrop(backdrop)
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(top = 112.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // 大标题区域（距离顶部充裕舒展）
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.software_update),
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.software_update_desc),
                         fontSize = 13.5.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
                     )
                 }
             }
@@ -172,7 +172,7 @@ fun UpdateScreen(
                     onIgnore = { version ->
                         viewModel.setIgnoredVersion(version)
                         onBack()
-                    }
+                    },
                 )
             }
 
@@ -181,34 +181,34 @@ fun UpdateScreen(
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    insideMargin = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
+                    insideMargin = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 12.dp)
+                                .padding(end = 12.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.check_beta_channel_title),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = stringResource(R.string.check_beta_channel_desc),
                                 fontSize = 12.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             )
                         }
                         top.yukonga.miuix.kmp.basic.Switch(
                             checked = appState.checkBetaUpdates,
-                            onCheckedChange = { viewModel.setCheckBetaUpdates(it) }
+                            onCheckedChange = { viewModel.setCheckBetaUpdates(it) },
                         )
                     }
                 }
@@ -222,7 +222,7 @@ fun UpdateScreen(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                     )
                 }
 
@@ -238,7 +238,7 @@ fun UpdateScreen(
                         isMergedRelease = isMerged,
                         mergedCount = missed.size,
                         uiState = uiState,
-                        onDownload = { url, version -> updateViewModel.startDownload(url, version) }
+                        onDownload = { url, version -> updateViewModel.startDownload(url, version) },
                     )
                 }
             }
@@ -256,10 +256,10 @@ fun UpdateScreen(
                             AppColors.background(isDark),
                             AppColors.background(isDark).copy(alpha = 0.92f),
                             AppColors.background(isDark).copy(alpha = 0.45f),
-                            Color.Transparent
-                        )
-                    )
-                )
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
         )
 
         // 顶部悬浮栏（独立圆形返回按钮，无顶栏文字干扰）
@@ -269,7 +269,7 @@ fun UpdateScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .align(Alignment.TopStart),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // 独立的圆形立体纯白返回按钮
             Box(
@@ -281,16 +281,16 @@ fun UpdateScreen(
                     .border(
                         width = 1.dp,
                         color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = CircleShape
+                        shape = CircleShape,
                     )
                     .noRippleClickable(onClick = onBack),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back),
                     tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(21.dp),
                 )
             }
         }
@@ -308,44 +308,44 @@ private fun CurrentVersionHeroCard(
     onDownload: (String, String) -> Unit,
     onInstall: () -> Unit,
     onCancelDownload: () -> Unit,
-    onIgnore: (String) -> Unit
+    onIgnore: (String) -> Unit,
 ) {
     val context = LocalContext.current
 
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
-        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 18.dp)
+        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // 第一行：应用名与当前安装版本号徽章
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column {
                     Text(
                         text = stringResource(R.string.app_name),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "Location Spoofer",
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                     )
                 }
 
                 val cleanCurrentVersion = currentVersion.trim().removePrefix("v").removePrefix("V")
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     // 当前安装的是哪个模拟方案变体，更新时只会拉取同一变体的安装包
                     com.vincenthzr.locationspoofer.ui.screen.settings.SchemeBadge()
@@ -353,15 +353,15 @@ private fun CurrentVersionHeroCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(
-                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
                             )
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
                         Text(
                             text = "v$cleanCurrentVersion",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         )
                     }
                 }
@@ -372,30 +372,30 @@ private fun CurrentVersionHeroCard(
             // 状态标签
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(13.dp),
                         strokeWidth = 2.dp,
-                        color = AccentBlue
+                        color = AccentBlue,
                     )
                     Text(
                         text = stringResource(R.string.checking_latest_release),
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                 } else if (uiState.error != null) {
                     Box(
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.error)
+                            .background(MaterialTheme.colorScheme.error),
                     )
                     Text(
                         text = stringResource(R.string.check_failed_network),
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
                     )
                 } else if (hasNewVersion && latestRelease != null) {
                     val cleanLatestVersion =
@@ -404,13 +404,13 @@ private fun CurrentVersionHeroCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFE53935))
+                            .background(Color(0xFFE53935)),
                     )
                     Text(
                         text = stringResource(R.string.new_version_found_format, cleanLatestVersion),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE53935)
+                        color = Color(0xFFE53935),
                     )
                     if (latestRelease.isPrerelease) {
                         Spacer(Modifier.width(4.dp))
@@ -418,13 +418,13 @@ private fun CurrentVersionHeroCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFFFF9800).copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.prerelease_badge),
                                 fontSize = 10.5.sp,
                                 color = Color(0xFFFF9800),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
@@ -433,13 +433,13 @@ private fun CurrentVersionHeroCard(
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(AccentGreen)
+                            .background(AccentGreen),
                     )
                     Text(
                         text = stringResource(R.string.already_latest_version),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = AccentGreen
+                        color = AccentGreen,
                     )
                 }
             }
@@ -453,30 +453,30 @@ private fun CurrentVersionHeroCard(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                        modifier = Modifier.height(40.dp)
+                        modifier = Modifier.height(40.dp),
                     ) {
                         Text(stringResource(R.string.install_new_version), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = stringResource(R.string.downloading_progress, uiState.downloadProgress),
                                 fontSize = 12.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                             )
                             Text(
                                 text = stringResource(R.string.cancel),
                                 fontSize = 12.5.sp,
                                 color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.noRippleClickable(onClick = onCancelDownload)
+                                modifier = Modifier.noRippleClickable(onClick = onCancelDownload),
                             )
                         }
                         LinearProgressIndicator(
@@ -486,7 +486,7 @@ private fun CurrentVersionHeroCard(
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
                             color = AccentBlue,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         )
                     }
                 }
@@ -494,20 +494,19 @@ private fun CurrentVersionHeroCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val latestDownloadUrl = latestRelease.downloadUrl
                     val latestDownloadUrl32Bit = latestRelease.downloadUrl32Bit
 
-                    Column (
+                    Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-
                         if (latestDownloadUrl != null) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Button(
                                     onClick = {
@@ -517,14 +516,20 @@ private fun CurrentVersionHeroCard(
                                     colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                                     contentPadding = PaddingValues(
                                         horizontal = 20.dp,
-                                        vertical = 8.dp
+                                        vertical = 8.dp,
                                     ),
-                                    modifier = Modifier.height(40.dp)
+                                    modifier = Modifier.height(40.dp),
                                 ) {
                                     Text(
-                                        text = if (latestDownloadUrl32Bit != null) stringResource(R.string.update_now_64) else stringResource(
-                                            R.string.update_now
-                                        ), fontSize = 14.sp, fontWeight = FontWeight.Bold
+                                        text = if (latestDownloadUrl32Bit != null) {
+                                            stringResource(R.string.update_now_64)
+                                        } else {
+                                            stringResource(
+                                                R.string.update_now,
+                                            )
+                                        },
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
                                     )
                                 }
                             }
@@ -533,18 +538,18 @@ private fun CurrentVersionHeroCard(
                         if (latestDownloadUrl32Bit != null) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 OutlinedButton(
                                     onClick = {
                                         onDownload(
                                             latestDownloadUrl32Bit,
-                                            "${latestRelease.versionName}_32bit"
+                                            "${latestRelease.versionName}_32bit",
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                    modifier = Modifier.height(40.dp)
+                                    modifier = Modifier.height(40.dp),
                                 ) {
                                     Text(stringResource(R.string.download_32_compat), fontSize = 13.sp, color = AccentBlue)
                                 }
@@ -552,16 +557,16 @@ private fun CurrentVersionHeroCard(
                         }
                     }
 
-                    Column (
+                    Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (latestDownloadUrl != null) {
                             Button(
                                 onClick = {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(latestDownloadUrl)
+                                        android.net.Uri.parse(latestDownloadUrl),
                                     ).apply {
                                         addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
@@ -571,7 +576,7 @@ private fun CurrentVersionHeroCard(
                                         Toast.makeText(
                                             context,
                                             R.string.no_browser_found,
-                                            Toast.LENGTH_LONG
+                                            Toast.LENGTH_LONG,
                                         ).show()
                                     }
                                 },
@@ -579,14 +584,14 @@ private fun CurrentVersionHeroCard(
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                                 contentPadding = PaddingValues(
                                     horizontal = 20.dp,
-                                    vertical = 8.dp
+                                    vertical = 8.dp,
                                 ),
-                                modifier = Modifier.height(40.dp)
+                                modifier = Modifier.height(40.dp),
                             ) {
                                 Text(
                                     text = if (latestDownloadUrl32Bit != null) stringResource(R.string.browser_download_64) else stringResource(R.string.browser_download),
                                     fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
@@ -596,7 +601,7 @@ private fun CurrentVersionHeroCard(
                                 onClick = {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(latestDownloadUrl32Bit)
+                                        android.net.Uri.parse(latestDownloadUrl32Bit),
                                     ).apply {
                                         addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
@@ -606,13 +611,13 @@ private fun CurrentVersionHeroCard(
                                         Toast.makeText(
                                             context,
                                             R.string.no_browser_found,
-                                            Toast.LENGTH_LONG
+                                            Toast.LENGTH_LONG,
                                         ).show()
                                     }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                modifier = Modifier.height(40.dp)
+                                modifier = Modifier.height(40.dp),
                             ) {
                                 Text(stringResource(R.string.browser_download_32), fontSize = 13.sp, color = AccentBlue)
                             }
@@ -628,7 +633,7 @@ private fun CurrentVersionHeroCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                         modifier = Modifier
                             .padding(end = 4.dp)
-                            .noRippleClickable { onIgnore(latestRelease.versionName) }
+                            .noRippleClickable { onIgnore(latestRelease.versionName) },
                     )
                 }
             } else {
@@ -636,7 +641,7 @@ private fun CurrentVersionHeroCard(
                     onClick = onCheckAgain,
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    modifier = Modifier.height(38.dp)
+                    modifier = Modifier.height(38.dp),
                 ) {
                     Text(stringResource(R.string.recheck), fontSize = 13.sp)
                 }
@@ -652,23 +657,23 @@ private fun ReleaseItemCard(
     isMergedRelease: Boolean,
     mergedCount: Int,
     uiState: UpdateUiState,
-    onDownload: (String, String) -> Unit
+    onDownload: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
 
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
-        insideMargin = PaddingValues(16.dp)
+        insideMargin = PaddingValues(16.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val cleanReleaseVersion =
@@ -677,7 +682,7 @@ private fun ReleaseItemCard(
                         text = "v$cleanReleaseVersion",
                         fontSize = 16.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
 
                     if (isCurrentVersion) {
@@ -686,13 +691,13 @@ private fun ReleaseItemCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(AccentGreen.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.current_version),
                                 fontSize = 10.5.sp,
                                 color = AccentGreen,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
@@ -703,13 +708,13 @@ private fun ReleaseItemCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(AccentBlue.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.merged_count_badge, mergedCount),
                                 fontSize = 10.5.sp,
                                 color = AccentBlue,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
@@ -720,13 +725,13 @@ private fun ReleaseItemCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(Color(0xFFFF9800).copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.prerelease_badge),
                                 fontSize = 10.5.sp,
                                 color = Color(0xFFFF9800),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
@@ -736,7 +741,7 @@ private fun ReleaseItemCard(
                     Text(
                         text = release.publishedAt.take(10),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                     )
                 }
             }
@@ -754,16 +759,16 @@ private fun ReleaseItemCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(
                         8.dp,
-                        alignment = Alignment.End
+                        alignment = Alignment.End,
                     ),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val releaseDownloadUrl = release.downloadUrl
                     val releaseDownloadUrl32Bit = release.downloadUrl32Bit
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (releaseDownloadUrl != null) {
                             Button(
@@ -773,14 +778,21 @@ private fun ReleaseItemCard(
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                                 contentPadding = PaddingValues(
-                                    horizontal = 16.dp, vertical = 6.dp
+                                    horizontal = 16.dp,
+                                    vertical = 6.dp,
                                 ),
-                                modifier = Modifier.height(34.dp)
+                                modifier = Modifier.height(34.dp),
                             ) {
                                 Text(
-                                    text = if (releaseDownloadUrl32Bit != null) stringResource(R.string.download_64) else stringResource(
-                                        R.string.download
-                                    ), fontSize = 12.5.sp, fontWeight = FontWeight.Bold
+                                    text = if (releaseDownloadUrl32Bit != null) {
+                                        stringResource(R.string.download_64)
+                                    } else {
+                                        stringResource(
+                                            R.string.download,
+                                        )
+                                    },
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
@@ -789,24 +801,26 @@ private fun ReleaseItemCard(
                         if (releaseDownloadUrl32Bit != null) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 OutlinedButton(
                                     onClick = {
                                         onDownload(
-                                            releaseDownloadUrl32Bit, "${release.versionName}_32bit"
+                                            releaseDownloadUrl32Bit,
+                                            "${release.versionName}_32bit",
                                         )
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                     contentPadding = PaddingValues(
-                                        horizontal = 12.dp, vertical = 6.dp
+                                        horizontal = 12.dp,
+                                        vertical = 6.dp,
                                     ),
-                                    modifier = Modifier.height(34.dp)
+                                    modifier = Modifier.height(34.dp),
                                 ) {
                                     Text(
                                         stringResource(R.string.download_32),
                                         fontSize = 12.sp,
-                                        color = AccentBlue
+                                        color = AccentBlue,
                                     )
                                 }
                             }
@@ -815,14 +829,14 @@ private fun ReleaseItemCard(
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (releaseDownloadUrl != null) {
                             Button(
                                 onClick = {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(releaseDownloadUrl)
+                                        android.net.Uri.parse(releaseDownloadUrl),
                                     ).apply {
                                         addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
@@ -830,21 +844,24 @@ private fun ReleaseItemCard(
                                         context.startActivity(intent)
                                     } catch (_: android.content.ActivityNotFoundException) {
                                         Toast.makeText(
-                                            context, R.string.no_browser_found, Toast.LENGTH_LONG
+                                            context,
+                                            R.string.no_browser_found,
+                                            Toast.LENGTH_LONG,
                                         ).show()
                                     }
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                                 contentPadding = PaddingValues(
-                                    horizontal = 16.dp, vertical = 6.dp
+                                    horizontal = 16.dp,
+                                    vertical = 6.dp,
                                 ),
-                                modifier = Modifier.height(34.dp)
+                                modifier = Modifier.height(34.dp),
                             ) {
                                 Text(
                                     text = if (releaseDownloadUrl32Bit != null) stringResource(R.string.browser_download_64) else stringResource(R.string.browser_download),
                                     fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
@@ -855,7 +872,7 @@ private fun ReleaseItemCard(
                                 onClick = {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(releaseDownloadUrl32Bit)
+                                        android.net.Uri.parse(releaseDownloadUrl32Bit),
                                     ).apply {
                                         addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
@@ -863,18 +880,23 @@ private fun ReleaseItemCard(
                                         context.startActivity(intent)
                                     } catch (_: android.content.ActivityNotFoundException) {
                                         Toast.makeText(
-                                            context, R.string.no_browser_found, Toast.LENGTH_LONG
+                                            context,
+                                            R.string.no_browser_found,
+                                            Toast.LENGTH_LONG,
                                         ).show()
                                     }
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(
-                                    horizontal = 12.dp, vertical = 6.dp
+                                    horizontal = 12.dp,
+                                    vertical = 6.dp,
                                 ),
-                                modifier = Modifier.height(34.dp)
+                                modifier = Modifier.height(34.dp),
                             ) {
                                 Text(
-                                    stringResource(R.string.browser_download_32), fontSize = 12.sp, color = AccentBlue
+                                    stringResource(R.string.browser_download_32),
+                                    fontSize = 12.sp,
+                                    color = AccentBlue,
                                 )
                             }
                         }

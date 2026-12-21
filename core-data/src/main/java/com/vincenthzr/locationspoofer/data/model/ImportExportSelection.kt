@@ -11,12 +11,12 @@ data class ImportExportSelection(
     val savedRoutes: Boolean = true,
     val appCoordinateSystems: Boolean = true,
     val settings: Boolean = true,
-    val apiKeys: Boolean = false
+    val apiKeys: Boolean = false,
 ) {
     /** 一项都没勾时不应该允许继续 */
     val hasAny: Boolean
         get() = locations || savedLocations || savedRoutes ||
-                appCoordinateSystems || settings || apiKeys
+            appCoordinateSystems || settings || apiKeys
 }
 
 /**
@@ -30,5 +30,5 @@ data class ImportExportCounts(
     val savedRoutes: Int = 0,
     val appCoordinateSystems: Int = 0,
     val settings: Int = 0,
-    val apiKeys: Int = 0
+    val apiKeys: Int = 0,
 )

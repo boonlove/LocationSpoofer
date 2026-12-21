@@ -90,7 +90,7 @@ class RoutePath(val points: List<LatLng>) {
             from.lat + (to.lat - from.lat) * ratio,
             from.lng + (to.lng - from.lng) * ratio,
             bearing,
-            arrived = false
+            arrived = false,
         )
     }
 }

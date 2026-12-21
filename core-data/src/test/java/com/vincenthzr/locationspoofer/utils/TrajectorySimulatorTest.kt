@@ -26,7 +26,7 @@ class TrajectorySimulatorTest {
             simModeName = "DRIVING",
             bearingDeg = 45f,
             currentTime = 1_000L,
-            enableJitter = false
+            enableJitter = false,
         )
         assertEquals(30.0, result.lat, 0.0)
         assertEquals(120.0, result.lng, 0.0)
@@ -50,7 +50,7 @@ class TrajectorySimulatorTest {
             simModeName = "DRIVING",
             bearingDeg = 0f,
             currentTime = (elapsedSec * 1000).toLong(),
-            enableJitter = false
+            enableJitter = false,
         )
 
         assertEquals(expectedLatDelta, result.lat, 1e-9)
@@ -75,7 +75,7 @@ class TrajectorySimulatorTest {
             simModeName = "DRIVING",
             bearingDeg = 90f,
             currentTime = (elapsedSec * 1000).toLong(),
-            enableJitter = false
+            enableJitter = false,
         )
 
         assertEquals(0.0, result.lat, 1e-9)
@@ -91,7 +91,7 @@ class TrajectorySimulatorTest {
             simModeName = "WALKING",
             bearingDeg = 10f,
             currentTime = 5_000L,
-            enableJitter = true
+            enableJitter = true,
         )
         assertTrue(result.accuracy in 2.0f..50.0f)
         assertTrue(result.altitude in 0.0..100.0)
@@ -103,7 +103,7 @@ class TrajectorySimulatorTest {
             points = listOf(RoutePoint(10.0, 20.0)),
             startTimestamp = 0L,
             simModeName = "DRIVING",
-            currentTime = 5_000L
+            currentTime = 5_000L,
         )
         assertEquals(10.0, single.lat, 0.0)
         assertEquals(20.0, single.lng, 0.0)
@@ -113,7 +113,7 @@ class TrajectorySimulatorTest {
             points = emptyList(),
             startTimestamp = 0L,
             simModeName = "DRIVING",
-            currentTime = 5_000L
+            currentTime = 5_000L,
         )
         assertEquals(0.0, empty.lat, 0.0)
         assertEquals(0.0, empty.lng, 0.0)
@@ -126,7 +126,7 @@ class TrajectorySimulatorTest {
             points = points,
             startTimestamp = 10_000L,
             simModeName = "DRIVING",
-            currentTime = 10_000L
+            currentTime = 10_000L,
         )
         assertEquals(10.0, result.lat, 0.0)
         assertEquals(20.0, result.lng, 0.0)
@@ -148,7 +148,7 @@ class TrajectorySimulatorTest {
             startTimestamp = 0L,
             simModeName = "DRIVING",
             currentTime = halfTimeMs,
-            enableJitter = false
+            enableJitter = false,
         )
         // 走了一段之后纬度应该介于 from 和 to 之间，且明显大于起点
         assertTrue(result.lat > from.lat)

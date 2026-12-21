@@ -1,12 +1,26 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.Extension
@@ -17,17 +31,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vincenthzr.locationspoofer.ui.BuildConfig
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.ui.BuildConfig
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
@@ -49,16 +71,15 @@ enum class BottomTab(val icon: ImageVector) {
     Location(Icons.Rounded.MyLocation),
     Route(Icons.Rounded.Route),
     Features(Icons.Rounded.Extension),
-    Info(Icons.Rounded.Settings);
+    Info(Icons.Rounded.Settings),
+    ;
 
     @Composable
-    fun getLabel(): String {
-        return when (this) {
-            Location -> stringResource(R.string.tab_location)
-            Route -> stringResource(R.string.tab_route)
-            Features -> stringResource(R.string.tab_features)
-            Info -> stringResource(R.string.tab_info)
-        }
+    fun getLabel(): String = when (this) {
+        Location -> stringResource(R.string.tab_location)
+        Route -> stringResource(R.string.tab_route)
+        Features -> stringResource(R.string.tab_features)
+        Info -> stringResource(R.string.tab_info)
     }
 }
 
@@ -76,13 +97,13 @@ enum class MainSubScreen {
     MotionRealism,
     BackgroundKeepAlive,
     EnvTokens,
-    SystemHookApps
+    SystemHookApps,
 }
 
 @Composable
 fun MainScaffoldScreen(
     viewModel: MainViewModel,
-    uiState: AppState
+    uiState: AppState,
 ) {
     val pageCount = BottomTab.values().size
     var selectedTab by remember { mutableIntStateOf(BottomTab.Location.ordinal) }
@@ -117,7 +138,7 @@ fun MainScaffoldScreen(
                 val ignoredVersion = viewModel.getIgnoredVersion()
                 if (isNewerVersion(
                         latestVersion,
-                        currentVersion
+                        currentVersion,
                     ) && latestVersion != ignoredVersion
                 ) {
                     showStartupUpdateDialog = true
@@ -165,56 +186,64 @@ fun MainScaffoldScreen(
                 AnimatedVisibility(
                     visible = currentSubScreen == MainSubScreen.None,
                     enter = fadeIn(tween(180)) + expandVertically(tween(180)),
-                    exit = fadeOut(tween(140)) + shrinkVertically(tween(140))
+                    exit = fadeOut(tween(140)) + shrinkVertically(tween(140)),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .padding(bottom = 14.dp),
-                        contentAlignment = Alignment.BottomCenter
+                        contentAlignment = Alignment.BottomCenter,
                     ) {
                         AndroidFloatingBottomBar(
                             selectedIndex = { selectedTab },
                             onSelected = selectPage,
                             backdrop = backdrop,
-                            tabsCount = pageCount
+                            tabsCount = pageCount,
                         ) {
                             BottomTab.values().forEachIndexed { index, tab ->
                                 val isSelected = selectedTab == index
                                 FloatingBottomBarItem(
                                     modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                                    onClick = { selectPage(index) }
+                                    onClick = { selectPage(index) },
                                 ) {
                                     val label = tab.getLabel()
                                     Icon(
                                         imageVector = tab.icon,
                                         contentDescription = label,
-                                        tint = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                                            alpha = if (isDark) 0.65f else 0.70f
-                                        ),
-                                        modifier = Modifier.size(22.dp)
+                                        tint = if (isSelected) {
+                                            AccentBlue
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface.copy(
+                                                alpha = if (isDark) 0.65f else 0.70f,
+                                            )
+                                        },
+                                        modifier = Modifier.size(22.dp),
                                     )
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                                            alpha = if (isDark) 0.65f else 0.70f
-                                        ),
-                                        maxLines = 1
+                                        color = if (isSelected) {
+                                            AccentBlue
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface.copy(
+                                                alpha = if (isDark) 0.65f else 0.70f,
+                                            )
+                                        },
+                                        maxLines = 1,
                                     )
                                 }
                             }
                         }
                     }
                 }
-            }
+            },
         ) { paddingValues ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(backdrop)
+                    .layerBackdrop(backdrop),
             ) {
                 // 底层地图层（定位与路线 Tab 共享）
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -235,8 +264,8 @@ fun MainScaffoldScreen(
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.ConfirmMapPoint(
                                             lat,
-                                            lng
-                                        )
+                                            lng,
+                                        ),
                                     )
                                 }
                             }
@@ -245,18 +274,18 @@ fun MainScaffoldScreen(
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.MapPointMoved(
                                             lat,
-                                            lng
-                                        )
+                                            lng,
+                                        ),
                                     )
                                 }
                             }
-                        }
+                        },
                     )
 
                     // 定位选点十字准心（仅在定位 Tab 显示）
                     AnimatedVisibility(
                         visible = selectedTab == 0,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center),
                     ) {
                         Icon(
                             Icons.Rounded.AddLocationAlt,
@@ -264,7 +293,7 @@ fun MainScaffoldScreen(
                             tint = AccentBlue,
                             modifier = Modifier
                                 .size(36.dp)
-                                .padding(bottom = 16.dp)
+                                .padding(bottom = 16.dp),
                         )
                     }
                 }
@@ -278,33 +307,35 @@ fun MainScaffoldScreen(
                             slideInHorizontally(
                                 animationSpec = tween(
                                     300,
-                                    easing = FastOutSlowInEasing
-                                )
+                                    easing = FastOutSlowInEasing,
+                                ),
                             ) { width -> width }
                                 .togetherWith(
                                     slideOutHorizontally(
                                         animationSpec = tween(
                                             300,
-                                            easing = FastOutSlowInEasing
-                                        )
-                                    ) { width -> -width })
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                    ) { width -> -width },
+                                )
                         } else {
                             slideInHorizontally(
                                 animationSpec = tween(
                                     300,
-                                    easing = FastOutSlowInEasing
-                                )
+                                    easing = FastOutSlowInEasing,
+                                ),
                             ) { width -> -width }
                                 .togetherWith(
                                     slideOutHorizontally(
                                         animationSpec = tween(
                                             300,
-                                            easing = FastOutSlowInEasing
-                                        )
-                                    ) { width -> width })
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                    ) { width -> width },
+                                )
                         }
                     },
-                    label = "main_tabs_transition"
+                    label = "main_tabs_transition",
                 ) { targetTab ->
                     when (targetTab) {
                         BottomTab.Location.ordinal -> com.vincenthzr.locationspoofer.ui.screen.tabs.LocationTab(
@@ -312,7 +343,7 @@ fun MainScaffoldScreen(
                             uiState = uiState,
                             mapController = mapController,
                             onCollectionRouteSelected = { selectedTab = BottomTab.Route.ordinal },
-                            tabBarHeight = paddingValues.calculateBottomPadding()
+                            tabBarHeight = paddingValues.calculateBottomPadding(),
                         )
 
                         BottomTab.Route.ordinal -> com.vincenthzr.locationspoofer.ui.screen.tabs.RouteTab(
@@ -320,7 +351,7 @@ fun MainScaffoldScreen(
                             uiState = uiState,
                             mapController = mapController,
                             isActive = true,
-                            bottomBarHeight = paddingValues.calculateBottomPadding()
+                            bottomBarHeight = paddingValues.calculateBottomPadding(),
                         )
 
                         BottomTab.Features.ordinal -> com.vincenthzr.locationspoofer.ui.screen.tabs.FeaturesTab(
@@ -332,7 +363,7 @@ fun MainScaffoldScreen(
                             },
                             onNavigateToScanner = { currentSubScreen = MainSubScreen.ScannerMap },
                             onNavigateToManageData = { currentSubScreen = MainSubScreen.ManageData },
-                            onNavigateToSystemHookApps = { currentSubScreen = MainSubScreen.SystemHookApps }
+                            onNavigateToSystemHookApps = { currentSubScreen = MainSubScreen.SystemHookApps },
                         )
 
                         BottomTab.Info.ordinal -> com.vincenthzr.locationspoofer.ui.screen.tabs.InfoTab(
@@ -348,7 +379,7 @@ fun MainScaffoldScreen(
                             onNavigateToVendorScheme = { currentSubScreen = MainSubScreen.VendorScheme },
                             onNavigateToMotionRealism = { currentSubScreen = MainSubScreen.MotionRealism },
                             onNavigateToBackgroundKeepAlive = { currentSubScreen = MainSubScreen.BackgroundKeepAlive },
-                            onNavigateToEnvTokens = { currentSubScreen = MainSubScreen.EnvTokens }
+                            onNavigateToEnvTokens = { currentSubScreen = MainSubScreen.EnvTokens },
                         )
                     }
                 }
@@ -361,106 +392,106 @@ fun MainScaffoldScreen(
             enter = slideInHorizontally(
                 tween(
                     300,
-                    easing = FastOutSlowInEasing
-                )
+                    easing = FastOutSlowInEasing,
+                ),
             ) { width -> width },
-            exit = slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { width -> width }
+            exit = slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { width -> width },
         ) {
             val subScreenToRender =
                 if (currentSubScreen != MainSubScreen.None) currentSubScreen else activeSubScreen
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(MaterialTheme.colorScheme.background),
             ) {
                 when (subScreenToRender) {
                     MainSubScreen.CoordinateConfig -> AppCoordinateScreen(
                         viewModel = viewModel,
                         uiState = uiState,
-                        onBack = { currentSubScreen = MainSubScreen.None }
+                        onBack = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.ScannerMap -> ScannerMapScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.ManageData -> ManageDataScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.Update -> UpdateScreen(
                         updateViewModel = updateViewModel,
                         viewModel = viewModel,
                         isDark = isDark,
-                        onBack = { currentSubScreen = MainSubScreen.None }
+                        onBack = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.LanguageSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.LanguageSettingsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.MapEngineSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.MapEngineSettingsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.SignatureAuth -> com.vincenthzr.locationspoofer.ui.screen.settings.SignatureAuthScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.RootDiagnostics -> com.vincenthzr.locationspoofer.ui.screen.settings.RootDiagnosticsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.MotionRealism -> com.vincenthzr.locationspoofer.ui.screen.settings.MotionRealismScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.VendorScheme -> com.vincenthzr.locationspoofer.ui.screen.settings.VendorSchemeScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.BackgroundKeepAlive -> com.vincenthzr.locationspoofer.ui.screen.settings.BackgroundKeepAliveScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.EnvTokens -> com.vincenthzr.locationspoofer.ui.screen.settings.EnvTokensScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None }
+                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.SystemHookApps -> SystemHookAppsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
-                        onBack = { currentSubScreen = MainSubScreen.None }
+                        onBack = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.None -> Unit
@@ -480,7 +511,7 @@ fun MainScaffoldScreen(
                 onIgnore = { version ->
                     viewModel.setIgnoredVersion(version)
                     showStartupUpdateDialog = false
-                }
+                },
             )
         }
     }

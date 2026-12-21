@@ -171,7 +171,7 @@ object MacVendorHelper {
         "f4:5c:89" to "Apple",
         "f4:f1:5a" to "Apple",
         "f4:f9:51" to "Apple",
-        "fc:25:3f" to "Apple"
+        "fc:25:3f" to "Apple",
     )
 
     fun getVendor(bssid: String?): String {
@@ -182,14 +182,15 @@ object MacVendorHelper {
         return vendorMap[oui] ?: "Unknown"
     }
 
-    fun frequencyToChannel(freq: Int): Int {
-        return when {
-            freq == 2484 -> 14
-            // 2.4GHz 信道 1 对应 2412MHz，不是 2407MHz——用 2407 会让每个信道号偏大 1，
-            // 且让 2472MHz(信道13) 和 2484MHz(信道14) 撞在一起都算成 14。
-            freq in 2412..2472 -> (freq - 2412) / 5 + 1
-            freq in 5170..5825 -> (freq - 5170) / 5 + 34
-            else -> 0
-        }
+    fun frequencyToChannel(freq: Int): Int = when {
+        freq == 2484 -> 14
+
+        // 2.4GHz 信道 1 对应 2412MHz，不是 2407MHz——用 2407 会让每个信道号偏大 1，
+        // 且让 2472MHz(信道13) 和 2484MHz(信道14) 撞在一起都算成 14。
+        freq in 2412..2472 -> (freq - 2412) / 5 + 1
+
+        freq in 5170..5825 -> (freq - 5170) / 5 + 34
+
+        else -> 0
     }
 }

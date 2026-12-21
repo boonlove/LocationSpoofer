@@ -19,7 +19,7 @@ class GaitTemplate(
     val y: FloatArray,
     val z: FloatArray,
     val cadenceSpm: Int,
-    val strideCount: Int
+    val strideCount: Int,
 ) {
     init {
         require(x.size == SAMPLES && y.size == SAMPLES && z.size == SAMPLES)

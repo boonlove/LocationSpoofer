@@ -2,19 +2,19 @@ package com.vincenthzr.locationspoofer.viewmodel
 
 import android.content.Context
 import android.widget.Toast
-import java.util.Locale
 import androidx.lifecycle.viewModelScope
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.location.AMapLocationClientOption
 import com.vincenthzr.locationspoofer.ui.R
+import java.util.Locale
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 // MainViewModel 的当前位置获取、原生定位回退与模拟能力评估相关扩展函数
@@ -35,11 +35,13 @@ internal fun MainViewModel.fetchCurrentLocation(ctx: Context, forceCallback: ((D
             fallbackToNativeLocation(ctx, forceCallback, true)
             return@launch
         }
-        client.setLocationOption(AMapLocationClientOption().apply {
-            locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy
-            isOnceLocation = true
-            isNeedAddress = false // 禁用逆地理编码，防止因未开通Web服务导致 SERVICE_NOT_EXIST 鉴权错误
-        })
+        client.setLocationOption(
+            AMapLocationClientOption().apply {
+                locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy
+                isOnceLocation = true
+                isNeedAddress = false // 禁用逆地理编码，防止因未开通Web服务导致 SERVICE_NOT_EXIST 鉴权错误
+            },
+        )
         client.setLocationListener { loc ->
             if (loc != null && loc.errorCode == 0) {
                 if (_uiState.value.longitudeInput.isEmpty() || _uiState.value.latitudeInput.isEmpty() || forceCallback != null) {
@@ -47,7 +49,7 @@ internal fun MainViewModel.fetchCurrentLocation(ctx: Context, forceCallback: ((D
                         it.copy(
                             latitudeInput = String.format("%.6f", loc.latitude),
                             longitudeInput = String.format("%.6f", loc.longitude),
-                            showCoordinateError = false
+                            showCoordinateError = false,
                         )
                     }
                     forceCallback?.invoke(loc.latitude, loc.longitude)
@@ -64,11 +66,10 @@ internal fun MainViewModel.fetchCurrentLocation(ctx: Context, forceCallback: ((D
 }
 
 @android.annotation.SuppressLint("MissingPermission")
-
 private fun MainViewModel.fallbackToNativeLocation(
     ctx: Context,
     forceCallback: ((Double, Double) -> Unit)?,
-    convertToGcj: Boolean
+    convertToGcj: Boolean,
 ) {
     try {
         val locationManager =
@@ -87,7 +88,7 @@ private fun MainViewModel.fallbackToNativeLocation(
             android.widget.Toast.makeText(
                 ctx,
                 ctx.getString(com.vincenthzr.locationspoofer.ui.R.string.waiting_gps_signal),
-                android.widget.Toast.LENGTH_LONG
+                android.widget.Toast.LENGTH_LONG,
             ).show()
         }
 
@@ -97,7 +98,7 @@ private fun MainViewModel.fallbackToNativeLocation(
                     android.widget.Toast.makeText(
                         ctx,
                         ctx.getString(com.vincenthzr.locationspoofer.ui.R.string.native_location_success),
-                        android.widget.Toast.LENGTH_SHORT
+                        android.widget.Toast.LENGTH_SHORT,
                     ).show()
                 }
                 applyNativeLocation(ctx, location, forceCallback, convertToGcj)
@@ -107,7 +108,7 @@ private fun MainViewModel.fallbackToNativeLocation(
             override fun onStatusChanged(
                 provider: String?,
                 status: Int,
-                extras: android.os.Bundle?
+                extras: android.os.Bundle?,
             ) {
             }
 
@@ -117,14 +118,14 @@ private fun MainViewModel.fallbackToNativeLocation(
         locationManager.requestSingleUpdate(
             provider,
             listener,
-            android.os.Looper.getMainLooper()
+            android.os.Looper.getMainLooper(),
         )
     } catch (e: SecurityException) {
         if (forceCallback != null) {
             android.widget.Toast.makeText(
                 ctx,
                 ctx.getString(com.vincenthzr.locationspoofer.ui.R.string.location_permission_denied),
-                android.widget.Toast.LENGTH_SHORT
+                android.widget.Toast.LENGTH_SHORT,
             ).show()
         }
     } catch (e: Exception) {
@@ -136,7 +137,7 @@ private fun MainViewModel.applyNativeLocation(
     ctx: Context,
     location: android.location.Location,
     forceCallback: ((Double, Double) -> Unit)?,
-    convertToGcj: Boolean
+    convertToGcj: Boolean,
 ) {
     var finalLat = location.latitude
     var finalLng = location.longitude
@@ -156,7 +157,7 @@ private fun MainViewModel.applyNativeLocation(
             it.copy(
                 latitudeInput = String.format("%.6f", finalLat),
                 longitudeInput = String.format("%.6f", finalLng),
-                showCoordinateError = false
+                showCoordinateError = false,
             )
         }
         forceCallback?.invoke(finalLat, finalLng)
@@ -177,20 +178,29 @@ internal suspend fun MainViewModel.fetchRealLocationSilent(ctx: Context): Pair<D
                 return@suspendCancellableCoroutine
             }
             fun closeClient() {
-                runCatching { client.stopLocation(); client.onDestroy() }
+                runCatching {
+                    client.stopLocation()
+                    client.onDestroy()
+                }
             }
             cont.invokeOnCancellation { closeClient() }
-            client.setLocationOption(AMapLocationClientOption().apply {
-                locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy
-                isOnceLocation = true
-                isNeedAddress = false
-            })
+            client.setLocationOption(
+                AMapLocationClientOption().apply {
+                    locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy
+                    isOnceLocation = true
+                    isNeedAddress = false
+                },
+            )
             client.setLocationListener { location ->
                 closeClient()
                 if (cont.isActive) {
-                    cont.resume(if (location != null && location.errorCode == 0) {
-                        location.latitude to location.longitude
-                    } else null)
+                    cont.resume(
+                        if (location != null && location.errorCode == 0) {
+                            location.latitude to location.longitude
+                        } else {
+                            null
+                        },
+                    )
                 }
             }
             if (cont.isActive) client.startLocation() else closeClient()
@@ -202,7 +212,7 @@ internal suspend fun MainViewModel.fetchRealLocationSilent(ctx: Context): Pair<D
 @android.annotation.SuppressLint("MissingPermission")
 private suspend fun MainViewModel.fallbackToNativeLocationSilent(
     ctx: Context,
-    convertToGcj: Boolean
+    convertToGcj: Boolean,
 ): Pair<Double, Double>? = withTimeoutOrNull(5_000) {
     suspendCancellableCoroutine { cont ->
         val locationManager = ctx.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
@@ -211,7 +221,9 @@ private suspend fun MainViewModel.fallbackToNativeLocationSilent(
         try {
             val provider = when {
                 locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER) -> android.location.LocationManager.NETWORK_PROVIDER
+
                 locationManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) -> android.location.LocationManager.GPS_PROVIDER
+
                 else -> {
                     cont.resume(null)
                     return@suspendCancellableCoroutine
@@ -245,13 +257,13 @@ private suspend fun MainViewModel.fallbackToNativeLocationSilent(
 internal fun MainViewModel.isLocationEnabled(ctx: Context): Boolean {
     val locationManager = ctx.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
     return locationManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
-            locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
+        locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
 }
 
 private fun MainViewModel.getNativeConverted(
     ctx: Context,
     location: android.location.Location,
-    convertToGcj: Boolean
+    convertToGcj: Boolean,
 ): Pair<Double, Double> {
     var finalLat = location.latitude
     var finalLng = location.longitude
@@ -303,7 +315,7 @@ internal fun MainViewModel.evaluateMockCapabilities() {
                 collectedCellJson = "[]",
                 collectedBluetoothJson = "[]",
                 wifiApCount = 0,
-                wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE
+                wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
             )
         }
         return
@@ -332,7 +344,7 @@ internal fun MainViewModel.selectCollectedLocation(locationId: Long) {
                     longitudeInput = record.location.lng.toString(),
                     selectedCollectionRouteId = null,
                     pinnedCollectedLocationId = locationId,
-                    pinnedLocationName = name
+                    pinnedLocationName = name,
                 )
             }
             evaluateMockCapabilitiesSuspend(record.location.lat, record.location.lng)
@@ -345,7 +357,7 @@ internal fun MainViewModel.clearPinnedCollectedLocation() {
     _uiState.update {
         it.copy(
             pinnedCollectedLocationId = null,
-            pinnedLocationName = null
+            pinnedLocationName = null,
         )
     }
     evaluateMockCapabilities()
@@ -355,9 +367,9 @@ private fun MainViewModel.calculateDistanceMeters(lat1: Double, lng1: Double, la
     val dLat = Math.toRadians(lat2 - lat1)
     val dLng = Math.toRadians(lng2 - lng1)
     val a = kotlin.math.sin(dLat / 2).let { it * it } +
-            kotlin.math.cos(Math.toRadians(lat1)) *
-            kotlin.math.cos(Math.toRadians(lat2)) *
-            kotlin.math.sin(dLng / 2).let { it * it }
+        kotlin.math.cos(Math.toRadians(lat1)) *
+        kotlin.math.cos(Math.toRadians(lat2)) *
+        kotlin.math.sin(dLng / 2).let { it * it }
     return 2 * 6378137.0 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
 }
 
@@ -380,7 +392,7 @@ internal suspend fun MainViewModel.evaluateMockCapabilitiesSuspend(lat: Double, 
                     _uiState.update {
                         it.copy(
                             pinnedCollectedLocationId = null,
-                            pinnedLocationName = null
+                            pinnedLocationName = null,
                         )
                     }
                 }
@@ -391,7 +403,7 @@ internal suspend fun MainViewModel.evaluateMockCapabilitiesSuspend(lat: Double, 
                 _uiState.update {
                     it.copy(
                         pinnedCollectedLocationId = null,
-                        pinnedLocationName = null
+                        pinnedLocationName = null,
                     )
                 }
             }
@@ -421,7 +433,7 @@ internal suspend fun MainViewModel.evaluateMockCapabilitiesSuspend(lat: Double, 
                     collectedCellJson = "[]",
                     collectedBluetoothJson = "[]",
                     wifiApCount = 0,
-                    wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE
+                    wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
                 )
             }
         } else {
@@ -458,18 +470,16 @@ internal suspend fun MainViewModel.evaluateMockCapabilitiesSuspend(lat: Double, 
                     collectedCellJson = cellJson,
                     collectedBluetoothJson = btJson,
                     wifiApCount = wifiCount,
-                    wifiLoadStatus = if (hasW) com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.DONE else com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE
+                    wifiLoadStatus = if (hasW) com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.DONE else com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
                 )
             }
         }
     }
 }
 
-internal suspend fun MainViewModel.hasLocalWifiWithin50m(lat: Double, lng: Double): Boolean =
-    environmentRecordsAt(lat, lng).any { it.wifis.isNotEmpty() || it.connectedWifi != null }
+internal suspend fun MainViewModel.hasLocalWifiWithin50m(lat: Double, lng: Double): Boolean = environmentRecordsAt(lat, lng).any { it.wifis.isNotEmpty() || it.connectedWifi != null }
 
-internal suspend fun MainViewModel.hasLocalCellsWithin50m(lat: Double, lng: Double): Boolean =
-    environmentRecordsAt(lat, lng).any { it.cells.isNotEmpty() }
+internal suspend fun MainViewModel.hasLocalCellsWithin50m(lat: Double, lng: Double): Boolean = environmentRecordsAt(lat, lng).any { it.cells.isNotEmpty() }
 
 internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Double) {
     val settingsToken = settingsRepository.getWigleApiToken()
@@ -479,7 +489,7 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                 it.copy(
                     wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
                     wifiApCount = 0,
-                    canMockWifi = false
+                    canMockWifi = false,
                 )
             }
         }
@@ -510,7 +520,7 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                 put("ssid", firstSsid)
                 put(
                     "vendor",
-                    com.vincenthzr.locationspoofer.utils.MacVendorHelper.getVendor(firstBssid)
+                    com.vincenthzr.locationspoofer.utils.MacVendorHelper.getVendor(firstBssid),
                 )
                 put("level", -45)
                 put("frequency", 2412)
@@ -536,7 +546,7 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                     put("ssid", ssid)
                     put(
                         "vendor",
-                        com.vincenthzr.locationspoofer.utils.MacVendorHelper.getVendor(bssid)
+                        com.vincenthzr.locationspoofer.utils.MacVendorHelper.getVendor(bssid),
                     )
                     put("level", level)
                     put("capabilities", "[WPA2-PSK-CCMP][ESS]")
@@ -544,8 +554,8 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                     put(
                         "channel",
                         com.vincenthzr.locationspoofer.utils.MacVendorHelper.frequencyToChannel(
-                            freq
-                        )
+                            freq,
+                        ),
                     )
                 }
                 formattedNearby.put(itemObj)
@@ -569,10 +579,12 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                         "$latLngPrefix (${String.format("%.6f", lat)}, ${
                             String.format(
                                 "%.6f",
-                                lng
+                                lng,
                             )
                         })",
-                        null, null, null
+                        null,
+                        null,
+                        null,
                     )
                 }
             }
@@ -591,7 +603,7 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                     it.copy(
                         wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
                         wifiApCount = 0,
-                        canMockWifi = false
+                        canMockWifi = false,
                     )
                 }
             }
@@ -603,7 +615,7 @@ internal suspend fun MainViewModel.fetchWifiFromWigleSync(lat: Double, lng: Doub
                 it.copy(
                     wifiLoadStatus = com.vincenthzr.locationspoofer.data.model.WifiLoadStatus.IDLE,
                     wifiApCount = 0,
-                    canMockWifi = false
+                    canMockWifi = false,
                 )
             }
         }
@@ -642,10 +654,12 @@ internal suspend fun MainViewModel.fetchCellFromOpenCellIdSync(lat: Double, lng:
                         "$latLngPrefix (${String.format("%.6f", lat)}, ${
                             String.format(
                                 "%.6f",
-                                lng
+                                lng,
                             )
                         })",
-                        null, null, null
+                        null,
+                        null,
+                        null,
                     )
                 }
             }

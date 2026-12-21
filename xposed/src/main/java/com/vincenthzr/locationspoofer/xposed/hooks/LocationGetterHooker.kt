@@ -11,20 +11,17 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.BuildConfig
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
 
 /**
  * android.location.Location 对象各字段 getter 的伪造（坐标/精度/速度/航向/海拔/时间戳/mock 标志位等）。
@@ -36,7 +33,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getLatitude"
+            "getLatitude",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -44,10 +41,17 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             val thisObj = chain.thisObject
             val defaultSys = when {
                 thisObj != null && (thisObj.javaClass.name.contains("amap", ignoreCase = true) || thisObj.javaClass.name.contains("autonavi", ignoreCase = true)) -> "GCJ-02"
+
                 thisObj != null && thisObj.javaClass.name.contains("baidu", ignoreCase = true) -> "BD-09"
+
                 thisObj != null && thisObj.javaClass.name.contains("tencent", ignoreCase = true) -> "GCJ-02"
+
                 else -> {
-                    val provider = try { (thisObj as? android.location.Location)?.provider } catch (_: Throwable) { null }
+                    val provider = try {
+                        (thisObj as? android.location.Location)?.provider
+                    } catch (_: Throwable) {
+                        null
+                    }
                     when (provider?.lowercase()) {
                         "baidu" -> "BD-09"
                         else -> "WGS-84"
@@ -65,7 +69,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getLongitude"
+            "getLongitude",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -73,10 +77,17 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             val thisObj = chain.thisObject
             val defaultSys = when {
                 thisObj != null && (thisObj.javaClass.name.contains("amap", ignoreCase = true) || thisObj.javaClass.name.contains("autonavi", ignoreCase = true)) -> "GCJ-02"
+
                 thisObj != null && thisObj.javaClass.name.contains("baidu", ignoreCase = true) -> "BD-09"
+
                 thisObj != null && thisObj.javaClass.name.contains("tencent", ignoreCase = true) -> "GCJ-02"
+
                 else -> {
-                    val provider = try { (thisObj as? android.location.Location)?.provider } catch (_: Throwable) { null }
+                    val provider = try {
+                        (thisObj as? android.location.Location)?.provider
+                    } catch (_: Throwable) {
+                        null
+                    }
                     when (provider?.lowercase()) {
                         "baidu" -> "BD-09"
                         else -> "WGS-84"
@@ -94,7 +105,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getAccuracy"
+            "getAccuracy",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -110,7 +121,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "hasAccuracy"
+            "hasAccuracy",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig()
@@ -123,7 +134,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getSpeed"
+            "getSpeed",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -139,7 +150,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "hasSpeed"
+            "hasSpeed",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig()
@@ -152,7 +163,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getBearing"
+            "getBearing",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -168,7 +179,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "hasBearing"
+            "hasBearing",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig()
@@ -181,7 +192,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getAltitude"
+            "getAltitude",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -203,7 +214,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "hasAltitude"
+            "hasAltitude",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig()
@@ -245,7 +256,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "getTime"
+            "getTime",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
             val config = readConfig()
@@ -259,7 +270,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             XposedHelpers.hookMethod(
                 "android.location.Location",
                 classLoader,
-                "getElapsedRealtimeNanos"
+                "getElapsedRealtimeNanos",
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
                 val config = readConfig()
@@ -274,7 +285,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             XposedHelpers.hookMethod(
                 "android.location.Location",
                 classLoader,
-                "getElapsedRealtimeMillis"
+                "getElapsedRealtimeMillis",
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
                 val config = readConfig()
@@ -289,7 +300,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             XposedHelpers.hookMethod(
                 "android.location.Location",
                 classLoader,
-                "getElapsedRealtimeAgeMillis"
+                "getElapsedRealtimeAgeMillis",
             ) { chain, method ->
                 val config = readConfig()
                 if (config != null && config.optBoolean("active", false) && currentPkg.substringBefore(":") != BuildConfig.APPLICATION_ID) 0L else chain.proceed(chain.args.toTypedArray())
@@ -301,7 +312,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             XposedHelpers.hookMethod(
                 "android.location.Location",
                 classLoader,
-                "getExtras"
+                "getExtras",
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
                 val config = readConfig()
@@ -325,7 +336,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
         XposedHelpers.hookMethod(
             "android.location.Location",
             classLoader,
-            "isFromMockProvider"
+            "isFromMockProvider",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 
@@ -341,7 +352,7 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
             XposedHelpers.hookMethod(
                 "android.location.Location",
                 classLoader,
-                "isMock"
+                "isMock",
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
 
@@ -352,13 +363,15 @@ internal fun LocationHooker.hookLocationGetters(classLoader: ClassLoader, curren
 
                 return@hookMethod result
             }
-        } catch (e: Throwable) { /* API < 31 的系统没有此方法 */
+        } catch (e: Throwable) {
+            /* API < 31 的系统没有此方法 */
         }
-
 
         // ★ 拦截 getProvider：将 "mock" / "test" 提供者名隐藏，换成 "gps"
         XposedHelpers.hookMethod(
-            "android.location.Location", classLoader, "getProvider"
+            "android.location.Location",
+            classLoader,
+            "getProvider",
         ) { chain, method ->
             var result = chain.proceed(chain.args.toTypedArray())
 

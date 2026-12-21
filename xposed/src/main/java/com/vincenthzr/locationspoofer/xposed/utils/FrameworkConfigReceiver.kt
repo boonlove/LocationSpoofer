@@ -10,15 +10,17 @@ internal class FrameworkConfigReceiver(
     private val getPreferences: () -> SharedPreferences,
     private val readFile: (String) -> String,
     private val onConfig: (FrameworkConfigSnapshot) -> Unit,
-    private val onError: (Exception) -> Unit
+    private val onError: (Exception) -> Unit,
 ) : AutoCloseable {
     private val executor = Executors.newSingleThreadScheduledExecutor {
         Thread(it, "LocationSpoofer-ConfigReceiver").apply { isDaemon = true }
     }
+
     @Volatile private var closed = false
     private var preferences: SharedPreferences? = null
     private var lastSnapshot: String? = null
     private var lastErrorAt = 0L
+
     // Keep a strong reference: SharedPreferences implementations may store weak listeners.
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == null || key == FrameworkConfigChannel.SNAPSHOT_KEY) {

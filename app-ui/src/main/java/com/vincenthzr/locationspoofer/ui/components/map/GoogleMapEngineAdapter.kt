@@ -2,7 +2,9 @@ package com.vincenthzr.locationspoofer.ui.components.map
 
 import android.content.Context
 import android.os.Bundle
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -18,15 +20,15 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle
 import com.google.android.gms.maps.model.MarkerOptions as GMarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions as GPolylineOptions
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppMapType
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapMarker
 import com.vincenthzr.locationspoofer.ui.components.MarkerType
 
 class GMapControllerImpl(
     private val map: GoogleMap,
-    private val context: Context
+    private val context: Context,
 ) : AppMapController {
     private var isDarkMode: Boolean = false
     private var currentMapType: AppMapType = AppMapType.NORMAL
@@ -38,8 +40,8 @@ class GMapControllerImpl(
                 map.setMapStyle(
                     loadRawResourceStyle(
                         context,
-                        R.raw.map_style_dark
-                    )
+                        R.raw.map_style_dark,
+                    ),
                 )
             } else {
                 map.setMapStyle(null)
@@ -61,7 +63,7 @@ class GMapControllerImpl(
                     val wgs = gcj02ToWgs84(it.first, it.second)
                     add(GLatLng(wgs.first, wgs.second))
                 }
-            }
+            },
         )
     }
 
@@ -71,7 +73,7 @@ class GMapControllerImpl(
         radius: Double,
         fillColorInt: Int,
         strokeColorInt: Int,
-        strokeWidth: Float
+        strokeWidth: Float,
     ) {
         val wgs = gcj02ToWgs84(lat, lng)
         map.addCircle(
@@ -80,7 +82,7 @@ class GMapControllerImpl(
                 .radius(radius)
                 .fillColor(fillColorInt)
                 .strokeColor(strokeColorInt)
-                .strokeWidth(strokeWidth)
+                .strokeWidth(strokeWidth),
         )
     }
 
@@ -88,7 +90,7 @@ class GMapControllerImpl(
         lat: Double,
         lng: Double,
         title: String,
-        type: MarkerType
+        type: MarkerType,
     ): AppMapMarker {
         val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, title, type)
         val wgs = gcj02ToWgs84(lat, lng)
@@ -97,7 +99,7 @@ class GMapControllerImpl(
                 .position(GLatLng(wgs.first, wgs.second))
                 .title(title)
                 .icon(GBitmapDescriptorFactory.fromBitmap(bitmap))
-                .anchor(0.5f, 0.9f)
+                .anchor(0.5f, 0.9f),
         )
         return object : AppMapMarker {
             override fun setPosition(lat: Double, lng: Double) {
@@ -109,13 +111,16 @@ class GMapControllerImpl(
 
     override fun animateCamera(lat: Double, lng: Double, zoom: Float?) {
         val wgs = gcj02ToWgs84(lat, lng)
-        if (zoom != null) map.animateCamera(
-            GCameraUpdateFactory.newLatLngZoom(
-                GLatLng(wgs.first, wgs.second),
-                zoom
+        if (zoom != null) {
+            map.animateCamera(
+                GCameraUpdateFactory.newLatLngZoom(
+                    GLatLng(wgs.first, wgs.second),
+                    zoom,
+                ),
             )
-        )
-        else map.animateCamera(GCameraUpdateFactory.newLatLng(GLatLng(wgs.first, wgs.second)))
+        } else {
+            map.animateCamera(GCameraUpdateFactory.newLatLng(GLatLng(wgs.first, wgs.second)))
+        }
     }
 
     override fun fitBounds(points: List<Pair<Double, Double>>, padding: Int) {
@@ -127,7 +132,7 @@ class GMapControllerImpl(
         paddingLeft: Int,
         paddingTop: Int,
         paddingRight: Int,
-        paddingBottom: Int
+        paddingBottom: Int,
     ) {
         if (points.isEmpty()) return
         val builder = LatLngBounds.Builder()
@@ -144,8 +149,8 @@ class GMapControllerImpl(
                 map.animateCamera(
                     GCameraUpdateFactory.newLatLngBounds(
                         bounds,
-                        maxOf(paddingLeft, paddingRight, paddingTop, paddingBottom)
-                    )
+                        maxOf(paddingLeft, paddingRight, paddingTop, paddingBottom),
+                    ),
                 )
             }
         } catch (e: Exception) {
@@ -155,13 +160,16 @@ class GMapControllerImpl(
 
     override fun moveCamera(lat: Double, lng: Double, zoom: Float?) {
         val wgs = gcj02ToWgs84(lat, lng)
-        if (zoom != null) map.moveCamera(
-            GCameraUpdateFactory.newLatLngZoom(
-                GLatLng(wgs.first, wgs.second),
-                zoom
+        if (zoom != null) {
+            map.moveCamera(
+                GCameraUpdateFactory.newLatLngZoom(
+                    GLatLng(wgs.first, wgs.second),
+                    zoom,
+                ),
             )
-        )
-        else map.moveCamera(GCameraUpdateFactory.newLatLng(GLatLng(wgs.first, wgs.second)))
+        } else {
+            map.moveCamera(GCameraUpdateFactory.newLatLng(GLatLng(wgs.first, wgs.second)))
+        }
     }
 
     override val cameraTargetLat: Double?
@@ -258,9 +266,9 @@ fun GoogleMapViewContainer(
     context: Context,
     lifecycleOwner: LifecycleOwner,
     isDark: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
 ) {
     val gmapView = remember {
         GMapView(context).apply {
@@ -291,7 +299,10 @@ fun GoogleMapViewContainer(
     AndroidView(
         factory = {
             gmapView.apply {
-                setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
+                setOnTouchListener { v, _ ->
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    false
+                }
                 getMapAsync { map ->
                     val controller = GMapControllerImpl(map, context)
                     onControllerCreated(controller)
@@ -300,6 +311,6 @@ fun GoogleMapViewContainer(
                 }
             }
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }

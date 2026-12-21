@@ -2,13 +2,32 @@ package com.vincenthzr.locationspoofer.ui.screen.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +52,7 @@ import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 private fun DiagnosticItemRow(label: String, ok: Boolean, detail: String? = null) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.Top,
     ) {
         Icon(
             if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
@@ -41,7 +60,7 @@ private fun DiagnosticItemRow(label: String, ok: Boolean, detail: String? = null
             tint = if (ok) AccentGreen else Color(0xFFE53935),
             modifier = Modifier
                 .size(16.dp)
-                .padding(top = 1.dp)
+                .padding(top = 1.dp),
         )
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -49,13 +68,13 @@ private fun DiagnosticItemRow(label: String, ok: Boolean, detail: String? = null
                 text = label,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (!detail.isNullOrBlank()) {
                 Text(
                     text = detail,
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 )
             }
         }
@@ -66,14 +85,14 @@ private fun DiagnosticItemRow(label: String, ok: Boolean, detail: String? = null
 fun RootSetupTestResultDialog(
     result: RootSetupTestResult,
     isDark: Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             modifier = Modifier
@@ -81,16 +100,16 @@ fun RootSetupTestResultDialog(
                 .wrapContentHeight(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(22.dp)
+                    .padding(22.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     val overallOk = result.hasRoot && result.overallVerified
                     Box(
@@ -98,20 +117,20 @@ fun RootSetupTestResultDialog(
                             .size(40.dp)
                             .clip(RoundedCornerShape(13.dp))
                             .background((if (overallOk) AccentGreen else Color(0xFFE53935)).copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             if (overallOk) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
                             contentDescription = null,
                             tint = if (overallOk) AccentGreen else Color(0xFFE53935),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                     Text(
                         text = stringResource(R.string.root_test_result_title),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
 
@@ -122,26 +141,26 @@ fun RootSetupTestResultDialog(
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     DiagnosticItemRow(
                         label = stringResource(R.string.root_test_item_root),
                         ok = result.hasRoot,
-                        detail = result.idOutput.take(120)
+                        detail = result.idOutput.take(120),
                     )
                     DiagnosticItemRow(
                         label = stringResource(R.string.root_test_item_framework),
-                        ok = result.frameworkConnected
+                        ok = result.frameworkConnected,
                     )
                     DiagnosticItemRow(
                         label = stringResource(R.string.root_test_item_remote_config),
                         ok = result.remoteConfigAccessible,
-                        detail = stringResource(R.string.root_test_remote_config_detail)
+                        detail = stringResource(R.string.root_test_remote_config_detail),
                     )
                     DiagnosticItemRow(
                         label = stringResource(R.string.root_test_item_config_published),
                         ok = result.configPublished,
-                        detail = if (result.configPublished) null else stringResource(R.string.root_test_config_not_published)
+                        detail = if (result.configPublished) null else stringResource(R.string.root_test_config_not_published),
                     )
                 }
 
@@ -150,7 +169,7 @@ fun RootSetupTestResultDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
@@ -158,9 +177,13 @@ fun RootSetupTestResultDialog(
                             .height(42.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
-                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                    alpha = 0.05f
-                                )
+                                if (isDark) {
+                                    Color.White.copy(alpha = 0.08f)
+                                } else {
+                                    Color.Black.copy(
+                                        alpha = 0.05f,
+                                    )
+                                },
                             )
                             .noRippleClickable {
                                 val summary = buildString {
@@ -176,16 +199,16 @@ fun RootSetupTestResultDialog(
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.copied_to_clipboard),
-                                    Toast.LENGTH_SHORT
+                                    Toast.LENGTH_SHORT,
                                 ).show()
                             },
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = stringResource(R.string.copy_diagnostic_info),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                         )
                     }
 
@@ -195,12 +218,12 @@ fun RootSetupTestResultDialog(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(42.dp)
+                            .height(42.dp),
                     ) {
                         Text(
                             stringResource(R.string.close),
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -214,11 +237,11 @@ fun RestartHookedAppsConfirmDialog(
     apps: List<com.vincenthzr.locationspoofer.data.model.AppInfoItem>,
     isDark: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             modifier = Modifier
@@ -226,37 +249,37 @@ fun RestartHookedAppsConfirmDialog(
                 .wrapContentHeight(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(13.dp))
                             .background(Color(0xFFE53935).copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.RestartAlt,
                             contentDescription = null,
                             tint = Color(0xFFE53935),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                     Text(
                         text = stringResource(R.string.restart_hooked_apps_confirm_title),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
 
@@ -265,13 +288,13 @@ fun RestartHookedAppsConfirmDialog(
                         text = stringResource(R.string.restart_hooked_apps_empty),
                         fontSize = 13.5.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        lineHeight = 20.sp
+                        lineHeight = 20.sp,
                     )
                     Button(
                         onClick = onDismiss,
                         modifier = Modifier.fillMaxWidth().height(44.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                     ) {
                         Text(stringResource(R.string.close), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
@@ -280,20 +303,20 @@ fun RestartHookedAppsConfirmDialog(
                         text = stringResource(R.string.restart_hooked_apps_confirm_message, apps.size),
                         fontSize = 13.5.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        lineHeight = 20.sp
+                        lineHeight = 20.sp,
                     )
 
                     Text(
                         text = apps.joinToString("、") { it.appName },
                         fontSize = 12.5.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                        lineHeight = 18.sp
+                        lineHeight = 18.sp,
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
@@ -301,18 +324,22 @@ fun RestartHookedAppsConfirmDialog(
                                 .height(42.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                        alpha = 0.05f
-                                    )
+                                    if (isDark) {
+                                        Color.White.copy(alpha = 0.08f)
+                                    } else {
+                                        Color.Black.copy(
+                                            alpha = 0.05f,
+                                        )
+                                    },
                                 )
                                 .noRippleClickable(onDismiss),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = stringResource(R.string.cancel),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             )
                         }
 
@@ -322,12 +349,12 @@ fun RestartHookedAppsConfirmDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1.2f)
-                                .height(42.dp)
+                                .height(42.dp),
                         ) {
                             Text(
                                 stringResource(R.string.restart_hooked_apps_confirm_button),
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }

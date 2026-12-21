@@ -11,11 +11,10 @@ class AltitudeModelTest {
     private val t0 = 1_789_398_037_217L
 
     /** 沿正东方向每隔 stepM 采样一次海拔 */
-    private fun profile(variation: Double, drift: Double, lengthM: Double, stepM: Double, epochMs: Long = t0): List<Double> =
-        (0..(lengthM / stepM).toInt()).map {
-            val p = GeoMath.destination(start, 90.0, it * stepM)
-            AltitudeModel.altitude(50.0, variation, drift, p.lat, p.lng, epochMs)
-        }
+    private fun profile(variation: Double, drift: Double, lengthM: Double, stepM: Double, epochMs: Long = t0): List<Double> = (0..(lengthM / stepM).toInt()).map {
+        val p = GeoMath.destination(start, 90.0, it * stepM)
+        AltitudeModel.altitude(50.0, variation, drift, p.lat, p.lng, epochMs)
+    }
 
     @Test
     fun `zero variation keeps the altitude fixed`() {

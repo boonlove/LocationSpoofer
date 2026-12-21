@@ -11,30 +11,22 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks.network
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.Member
-import java.lang.reflect.Method
-import java.lang.reflect.Proxy
-import java.lang.reflect.InvocationHandler
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 import java.lang.reflect.Array as ReflectArray
-import kotlin.math.*
-import io.github.libxposed.api.*
 
 /**
  * Wi-Fi 环境伪造模块入口，以及 WifiManager.getScanResults() 扫描结果伪造。
  */
 internal fun LocationHooker.hookWifiEnvironment(
     classLoader: ClassLoader,
-    isCoreSystemProcess: Boolean = false
+    isCoreSystemProcess: Boolean = false,
 ) {
     hookWifiScanResults(classLoader)
     hookWifiConnectionInfo(classLoader, isCoreSystemProcess)
@@ -52,20 +44,24 @@ internal fun LocationHooker.hookWifiScanResults(classLoader: ClassLoader) {
         "[ESS]",
         "[WPA2-PSK-CCMP][RSN-PSK-CCMP][ESS][WPS]",
         "[WPA2-SAE-CCMP][RSN-SAE-CCMP][ESS]",
-        "[WPA2-PSK+SAE-CCMP][RSN-PSK+SAE-CCMP][ESS]"
+        "[WPA2-PSK+SAE-CCMP][RSN-PSK+SAE-CCMP][ESS]",
     )
 
     // Wi-Fi 扫描结果伪造 (getScanResults)
     try {
         XposedHelpers.hookMethod(
-            "android.net.wifi.WifiManager", classLoader, "getScanResults"
+            "android.net.wifi.WifiManager",
+            classLoader,
+            "getScanResults",
         ) { chain, method ->
             val config = readConfig() ?: return@hookMethod chain.proceed(chain.args.toTypedArray())
             if (!config.optBoolean(
                     "active",
-                    false
+                    false,
                 )
-            ) return@hookMethod chain.proceed(chain.args.toTypedArray())
+            ) {
+                return@hookMethod chain.proceed(chain.args.toTypedArray())
+            }
             val fakeList = java.util.ArrayList<Any>()
             val mockWifi = config.optBoolean("mock_wifi", true)
             val wifiObj = if (mockWifi) config.optJSONObject("wifi_json") else null
@@ -89,18 +85,20 @@ internal fun LocationHooker.hookWifiScanResults(classLoader: ClassLoader) {
                         val level = wifi.optInt("level", -65)
                         XposedHelpers.setIntField(fakeScanResult, "level", level)
                         XposedHelpers.setIntField(
-                            fakeScanResult, "frequency",
-                            wifi.optInt("frequency", 2412)
+                            fakeScanResult,
+                            "frequency",
+                            wifi.optInt("frequency", 2412),
                         )
                         XposedHelpers.setObjectField(
-                            fakeScanResult, "capabilities",
-                            wifi.optString("capabilities", realCapabilities.random())
+                            fakeScanResult,
+                            "capabilities",
+                            wifi.optString("capabilities", realCapabilities.random()),
                         )
                         // 适配 ColorOS / OxygenOS / HyperOS: 必须初始化 informationElements 和 radioChainInfos，否则 ColorOS OplusWifiScanStatistics 会报 NPE 导致 system_server 崩溃重启进入安全模式
                         try {
                             val ieClass = XposedHelpers.findClassIfExists(
                                 "android.net.wifi.ScanResult\$InformationElement",
-                                classLoader
+                                classLoader,
                             )
                             if (ieClass != null) {
                                 val emptyIeArray = ReflectArray.newInstance(ieClass, 0)
@@ -111,7 +109,7 @@ internal fun LocationHooker.hookWifiScanResults(classLoader: ClassLoader) {
                         try {
                             val rciClass = XposedHelpers.findClassIfExists(
                                 "android.net.wifi.ScanResult\$RadioChainInfo",
-                                classLoader
+                                classLoader,
                             )
                             if (rciClass != null) {
                                 val emptyRciArray = ReflectArray.newInstance(rciClass, 0)
@@ -122,8 +120,9 @@ internal fun LocationHooker.hookWifiScanResults(classLoader: ClassLoader) {
                         try {
                             val offsetNanos = (rng.nextInt(200_000) * 1000L)
                             XposedHelpers.setLongField(
-                                fakeScanResult, "timestamp",
-                                (baseTimestamp - offsetNanos) / 1000
+                                fakeScanResult,
+                                "timestamp",
+                                (baseTimestamp - offsetNanos) / 1000,
                             )
                         } catch (e: Throwable) {
                         }
@@ -157,8 +156,12 @@ internal fun LocationHooker.hookWifiScanResults(classLoader: ClassLoader) {
                             fakeWifi.put("ssid", "WIFI_${random.nextInt(9000) + 1000}")
                             val bssid = String.format(
                                 "%02x:%02x:%02x:%02x:%02x:%02x",
-                                random.nextInt(256), random.nextInt(256), random.nextInt(256),
-                                random.nextInt(256), random.nextInt(256), random.nextInt(256)
+                                random.nextInt(256),
+                                random.nextInt(256),
+                                random.nextInt(256),
+                                random.nextInt(256),
+                                random.nextInt(256),
+                                random.nextInt(256),
                             )
                             fakeWifi.put("bssid", bssid)
                             fakeWifi.put("level", -40 - random.nextInt(50))
@@ -167,7 +170,8 @@ internal fun LocationHooker.hookWifiScanResults(classLoader: ClassLoader) {
                             addFakeScanResult(fakeWifi)
                         }
                     }
-                } catch (e: Throwable) { /* 忽略 */
+                } catch (e: Throwable) {
+                    /* 忽略 */
                 }
             }
             return@hookMethod fakeList

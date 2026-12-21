@@ -5,8 +5,7 @@ import org.junit.Test
 
 class RomRulesTest {
 
-    private fun profile(manufacturer: String, brand: String = manufacturer, release: String = "15", prop: Pair<String, String>? = null) =
-        VendorProfile(manufacturer, brand, "model", "device", 35, release, listOfNotNull(prop).toMap())
+    private fun profile(manufacturer: String, brand: String = manufacturer, release: String = "15", prop: Pair<String, String>? = null) = VendorProfile(manufacturer, brand, "model", "device", 35, release, listOfNotNull(prop).toMap())
 
     @Test
     fun `recognizes each rom family by its own properties`() {

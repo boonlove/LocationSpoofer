@@ -14,7 +14,7 @@ object MapCoverageHelper {
         controller: AppMapController,
         locations: List<LocationRecord>,
         centerLat: Double? = null,
-        centerLng: Double? = null
+        centerLng: Double? = null,
     ) {
         if (locations.isEmpty()) return
 
@@ -27,7 +27,7 @@ object MapCoverageHelper {
                 centerLat = centerLat,
                 centerLng = centerLng,
                 maxCircles = 180,
-                minDistanceMeters = 30.0
+                minDistanceMeters = 30.0,
             )
         } else {
             locations
@@ -43,7 +43,7 @@ object MapCoverageHelper {
         centerLat: Double?,
         centerLng: Double?,
         maxCircles: Int,
-        minDistanceMeters: Double
+        minDistanceMeters: Double,
     ): List<LocationRecord> {
         val sortedList = if (centerLat != null && centerLng != null) {
             locations.sortedBy { loc ->

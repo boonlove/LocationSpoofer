@@ -1,11 +1,22 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -14,9 +25,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppInfoItem
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
@@ -45,16 +65,15 @@ private enum class CoordinateFilterTab {
     All,
     Customized,
     UserApps,
-    SystemApps;
+    SystemApps,
+    ;
 
     @Composable
-    fun getLabel(customCount: Int): String {
-        return when (this) {
-            All -> stringResource(R.string.tab_all)
-            Customized -> stringResource(R.string.customized_count_format, customCount)
-            UserApps -> stringResource(R.string.tab_user_apps)
-            SystemApps -> stringResource(R.string.tab_system_apps)
-        }
+    fun getLabel(customCount: Int): String = when (this) {
+        All -> stringResource(R.string.tab_all)
+        Customized -> stringResource(R.string.customized_count_format, customCount)
+        UserApps -> stringResource(R.string.tab_user_apps)
+        SystemApps -> stringResource(R.string.tab_system_apps)
     }
 }
 
@@ -62,7 +81,7 @@ private enum class CoordinateFilterTab {
 fun AppCoordinateScreen(
     viewModel: MainViewModel,
     uiState: AppState,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(CoordinateFilterTab.All) }
@@ -82,8 +101,8 @@ fun AppCoordinateScreen(
         remember(uiState.hookedApps, searchQuery, selectedFilter, uiState.appCoordinateSystems) {
             uiState.hookedApps.filter { app ->
                 val matchesSearch = searchQuery.isBlank() ||
-                        app.appName.contains(searchQuery, ignoreCase = true) ||
-                        app.packageName.contains(searchQuery, ignoreCase = true)
+                    app.appName.contains(searchQuery, ignoreCase = true) ||
+                    app.packageName.contains(searchQuery, ignoreCase = true)
 
                 if (!matchesSearch) return@filter false
 
@@ -101,19 +120,19 @@ fun AppCoordinateScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             // 顶部导航栏（独立圆形返回按键 + 标题）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 // 独立立体圆形返回胶囊
                 Box(
@@ -124,19 +143,23 @@ fun AppCoordinateScreen(
                         .background(if (isDark) Color(0xFF22272E) else Color.White)
                         .border(
                             width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
-                            ),
-                            shape = CircleShape
+                            color = if (isDark) {
+                                Color.White.copy(alpha = 0.14f)
+                            } else {
+                                Color(
+                                    0xFFE5E8EC,
+                                )
+                            },
+                            shape = CircleShape,
                         )
                         .noRippleClickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(21.dp),
                     )
                 }
 
@@ -147,12 +170,12 @@ fun AppCoordinateScreen(
                         text = stringResource(R.string.custom_coordinate_algo),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.app_coord_subtitle),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -161,7 +184,7 @@ fun AppCoordinateScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -171,19 +194,23 @@ fun AppCoordinateScreen(
                         .background(if (isDark) Color(0xFF22272E) else Color.White)
                         .border(
                             width = 0.8.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(
-                                alpha = 0.05f
-                            ),
-                            shape = RoundedCornerShape(14.dp)
+                            color = if (isDark) {
+                                Color.White.copy(alpha = 0.10f)
+                            } else {
+                                Color.Black.copy(
+                                    alpha = 0.05f,
+                                )
+                            },
+                            shape = RoundedCornerShape(14.dp),
                         )
                         .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         Icons.Rounded.Search,
                         contentDescription = null,
                         tint = AccentBlue,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(10.dp))
                     BasicTextField(
@@ -192,7 +219,7 @@ fun AppCoordinateScreen(
                         textStyle = TextStyle(
                             fontSize = 13.5.sp,
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         ),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -201,11 +228,11 @@ fun AppCoordinateScreen(
                                 Text(
                                     text = stringResource(R.string.search_app_hint),
                                     fontSize = 13.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                                 )
                             }
                             innerTextField()
-                        }
+                        },
                     )
                     if (searchQuery.isNotEmpty()) {
                         Box(
@@ -214,13 +241,13 @@ fun AppCoordinateScreen(
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                                 .noRippleClickable { searchQuery = "" },
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Close,
                                 null,
                                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(12.dp),
                             )
                         }
                     }
@@ -233,7 +260,7 @@ fun AppCoordinateScreen(
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(CoordinateFilterTab.values()) { tab ->
                     val isSelected = selectedFilter == tab
@@ -243,20 +270,28 @@ fun AppCoordinateScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .background(
-                                if (isSelected) AccentBlue
-                                else if (isDark) Color.White.copy(alpha = 0.06f)
-                                else Color.Black.copy(alpha = 0.04f)
+                                if (isSelected) {
+                                    AccentBlue
+                                } else if (isDark) {
+                                    Color.White.copy(alpha = 0.06f)
+                                } else {
+                                    Color.Black.copy(alpha = 0.04f)
+                                },
                             )
                             .noRippleClickable { selectedFilter = tab }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         Text(
                             text = label,
                             fontSize = 12.5.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.7f
-                            )
+                            color = if (isSelected) {
+                                Color.White
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(
+                                    alpha = 0.7f,
+                                )
+                            },
                         )
                     }
                 }
@@ -268,40 +303,44 @@ fun AppCoordinateScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(32.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(
-                                    if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(
-                                        alpha = 0.03f
-                                    )
+                                    if (isDark) {
+                                        Color.White.copy(alpha = 0.05f)
+                                    } else {
+                                        Color.Black.copy(
+                                            alpha = 0.03f,
+                                        )
+                                    },
                                 ),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.SearchOff,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(32.dp),
                             )
                         }
                         Text(
                             text = stringResource(R.string.no_hooked_apps),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(R.string.search_no_match_hint),
                             fontSize = 12.5.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                         )
                     }
                 }
@@ -309,7 +348,7 @@ fun AppCoordinateScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxWidth(),
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -317,9 +356,9 @@ fun AppCoordinateScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 24.dp
+                            bottom = 24.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(appsToShow, key = { it.packageName }) { app ->
                             val currentSys = uiState.appCoordinateSystems[app.packageName]
@@ -327,7 +366,7 @@ fun AppCoordinateScreen(
                                 appInfo = app,
                                 currentCoordinateSystem = currentSys,
                                 isDark = isDark,
-                                onClick = { selectedApp = app }
+                                onClick = { selectedApp = app },
                             )
                         }
                     }
@@ -344,10 +383,10 @@ fun AppCoordinateScreen(
                                         AppColors.background(isDark),
                                         AppColors.background(isDark).copy(alpha = 0.85f),
                                         AppColors.background(isDark).copy(alpha = 0.40f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
                     )
                 }
             }
@@ -364,7 +403,7 @@ fun AppCoordinateScreen(
             onSelect = { sys ->
                 viewModel.setAppCoordinateSystem(app.packageName, sys)
                 selectedApp = null
-            }
+            },
         )
     }
 }
@@ -374,7 +413,7 @@ private fun AppItemCard(
     appInfo: AppInfoItem,
     currentCoordinateSystem: String?,
     isDark: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     val isCustom = currentCoordinateSystem != null
     val displaySystem = currentCoordinateSystem ?: "AUTO"
@@ -384,11 +423,11 @@ private fun AppItemCard(
             .fillMaxWidth()
             .noRippleClickable(onClick = onClick),
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // 应用图标
             Box(
@@ -396,15 +435,19 @@ private fun AppItemCard(
                     .size(46.dp)
                     .clip(RoundedCornerShape(13.dp))
                     .background(
-                        if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(
-                            alpha = 0.03f
-                        )
+                        if (isDark) {
+                            Color.White.copy(alpha = 0.05f)
+                        } else {
+                            Color.Black.copy(
+                                alpha = 0.03f,
+                            )
+                        },
                     ),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 AppIconImage(
                     packageName = appInfo.packageName,
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.size(38.dp),
                 )
             }
 
@@ -414,7 +457,7 @@ private fun AppItemCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
                         text = appInfo.appName,
@@ -422,23 +465,27 @@ private fun AppItemCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (appInfo.isSystem) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
-                                    if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                        alpha = 0.05f
-                                    )
+                                    if (isDark) {
+                                        Color.White.copy(alpha = 0.08f)
+                                    } else {
+                                        Color.Black.copy(
+                                            alpha = 0.05f,
+                                        )
+                                    },
                                 )
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.system_tag),
                                 fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                             )
                         }
                     }
@@ -449,7 +496,7 @@ private fun AppItemCard(
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -458,25 +505,33 @@ private fun AppItemCard(
             // 坐标系徽章与向右小箭头
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            if (isCustom) AccentBlue.copy(alpha = 0.12f)
-                            else if (isDark) Color.White.copy(alpha = 0.06f)
-                            else Color.Black.copy(alpha = 0.04f)
+                            if (isCustom) {
+                                AccentBlue.copy(alpha = 0.12f)
+                            } else if (isDark) {
+                                Color.White.copy(alpha = 0.06f)
+                            } else {
+                                Color.Black.copy(alpha = 0.04f)
+                            },
                         )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = displaySystem,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isCustom) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                            alpha = 0.6f
-                        )
+                        color = if (isCustom) {
+                            AccentBlue
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = 0.6f,
+                            )
+                        },
                     )
                 }
 
@@ -484,7 +539,7 @@ private fun AppItemCard(
                     Icons.Rounded.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }
@@ -508,6 +563,6 @@ fun AppIconImage(packageName: String, modifier: Modifier = Modifier) {
                 imageView.setImageDrawable(null)
             }
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }

@@ -10,14 +10,16 @@ internal data class FrameworkConfigSnapshot(val config: JSONObject, val source: 
             require(envelope.getInt("version") == FrameworkConfigChannel.VERSION) { "Unsupported config version" }
             require(envelope.getString("id").isNotBlank()) { "Missing snapshot identity" }
             val file = envelope.optString("file")
-            val payload = if (file.isEmpty()) envelope.getString("payload") else {
+            val payload = if (file.isEmpty()) {
+                envelope.getString("payload")
+            } else {
                 require(FrameworkConfigChannel.isConfigFile(file)) { "Invalid remote config filename" }
                 readFile(file)
             }
             return FrameworkConfigSnapshot(
                 JSONObject(payload),
                 if (file.isEmpty()) "libxposed:remote-preferences" else "libxposed:remote-file",
-                envelope.getLong("published_at")
+                envelope.getLong("published_at"),
             )
         }
     }

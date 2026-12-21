@@ -2,25 +2,41 @@ package com.vincenthzr.locationspoofer.xposed.utils
 
 import android.content.SharedPreferences
 import com.vincenthzr.locationspoofer.utils.FrameworkConfigChannel
-import org.json.JSONObject
-import org.junit.Assert.*
-import org.junit.Test
 import java.lang.reflect.Proxy
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class FrameworkConfigReceiverTest {
     private class Preferences {
         @Volatile var snapshot: String? = null
+
         @Volatile var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
         // Registration is intercepted separately so the tests exercise the real listener path.
         val notifyingPrefs = Proxy.newProxyInstance(
-            SharedPreferences::class.java.classLoader, arrayOf(SharedPreferences::class.java)
+            SharedPreferences::class.java.classLoader,
+            arrayOf(SharedPreferences::class.java),
         ) { _, method, args ->
             when (method.name) {
                 "getString" -> snapshot
-                "registerOnSharedPreferenceChangeListener" -> { listener = args!![0] as SharedPreferences.OnSharedPreferenceChangeListener; null }
-                "unregisterOnSharedPreferenceChangeListener" -> { listener = null; null }
+
+                "registerOnSharedPreferenceChangeListener" -> {
+                    listener = args!![0] as SharedPreferences.OnSharedPreferenceChangeListener
+                    null
+                }
+
+                "unregisterOnSharedPreferenceChangeListener" -> {
+                    listener = null
+                    null
+                }
+
                 else -> null
             }
         } as SharedPreferences
@@ -48,7 +64,9 @@ class FrameworkConfigReceiverTest {
             prefs.listener!!.onSharedPreferenceChanged(prefs.notifyingPrefs, FrameworkConfigChannel.SNAPSHOT_KEY)
             assertTrue(stopped.await(3, TimeUnit.SECONDS))
             assertFalse(active)
-        } finally { receiver.close() }
+        } finally {
+            receiver.close()
+        }
         assertNull(prefs.listener)
     }
 

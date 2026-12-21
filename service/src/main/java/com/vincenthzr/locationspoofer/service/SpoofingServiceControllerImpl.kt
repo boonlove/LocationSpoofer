@@ -14,7 +14,7 @@ class SpoofingServiceControllerImpl : SpoofingServiceController {
                 action = SpoofingService.ACTION_START
                 putExtra(SpoofingService.EXTRA_LAT, lat)
                 putExtra(SpoofingService.EXTRA_LNG, lng)
-            }
+            },
         )
     }
 
@@ -24,9 +24,11 @@ class SpoofingServiceControllerImpl : SpoofingServiceController {
         } catch (e: Throwable) {
         }
         try {
-            context.startService(Intent(context, SpoofingService::class.java).apply {
-                action = SpoofingService.ACTION_STOP
-            })
+            context.startService(
+                Intent(context, SpoofingService::class.java).apply {
+                    action = SpoofingService.ACTION_STOP
+                },
+            )
         } catch (e: Throwable) {
         }
     }

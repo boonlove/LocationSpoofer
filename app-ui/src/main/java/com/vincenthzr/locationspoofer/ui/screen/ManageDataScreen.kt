@@ -4,16 +4,45 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,32 +56,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.db.CompleteLocation
+import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.geometry
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
+import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
 import com.vincenthzr.locationspoofer.ui.screen.managedata.ModernEditDataDialog
 import com.vincenthzr.locationspoofer.ui.screen.managedata.SwipeableDataListItem
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
-import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
 import com.vincenthzr.locationspoofer.viewmodel.FavoriteToggleResult
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.ManageDataViewModel
-import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
-import com.vincenthzr.locationspoofer.data.model.MapEngine
-import com.vincenthzr.locationspoofer.data.model.geometry
-import com.vincenthzr.locationspoofer.viewmodel.selectCollectedRoute
-import com.vincenthzr.locationspoofer.viewmodel.saveCollectionRouteInfo
 import com.vincenthzr.locationspoofer.viewmodel.deleteCollectedRoute
+import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
+import com.vincenthzr.locationspoofer.viewmodel.saveCollectionRouteInfo
 import com.vincenthzr.locationspoofer.viewmodel.selectCollectedLocation
+import com.vincenthzr.locationspoofer.viewmodel.selectCollectedRoute
 import com.vincenthzr.locationspoofer.viewmodel.syncFavoriteCoordinateIfExists
 import com.vincenthzr.locationspoofer.viewmodel.toggleCollectedLocationFavorite
+import java.util.Locale
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
-import java.util.Locale
 
 @Composable
 fun ManageDataScreen(
@@ -60,7 +89,7 @@ fun ManageDataScreen(
     uiState: com.vincenthzr.locationspoofer.data.model.AppState,
     isDark: Boolean,
     onClose: () -> Unit,
-    manageDataViewModel: ManageDataViewModel = koinViewModel()
+    manageDataViewModel: ManageDataViewModel = koinViewModel(),
 ) {
     val context = LocalContext.current
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
@@ -113,19 +142,19 @@ fun ManageDataScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             // 顶部导航栏（现代化独立圆形返回按键与标题，无右侧杂乱按钮）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 // 独立立体圆形返回按键
                 Box(
@@ -136,19 +165,23 @@ fun ManageDataScreen(
                         .background(if (isDark) Color(0xFF22272E) else Color.White)
                         .border(
                             width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
-                            ),
-                            shape = CircleShape
+                            color = if (isDark) {
+                                Color.White.copy(alpha = 0.14f)
+                            } else {
+                                Color(
+                                    0xFFE5E8EC,
+                                )
+                            },
+                            shape = CircleShape,
                         )
                         .noRippleClickable(onClick = onClose),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(21.dp),
                     )
                 }
 
@@ -159,12 +192,12 @@ fun ManageDataScreen(
                         text = stringResource(R.string.title_manage_data),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.total_collected_data_count, (dataList.size + collectionRoutes.size)),
                         fontSize = 12.5.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
                     )
                 }
 
@@ -176,22 +209,22 @@ fun ManageDataScreen(
                         .size(40.dp)
                         .clip(CircleShape)
                         .noRippleClickable(
-                            onClick = { manageDataViewModel.loadManageData() }
+                            onClick = { manageDataViewModel.loadManageData() },
                         ),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     if (manageDataUiState.isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = AccentBlue
+                            color = AccentBlue,
                         )
                     } else {
                         Icon(
                             Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.refresh_data),
                             tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -200,7 +233,7 @@ fun ManageDataScreen(
             if (manageDataUiState.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(color = AccentBlue)
                 }
@@ -210,40 +243,44 @@ fun ManageDataScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(32.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(72.dp)
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(
-                                    if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(
-                                        alpha = 0.03f
-                                    )
+                                    if (isDark) {
+                                        Color.White.copy(alpha = 0.05f)
+                                    } else {
+                                        Color.Black.copy(
+                                            alpha = 0.03f,
+                                        )
+                                    },
                                 ),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Storage,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(36.dp),
                             )
                         }
                         Text(
                             text = stringResource(R.string.no_data_collected),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(R.string.manage_data_empty_desc),
                             fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                         )
                     }
                 }
@@ -258,8 +295,8 @@ fun ManageDataScreen(
                         .border(
                             0.8.dp,
                             if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f),
-                            RoundedCornerShape(18.dp)
-                        )
+                            RoundedCornerShape(18.dp),
+                        ),
                 ) {
                     AppMapView(
                         mapEngine = uiState.mapEngine,
@@ -268,7 +305,7 @@ fun ManageDataScreen(
                         onMapReady = { controller ->
                             mapController = controller
                             controller.disableUiControls()
-                        }
+                        },
                     )
 
                     // 地图右上角覆盖范围提示胶囊
@@ -281,23 +318,23 @@ fun ManageDataScreen(
                             .border(
                                 0.5.dp,
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                                RoundedCornerShape(10.dp)
+                                RoundedCornerShape(10.dp),
                             )
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(AccentGreen)
+                                    .background(AccentGreen),
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.local_collection_records_count, dataList.size, collectionRoutes.size),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -307,7 +344,7 @@ fun ManageDataScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.64f)
+                        .weight(0.64f),
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -315,9 +352,9 @@ fun ManageDataScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 24.dp
+                            bottom = 24.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(collectionRoutes, key = { "collection-route-${it.route.id}" }) { route ->
                             com.vincenthzr.locationspoofer.ui.components.CollectionRouteListItem(
@@ -327,7 +364,7 @@ fun ManageDataScreen(
                                     mapController?.let { com.vincenthzr.locationspoofer.ui.components.CollectionRouteMapHelper.show(it, route.route, 120) }
                                 },
                                 onEdit = { editingRoute = route.route },
-                                onDelete = { deletingRoute = route.route }
+                                onDelete = { deletingRoute = route.route },
                             )
                         }
                         items(dataList, key = { it.location.id }) { item ->
@@ -341,7 +378,7 @@ fun ManageDataScreen(
                                     mapController?.animateCamera(
                                         item.location.lat,
                                         item.location.lng,
-                                        17f
+                                        17f,
                                     )
                                 },
                                 onEdit = { editingItem = item },
@@ -351,19 +388,19 @@ fun ManageDataScreen(
                                         val message = when (result) {
                                             is FavoriteToggleResult.Added -> context.getString(
                                                 R.string.favorited_toast,
-                                                result.name
+                                                result.name,
                                             )
 
                                             is FavoriteToggleResult.Removed -> context.getString(
                                                 R.string.unfavorited_toast,
-                                                result.name
+                                                result.name,
                                             )
 
                                             FavoriteToggleResult.Failed -> context.getString(R.string.favorite_failed)
                                         }
                                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                     }
-                                }
+                                },
                             )
                         }
                     }
@@ -380,10 +417,10 @@ fun ManageDataScreen(
                                         AppColors.background(isDark),
                                         AppColors.background(isDark).copy(alpha = 0.85f),
                                         AppColors.background(isDark).copy(alpha = 0.40f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
                     )
                 }
             }
@@ -406,7 +443,7 @@ fun ManageDataScreen(
                     remark,
                     selectedWifiBssid,
                     selectedBluetoothAddress,
-                    selectedCellKey
+                    selectedCellKey,
                 )
                 // 坐标可能被改了，同步一下这条记录对应的收藏（如果有），
                 // 不然收藏会因为坐标变了而找不到关联、变成孤儿数据。
@@ -424,13 +461,13 @@ fun ManageDataScreen(
                     capabilities = capabilities,
                     vendor = vendor,
                     isConnected = isConnected,
-                    isDesignatedSimulation = isDesignated
+                    isDesignatedSimulation = isDesignated,
                 )
             },
             onDeleteWifi = { bssid ->
                 manageDataViewModel.deleteLocationWifi(
                     locationId = currentItem.location.id,
-                    bssid = bssid
+                    bssid = bssid,
                 )
             },
             onSaveCell = { cellKey, type, mcc, mnc, tac, ci, pci, lac, cid, psc, nci, networkId, systemId, basestationId, dbm, isRegistered, isDesignated ->
@@ -452,13 +489,13 @@ fun ManageDataScreen(
                     basestationId = basestationId,
                     dbm = dbm,
                     isRegistered = isRegistered,
-                    isDesignated = isDesignated
+                    isDesignated = isDesignated,
                 )
             },
             onDeleteCell = { cellKey ->
                 manageDataViewModel.deleteLocationCell(
                     locationId = currentItem.location.id,
-                    cellKey = cellKey
+                    cellKey = cellKey,
                 )
             },
             onSaveBluetooth = { address, name, scanRecordHex, rssi, isDesignated ->
@@ -468,32 +505,40 @@ fun ManageDataScreen(
                     name = name,
                     scanRecordHex = scanRecordHex,
                     rssi = rssi,
-                    isDesignated = isDesignated
+                    isDesignated = isDesignated,
                 )
             },
             onDeleteBluetooth = { address ->
                 manageDataViewModel.deleteLocationBluetooth(
                     locationId = currentItem.location.id,
-                    address = address
+                    address = address,
                 )
-            }
+            },
         )
     }
 
     editingRoute?.let { route ->
-        CollectionRouteInfoDialog(route, uiState.isSavingCollectionInfo,
+        CollectionRouteInfoDialog(
+            route,
+            uiState.isSavingCollectionInfo,
             onDismiss = { editingRoute = null },
             onSave = { name, remark ->
                 viewModel.saveCollectionRouteInfo(route.id, name, remark, closePending = false, onSaved = { editingRoute = null })
-            })
+            },
+        )
     }
     deletingRoute?.let { route ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deletingRoute = null },
             title = { Text(stringResource(R.string.collection_route_delete_title)) },
             text = { Text(stringResource(R.string.collection_route_delete_message, route.name)) },
-            confirmButton = { TextButton(onClick = { viewModel.deleteCollectedRoute(route.id); deletingRoute = null }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(onClick = { deletingRoute = null }) { Text(stringResource(R.string.cancel)) } }
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteCollectedRoute(route.id)
+                    deletingRoute = null
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deletingRoute = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -502,19 +547,22 @@ fun ManageDataScreen(
         val targetItem = itemToDelete!!
         val displayName = when {
             targetItem.location.placeName.isNotBlank() -> targetItem.location.placeName
+
             targetItem.location.remark.isNotBlank() -> targetItem.location.remark
-            else -> "坐标 (${
-                String.format(
-                    Locale.US,
-                    "%.4f",
-                    targetItem.location.lat
-                )
-            }, ${String.format(Locale.US, "%.4f", targetItem.location.lng)})"
+
+            else ->
+                "坐标 (${
+                    String.format(
+                        Locale.US,
+                        "%.4f",
+                        targetItem.location.lat,
+                    )
+                }, ${String.format(Locale.US, "%.4f", targetItem.location.lng)})"
         }
 
         Dialog(
             onDismissRequest = { itemToDelete = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Card(
                 modifier = Modifier
@@ -522,37 +570,37 @@ fun ManageDataScreen(
                     .wrapContentHeight(),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(13.dp))
                                 .background(Color(0xFFE53935).copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.DeleteOutline,
                                 contentDescription = null,
                                 tint = Color(0xFFE53935),
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(22.dp),
                             )
                         }
                         Text(
                             text = stringResource(R.string.delete_data_title),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
 
@@ -560,13 +608,13 @@ fun ManageDataScreen(
                         text = stringResource(R.string.delete_data_confirm_format, displayName),
                         fontSize = 13.5.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        lineHeight = 20.sp
+                        lineHeight = 20.sp,
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
@@ -574,18 +622,22 @@ fun ManageDataScreen(
                                 .height(42.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                        alpha = 0.05f
-                                    )
+                                    if (isDark) {
+                                        Color.White.copy(alpha = 0.08f)
+                                    } else {
+                                        Color.Black.copy(
+                                            alpha = 0.05f,
+                                        )
+                                    },
                                 )
                                 .noRippleClickable { itemToDelete = null },
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = stringResource(R.string.cancel),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             )
                         }
 
@@ -598,12 +650,12 @@ fun ManageDataScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1.2f)
-                                .height(42.dp)
+                                .height(42.dp),
                         ) {
                             Text(
                                 stringResource(R.string.delete),
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }

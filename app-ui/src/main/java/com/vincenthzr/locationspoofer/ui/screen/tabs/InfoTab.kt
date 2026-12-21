@@ -1,17 +1,27 @@
 package com.vincenthzr.locationspoofer.ui.screen.tabs
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Security
@@ -36,13 +46,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.vincenthzr.locationspoofer.ui.BuildConfig
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.progress.AdaptationProgress
 import com.vincenthzr.locationspoofer.progress.AdaptationProgressSource
-import com.vincenthzr.locationspoofer.vendor.VendorProfile
+import com.vincenthzr.locationspoofer.ui.BuildConfig
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.FooterLinks
 import com.vincenthzr.locationspoofer.ui.screen.LANGUAGES
 import com.vincenthzr.locationspoofer.ui.screen.UpdateCheckCard
@@ -52,6 +61,7 @@ import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
+import com.vincenthzr.locationspoofer.vendor.VendorProfile
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
@@ -71,7 +81,7 @@ fun InfoTab(
     onNavigateToVendorScheme: () -> Unit = {},
     onNavigateToMotionRealism: () -> Unit = {},
     onNavigateToBackgroundKeepAlive: () -> Unit = {},
-    onNavigateToEnvTokens: () -> Unit = {}
+    onNavigateToEnvTokens: () -> Unit = {},
 ) {
     val isDark = isSystemInDarkTheme()
 
@@ -114,7 +124,7 @@ fun InfoTab(
         stringResource(R.string.realism_level_off),
         stringResource(R.string.realism_level_low),
         stringResource(R.string.realism_level_medium),
-        stringResource(R.string.realism_level_high)
+        stringResource(R.string.realism_level_high),
     )
     val currentRealismLevelName = realismLevelNames.getOrNull(uiState.realismLevel) ?: realismLevelNames[2]
 
@@ -135,14 +145,14 @@ fun InfoTab(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(bottom = tabBarHeight + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // 顶部软件品牌与简介 Hero 区域（替换原先单调的信息图标与标题）
             item {
@@ -151,7 +161,7 @@ fun InfoTab(
                         .fillMaxWidth()
                         .statusBarsPadding()
                         .padding(top = 18.dp, bottom = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // 软件图标（原生平滑圆角与柔和阴影，无外层黑边缝隙）
                     Box(
@@ -160,10 +170,10 @@ fun InfoTab(
                             .shadow(
                                 elevation = 6.dp,
                                 shape = RoundedCornerShape(18.dp),
-                                clip = false
+                                clip = false,
                             )
                             .clip(RoundedCornerShape(18.dp)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         AndroidView(
                             factory = { ctx ->
@@ -178,7 +188,7 @@ fun InfoTab(
                                     }
                                 }
                             },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
 
@@ -189,7 +199,7 @@ fun InfoTab(
                         text = stringResource(R.string.app_name),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
 
                     Spacer(Modifier.height(6.dp))
@@ -200,7 +210,7 @@ fun InfoTab(
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 20.dp)
+                        modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
             }
@@ -211,7 +221,7 @@ fun InfoTab(
                     isDark = isDark,
                     hasNewVersion = hasNewVersion,
                     newVersionName = if (hasNewVersion) latestRelease?.versionName else null,
-                    onCheckClick = onNavigateToUpdate
+                    onCheckClick = onNavigateToUpdate,
                 )
             }
 
@@ -221,7 +231,7 @@ fun InfoTab(
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Column {
                         SettingsEntryRow(
@@ -229,7 +239,7 @@ fun InfoTab(
                             tint = AccentBlue,
                             title = stringResource(R.string.select_language),
                             previewChip = currentLangName,
-                            onClick = onNavigateToLanguage
+                            onClick = onNavigateToLanguage,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
@@ -237,7 +247,7 @@ fun InfoTab(
                             tint = AccentGreen,
                             title = stringResource(R.string.map_config),
                             previewChip = currentEngineName,
-                            onClick = onNavigateToMapEngine
+                            onClick = onNavigateToMapEngine,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
@@ -245,21 +255,21 @@ fun InfoTab(
                             tint = AccentOrange,
                             title = stringResource(R.string.motion_realism_title),
                             previewChip = currentRealismLevelName,
-                            onClick = onNavigateToMotionRealism
+                            onClick = onNavigateToMotionRealism,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
                             icon = Icons.Rounded.Security,
                             tint = AccentOrange,
                             title = stringResource(R.string.env_and_signature),
-                            onClick = onNavigateToSignatureAuth
+                            onClick = onNavigateToSignatureAuth,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
                             icon = Icons.Rounded.Shield,
                             tint = AccentBlue,
                             title = stringResource(R.string.root_solution_title),
-                            onClick = onNavigateToRootDiagnostics
+                            onClick = onNavigateToRootDiagnostics,
                         )
                         SettingsEntryDivider()
                         // 本机适配状态 + 厂商适配方案（仅全局方案可选），完整进度在它的二级页面
@@ -268,21 +278,21 @@ fun InfoTab(
                             tint = AccentGreen,
                             title = stringResource(R.string.system_adaptation_title),
                             previewChip = adaptationStatusChip,
-                            onClick = onNavigateToVendorScheme
+                            onClick = onNavigateToVendorScheme,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
                             icon = Icons.Rounded.BatteryChargingFull,
                             tint = AccentOrange,
                             title = stringResource(R.string.background_keep_alive_title),
-                            onClick = onNavigateToBackgroundKeepAlive
+                            onClick = onNavigateToBackgroundKeepAlive,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
                             icon = Icons.Rounded.VpnKey,
                             tint = AccentBlue,
                             title = stringResource(R.string.env_datasource_tokens_title),
-                            onClick = onNavigateToEnvTokens
+                            onClick = onNavigateToEnvTokens,
                         )
                     }
                 }
@@ -304,21 +314,21 @@ private fun SettingsEntryRow(
     tint: Color,
     title: String,
     onClick: () -> Unit,
-    previewChip: String? = null
+    previewChip: String? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .noRippleClickable(onClick = onClick)
             .padding(vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(11.dp))
                 .background(tint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         }
@@ -328,14 +338,14 @@ private fun SettingsEntryRow(
             fontSize = 14.5.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         if (previewChip != null) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .background(tint.copy(alpha = 0.1f))
-                    .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                    .padding(horizontal = 7.dp, vertical = 2.5.dp),
             ) {
                 Text(text = previewChip, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tint)
             }
@@ -345,7 +355,7 @@ private fun SettingsEntryRow(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -356,6 +366,6 @@ private fun SettingsEntryDivider() {
         modifier = Modifier
             .fillMaxWidth()
             .height(0.6.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
     )
 }

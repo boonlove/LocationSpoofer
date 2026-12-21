@@ -16,7 +16,7 @@ data class HookStatusReport(
     val configPath: String,
     val configModified: Long,
     val components: List<Component>,
-    val errors: List<String>
+    val errors: List<String>,
 ) {
     enum class State {
         /**
@@ -24,12 +24,15 @@ data class HookStatusReport(
          * 每个系统上只有其中一部分存在
          */
         HOOKED,
+
         /** 找到了类，但一个方法都没挂上 */
         NO_METHODS,
+
         /** 各层都查找过，没找到实现类 */
         NOT_FOUND,
+
         /** 还没轮到查找（服务可能稍后才启动） */
-        PENDING
+        PENDING,
     }
 
     data class Component(
@@ -40,7 +43,7 @@ data class HookStatusReport(
         val className: String,
         val source: String,
         /** 方法名 → 实际挂上的重载数，0 表示该系统版本上没有这个方法 */
-        val methods: Map<String, Int>
+        val methods: Map<String, Int>,
     ) {
         val state: State
             get() = when {
@@ -78,10 +81,10 @@ data class HookStatusReport(
                         searched = c.optBoolean("searched"),
                         className = c.optString("class"),
                         source = c.optString("source"),
-                        methods = methods?.keys()?.asSequence()?.associateWith { methods.optInt(it) }.orEmpty()
+                        methods = methods?.keys()?.asSequence()?.associateWith { methods.optInt(it) }.orEmpty(),
                     )
                 },
-                errors = (0 until (errors?.length() ?: 0)).map { errors!!.getString(it) }
+                errors = (0 until (errors?.length() ?: 0)).map { errors!!.getString(it) },
             )
         } catch (_: Exception) {
             null

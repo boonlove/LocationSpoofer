@@ -1,10 +1,10 @@
 package com.vincenthzr.locationspoofer.xposed.utils
 
+import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
-import java.util.concurrent.Executors
 
 class CallScopeTest {
     @Test fun `nested provider calls restore the original owner`() {

@@ -1,11 +1,16 @@
 package com.vincenthzr.locationspoofer.data.db
 
-import androidx.room.*
-import kotlinx.coroutines.flow.Flow
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
 import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
 import com.vincenthzr.locationspoofer.utils.GeoMath
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EnvironmentDao {
@@ -36,32 +41,32 @@ interface EnvironmentDao {
     @Transaction
     @Query(
         """
-        SELECT * FROM location_records 
-        ORDER BY ((lat - :targetLat)*(lat - :targetLat) + (lng - :targetLng)*(lng - :targetLng)) ASC 
+        SELECT * FROM location_records
+        ORDER BY ((lat - :targetLat)*(lat - :targetLat) + (lng - :targetLng)*(lng - :targetLng)) ASC
         LIMIT :limit
-    """
+    """,
     )
     suspend fun getNearestLocations(
         targetLat: Double,
         targetLng: Double,
-        limit: Int = 3
+        limit: Int = 3,
     ): List<CompleteLocation>
 
     @Transaction
     @Query(
         """
-        SELECT * FROM location_records 
-        WHERE lat BETWEEN :minLat AND :maxLat 
-          AND lng BETWEEN :minLng AND :maxLng 
+        SELECT * FROM location_records
+        WHERE lat BETWEEN :minLat AND :maxLat
+          AND lng BETWEEN :minLng AND :maxLng
         LIMIT :limit
-    """
+    """,
     )
     suspend fun getCompleteLocationsInBounds(
         minLat: Double,
         maxLat: Double,
         minLng: Double,
         maxLng: Double,
-        limit: Int = 10
+        limit: Int = 10,
     ): List<CompleteLocation>
 
     @Transaction
@@ -71,13 +76,15 @@ interface EnvironmentDao {
     @Query("SELECT * FROM location_records WHERE collectionRouteId IS NULL AND abs(lat - :lat) < :tolerance AND abs(lng - :lng) < :tolerance ORDER BY timestamp DESC LIMIT 1")
     suspend fun findLocationByCoordinates(lat: Double, lng: Double, tolerance: Double = 0.0001): LocationRecord?
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM location_records
         WHERE lat BETWEEN :minLat AND :maxLat AND (
             (:minLng <= :maxLng AND lng BETWEEN :minLng AND :maxLng) OR
             (:minLng > :maxLng AND (lng >= :minLng OR lng <= :maxLng))
         ) ORDER BY id
-    """)
+    """,
+    )
     suspend fun getLocationsInBounds(minLat: Double, maxLat: Double, minLng: Double, maxLng: Double): List<LocationRecord>
 
     /** 复用最近的 20 米内点位；保持锚点坐标不变，避免移动采集串联成一个大点位。 */
@@ -88,9 +95,10 @@ interface EnvironmentDao {
         val lngDelta = latDelta / maxOf(0.000001, abs(cos(Math.toRadians(lat))))
         fun normalizeLongitude(value: Double) = ((value + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
         val candidates = getLocationsInBounds(
-            lat - latDelta, lat + latDelta,
+            lat - latDelta,
+            lat + latDelta,
             if (lngDelta >= 180.0) -180.0 else normalizeLongitude(lng - lngDelta),
-            if (lngDelta >= 180.0) 180.0 else normalizeLongitude(lng + lngDelta)
+            if (lngDelta >= 180.0) 180.0 else normalizeLongitude(lng + lngDelta),
         )
         val position = LatLng(lat, lng)
         val nearest = candidates.filter { it.collectionRouteId == collectionRouteId }
@@ -127,9 +135,18 @@ interface EnvironmentDao {
     suspend fun insertCompleteLocationData(value: CompleteLocation, routeId: Long? = null) {
         val id = insertLocation(value.location.copy(id = 0, collectionRouteId = routeId))
         value.connectedWifi?.let { insertConnectedWifi(it.copy(locationId = id)) }
-        value.wifis.forEach { insertWifiDevice(it.device); insertLocationWifi(it.locationWifi.copy(locationId = id)) }
-        value.cells.forEach { insertCellDevice(it.device); insertLocationCell(it.locationCell.copy(locationId = id)) }
-        value.bluetooths.forEach { insertBluetoothDevice(it.device); insertLocationBluetooth(it.locationBluetooth.copy(locationId = id)) }
+        value.wifis.forEach {
+            insertWifiDevice(it.device)
+            insertLocationWifi(it.locationWifi.copy(locationId = id))
+        }
+        value.cells.forEach {
+            insertCellDevice(it.device)
+            insertLocationCell(it.locationCell.copy(locationId = id))
+        }
+        value.bluetooths.forEach {
+            insertBluetoothDevice(it.device)
+            insertLocationBluetooth(it.locationBluetooth.copy(locationId = id))
+        }
     }
 
     @Transaction

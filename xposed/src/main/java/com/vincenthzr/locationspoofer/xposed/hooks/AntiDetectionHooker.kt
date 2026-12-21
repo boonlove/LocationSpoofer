@@ -11,14 +11,14 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 
 /**
  * 反检测模块 (Anti-Detection Hooker)
@@ -35,7 +35,6 @@ import io.github.libxposed.api.*
  * 2. 仅拦截系统公开的模拟位置相关服务 (AppOpsManager 与 Settings.Secure)。
  */
 internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
-
     // 1. 拦截 AppOpsManager 的权限自检与 OP_MOCK_LOCATION (58)
     try {
         val appOpsClass = XposedHelpers.findClassIfExists("android.app.AppOpsManager", classLoader)
@@ -44,7 +43,7 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
                 0, 1, 2, 12, 41, 42, 59, 77, // OP_COARSE_LOCATION, OP_FINE_LOCATION, OP_GPS, OP_NEIGHBORING_CELLS, OP_MONITOR_LOCATION, OP_MONITOR_HIGH_POWER_LOCATION, OP_BLUETOOTH_SCAN etc.
                 "android:coarse_location", "android:fine_location", "android:gps",
                 "android:monitor_location", "android:monitor_location_high_power",
-                "android:bluetooth_scan", "android:bluetooth_connect", "android:bluetooth_advertise"
+                "android:bluetooth_scan", "android:bluetooth_connect", "android:bluetooth_advertise",
             )
 
             val opMethods = arrayOf("checkOp", "checkOpNoThrow", "noteOp", "noteOpNoThrow", "noteProxyOp", "noteProxyOpNoThrow")
@@ -85,28 +84,11 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
     try {
         try {
             XposedHelpers.hookMethod(
-                "android.provider.Settings\$Secure", classLoader, "getInt",
-                android.content.ContentResolver::class.java,
-                String::class.java
-            ) { chain, method ->
-                val config = readConfig()
-                if (config == null || !config.optBoolean("active", false)) {
-                    return@hookMethod chain.proceed(chain.args.toTypedArray())
-                }
-                val name = chain.args.getOrNull(1) as? String
-                if (name == "mock_location") {
-                    return@hookMethod 0
-                }
-                return@hookMethod chain.proceed(chain.args.toTypedArray())
-            }
-        } catch (_: Throwable) {}
-
-        try {
-            XposedHelpers.hookMethod(
-                "android.provider.Settings\$Secure", classLoader, "getInt",
+                "android.provider.Settings\$Secure",
+                classLoader,
+                "getInt",
                 android.content.ContentResolver::class.java,
                 String::class.java,
-                Int::class.javaPrimitiveType!!
             ) { chain, method ->
                 val config = readConfig()
                 if (config == null || !config.optBoolean("active", false)) {
@@ -122,9 +104,32 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
 
         try {
             XposedHelpers.hookMethod(
-                "android.provider.Settings\$Secure", classLoader, "getString",
+                "android.provider.Settings\$Secure",
+                classLoader,
+                "getInt",
                 android.content.ContentResolver::class.java,
-                String::class.java
+                String::class.java,
+                Int::class.javaPrimitiveType!!,
+            ) { chain, method ->
+                val config = readConfig()
+                if (config == null || !config.optBoolean("active", false)) {
+                    return@hookMethod chain.proceed(chain.args.toTypedArray())
+                }
+                val name = chain.args.getOrNull(1) as? String
+                if (name == "mock_location") {
+                    return@hookMethod 0
+                }
+                return@hookMethod chain.proceed(chain.args.toTypedArray())
+            }
+        } catch (_: Throwable) {}
+
+        try {
+            XposedHelpers.hookMethod(
+                "android.provider.Settings\$Secure",
+                classLoader,
+                "getString",
+                android.content.ContentResolver::class.java,
+                String::class.java,
             ) { chain, method ->
                 val config = readConfig()
                 if (config == null || !config.optBoolean("active", false)) {
@@ -147,7 +152,7 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
         val locationPermissions = setOf(
             "android.permission.ACCESS_FINE_LOCATION",
             "android.permission.ACCESS_COARSE_LOCATION",
-            "android.permission.ACCESS_BACKGROUND_LOCATION"
+            "android.permission.ACCESS_BACKGROUND_LOCATION",
         )
 
         // 蓝牙权限只在真正开启蓝牙模拟时才谎报，且**绝不包含 BLUETOOTH_CONNECT**。
@@ -164,12 +169,12 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
             "android.permission.BLUETOOTH",
             "android.permission.BLUETOOTH_ADMIN",
             "android.permission.BLUETOOTH_SCAN",
-            "android.permission.BLUETOOTH_ADVERTISE"
+            "android.permission.BLUETOOTH_ADVERTISE",
         )
         val contextClasses = listOfNotNull(
             XposedHelpers.findClassIfExists("android.content.Context", classLoader),
             XposedHelpers.findClassIfExists("android.content.ContextWrapper", classLoader),
-            XposedHelpers.findClassIfExists("android.app.ContextImpl", classLoader)
+            XposedHelpers.findClassIfExists("android.app.ContextImpl", classLoader),
         )
         val permMethods = arrayOf("checkPermission", "checkSelfPermission", "checkCallingOrSelfPermission", "checkCallingPermission")
         for (ctxClazz in contextClasses) {
@@ -180,10 +185,12 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
                         if (config != null && config.optBoolean("active", false)) {
                             val perm = chain.args.firstOrNull { it is String } as? String
                             val shouldFake = perm != null && (
-                                    locationPermissions.contains(perm) ||
-                                            (bluetoothPermissions.contains(perm) &&
-                                                    config.optBoolean("mock_bluetooth", false))
-                                    )
+                                locationPermissions.contains(perm) ||
+                                    (
+                                        bluetoothPermissions.contains(perm) &&
+                                            config.optBoolean("mock_bluetooth", false)
+                                        )
+                                )
                             if (shouldFake) {
                                 return@hookAllMethods 0 // PackageManager.PERMISSION_GRANTED
                             }
@@ -204,9 +211,9 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
                 XposedHelpers.hookAllMethods(clazz, "hasSystemFeature") { chain, _ ->
                     val feat = chain.args.firstOrNull { it is String } as? String
                     val isBtFeature = feat == "android.hardware.bluetooth_le" ||
-                            feat == "android.hardware.bluetooth"
+                        feat == "android.hardware.bluetooth"
                     val isLocationFeature = feat == "android.hardware.location.gps" ||
-                            feat == "android.hardware.location.network"
+                        feat == "android.hardware.location.network"
                     if (isBtFeature || isLocationFeature) {
                         val config = readConfig()
                         if (config != null && config.optBoolean("active", false)) {
@@ -226,4 +233,3 @@ internal fun LocationHooker.hookAntiDetection(classLoader: ClassLoader) {
 
     XposedBridge.log("[LocationSpoofer] Anti-detection hooks installed")
 }
-

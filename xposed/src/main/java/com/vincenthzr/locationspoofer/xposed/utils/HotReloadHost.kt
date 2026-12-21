@@ -19,7 +19,7 @@ internal fun reinstallAfterHotReload(
     state: Any?,
     resolveHost: () -> HotReloadHost?,
     removeOldHooks: () -> Unit,
-    install: (HotReloadHost) -> Unit
+    install: (HotReloadHost) -> Unit,
 ) {
     val host = HotReloadHost.restore(state) ?: resolveHost()
         ?: error("Cannot resolve the host for module hot reload")

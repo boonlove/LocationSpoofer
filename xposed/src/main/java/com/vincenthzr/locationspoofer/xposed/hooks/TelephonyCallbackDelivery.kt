@@ -15,11 +15,12 @@ import java.util.WeakHashMap
 /** Transform only the recipient's final callback, after TelephonyRegistry's permission checks. */
 internal class TelephonyCallbackDelivery(
     private val module: LocationHooker,
-    private val loader: ClassLoader
+    private val loader: ClassLoader,
 ) : AutoCloseable {
     private val registries = Collections.synchronizedMap(WeakHashMap<Any, Boolean>())
     private val callbackClasses = mutableSetOf<Class<*>>()
     private val handles = mutableListOf<XposedInterface.HookHandle>()
+
     @Volatile private var live = true
 
     fun install(registry: Class<*>) {
@@ -59,13 +60,15 @@ internal class TelephonyCallbackDelivery(
                     try {
                         val recipient = recipient(chain.thisObject)
                         val config = module.readConfig()
-                        if (recipient != null && config != null && SystemHookUtils.isTargetCaller(
-                                recipient.registry, recipient.pkg, config, recipient.uid)) {
+                        if (recipient != null && config != null && SystemHookUtils.isTargetCaller(recipient.registry, recipient.pkg, config, recipient.uid)) {
                             val cells = if (config.optBoolean("mock_cell", true)) {
                                 module.buildFakeCellInfoList(loader, config.optDouble("lat"), config.optDouble("lng"), config)
-                            } else arrayListOf()
-                            if (name == "onCellInfoChanged") args[0] = cells
-                            else {
+                            } else {
+                                arrayListOf()
+                            }
+                            if (name == "onCellInfoChanged") {
+                                args[0] = cells
+                            } else {
                                 val identity = cells.firstOrNull()?.let { XposedHelpers.callMethod(it, "getCellIdentity") }
                                 val parameter = method.parameterTypes[0]
                                 args[0] = when {
@@ -74,9 +77,11 @@ internal class TelephonyCallbackDelivery(
                                             XposedHelpers.callMethod(it, "fillInNotifierBundle", bundle)
                                         }
                                     }
+
                                     parameter.name == "android.telephony.CellLocation" -> identity?.let {
                                         XposedHelpers.callMethod(it, "asCellLocation")
                                     }
+
                                     else -> identity
                                 }
                             }
@@ -101,8 +106,11 @@ internal class TelephonyCallbackDelivery(
                 for (record in records.filterNotNull()) {
                     val registered = XposedHelpers.getObjectField(record, "callback") as? IInterface ?: continue
                     if (registered.asBinder() == binder) {
-                        return Recipient(registry, XposedHelpers.getIntField(record, "callerUid"),
-                            XposedHelpers.getObjectField(record, "callingPackage") as? String)
+                        return Recipient(
+                            registry,
+                            XposedHelpers.getIntField(record, "callerUid"),
+                            XposedHelpers.getObjectField(record, "callingPackage") as? String,
+                        )
                     }
                 }
             }

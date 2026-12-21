@@ -10,8 +10,8 @@ package com.vincenthzr.locationspoofer.data.state
  */
 object SpoofingState {
     var isActive = false
-    var latitude = 0.0      // GCJ-02（高德坐标系，存入即为GCJ-02）
-    var longitude = 0.0     // GCJ-02
+    var latitude = 0.0 // GCJ-02（高德坐标系，存入即为GCJ-02）
+    var longitude = 0.0 // GCJ-02
     var wifiJson = "[]"
     var cellJson = "[]"
     var bluetoothJson = "[]"

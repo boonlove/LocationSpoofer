@@ -1,6 +1,10 @@
 package com.vincenthzr.locationspoofer.utils
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.telephony.CellInfo
@@ -10,18 +14,14 @@ import android.telephony.CellInfoLte
 import android.telephony.CellInfoNr
 import android.telephony.CellInfoWcdma
 import android.telephony.TelephonyManager
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanResult
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.launch
-import kotlin.coroutines.resume
 
 @android.annotation.SuppressLint("MissingPermission", "NewApi")
 class EnvironmentScanner(private val context: Context) {
@@ -167,11 +167,13 @@ class EnvironmentScanner(private val context: Context) {
                                         }
 
                                         override fun onError(errorCode: Int, detail: Throwable?) {
-                                            if (continuation.isActive) continuation.resume(
-                                                telephonyManager.allCellInfo ?: emptyList()
-                                            )
+                                            if (continuation.isActive) {
+                                                continuation.resume(
+                                                    telephonyManager.allCellInfo ?: emptyList(),
+                                                )
+                                            }
                                         }
-                                    }
+                                    },
                                 )
                             }
                         } ?: (telephonyManager.allCellInfo ?: emptyList())

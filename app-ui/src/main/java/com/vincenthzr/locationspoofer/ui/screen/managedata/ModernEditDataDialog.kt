@@ -1,17 +1,49 @@
 package com.vincenthzr.locationspoofer.ui.screen.managedata
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EditLocationAlt
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Notes
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,23 +51,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.db.CompleteLocation
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
-import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
 fun ModernEditDataDialog(
@@ -48,7 +76,7 @@ fun ModernEditDataDialog(
     onSaveCell: (cellKey: String, type: String, mcc: Int, mnc: Int, tac: Int, ci: Int, pci: Int, lac: Int, cid: Int, psc: Int, nci: Long, networkId: Int, systemId: Int, basestationId: Int, dbm: Int, isRegistered: Boolean, isDesignated: Boolean) -> Unit,
     onDeleteCell: (cellKey: String) -> Unit,
     onSaveBluetooth: (address: String, name: String, scanRecordHex: String, rssi: Int, isDesignated: Boolean) -> Unit,
-    onDeleteBluetooth: (address: String) -> Unit
+    onDeleteBluetooth: (address: String) -> Unit,
 ) {
     var latText by remember(item.location.id) {
         mutableStateOf(String.format(Locale.US, "%.6f", item.location.lat))
@@ -104,8 +132,8 @@ fun ModernEditDataDialog(
                     capabilities = cw.capabilities,
                     vendor = cw.vendor,
                     isConnected = true,
-                    isDesignated = selectedWifiBssid?.equals(cw.bssid, ignoreCase = true) == true
-                )
+                    isDesignated = selectedWifiBssid?.equals(cw.bssid, ignoreCase = true) == true,
+                ),
             )
         }
 
@@ -121,8 +149,8 @@ fun ModernEditDataDialog(
                         capabilities = lw.device.capabilities,
                         vendor = lw.device.vendor,
                         isConnected = false,
-                        isDesignated = selectedWifiBssid?.equals(lw.device.bssid, ignoreCase = true) == true
-                    )
+                        isDesignated = selectedWifiBssid?.equals(lw.device.bssid, ignoreCase = true) == true,
+                    ),
                 )
             }
         }
@@ -154,8 +182,8 @@ fun ModernEditDataDialog(
                         basestationId = lc.device.basestationId,
                         dbm = lc.locationCell.dbm,
                         isRegistered = lc.locationCell.isRegistered,
-                        isDesignated = selectedCellKey?.equals(lc.device.cellKey, ignoreCase = true) == true
-                    )
+                        isDesignated = selectedCellKey?.equals(lc.device.cellKey, ignoreCase = true) == true,
+                    ),
                 )
             }
         }
@@ -175,8 +203,8 @@ fun ModernEditDataDialog(
                         name = lb.device.name,
                         scanRecordHex = lb.device.scanRecordHex,
                         rssi = lb.locationBluetooth.rssi,
-                        isDesignated = selectedBluetoothAddress?.equals(lb.device.address, ignoreCase = true) == true
-                    )
+                        isDesignated = selectedBluetoothAddress?.equals(lb.device.address, ignoreCase = true) == true,
+                    ),
                 )
             }
         }
@@ -185,7 +213,7 @@ fun ModernEditDataDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             modifier = Modifier
@@ -193,35 +221,35 @@ fun ModernEditDataDialog(
                 .fillMaxHeight(0.88f),
             shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
+                    .padding(20.dp),
             ) {
                 // 顶部标题栏
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(13.dp))
                                 .background(AccentBlue.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.EditLocationAlt,
                                 contentDescription = null,
                                 tint = AccentBlue,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(22.dp),
                             )
                         }
                         Column {
@@ -229,25 +257,25 @@ fun ModernEditDataDialog(
                                 text = stringResource(R.string.edit_location_data),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = timeStr,
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                             )
                         }
                     }
 
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -259,45 +287,45 @@ fun ModernEditDataDialog(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     // 坐标概览与经纬度编辑卡片
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         Icons.Rounded.Explore,
                                         contentDescription = null,
                                         tint = AccentBlue,
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(17.dp),
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = stringResource(R.string.edit_coordinates_title),
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
 
                                 Text(
                                     text = "ID: #${item.location.id}",
                                     fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                 )
                             }
 
@@ -305,13 +333,13 @@ fun ModernEditDataDialog(
                                 text = stringResource(R.string.edit_coordinates_desc),
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                                lineHeight = 16.sp
+                                lineHeight = 16.sp,
                             )
 
                             // 经纬度输入行
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 // 纬度输入
                                 Surface(
@@ -320,15 +348,15 @@ fun ModernEditDataDialog(
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
                                     border = BorderStroke(
                                         1.dp,
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                                    )
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                                    ),
                                 ) {
                                     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                         Text(
                                             text = stringResource(R.string.latitude),
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                         )
                                         BasicTextField(
                                             value = latText,
@@ -336,10 +364,10 @@ fun ModernEditDataDialog(
                                             textStyle = TextStyle(
                                                 fontSize = 13.5.sp,
                                                 color = MaterialTheme.colorScheme.onSurface,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.SemiBold,
                                             ),
                                             singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         )
                                     }
                                 }
@@ -351,15 +379,15 @@ fun ModernEditDataDialog(
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
                                     border = BorderStroke(
                                         1.dp,
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                                    )
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                                    ),
                                 ) {
                                     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                         Text(
                                             text = stringResource(R.string.longitude),
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                         )
                                         BasicTextField(
                                             value = lngText,
@@ -367,10 +395,10 @@ fun ModernEditDataDialog(
                                             textStyle = TextStyle(
                                                 fontSize = 13.5.sp,
                                                 color = MaterialTheme.colorScheme.onSurface,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.SemiBold,
                                             ),
                                             singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         )
                                     }
                                 }
@@ -378,25 +406,25 @@ fun ModernEditDataDialog(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 SignalChip(
                                     icon = Icons.Rounded.Wifi,
                                     text = "${wifiList.size} Wi-Fi",
                                     tint = AccentBlue,
-                                    isDark = isDark
+                                    isDark = isDark,
                                 )
                                 SignalChip(
                                     icon = Icons.Rounded.CellTower,
                                     text = "${cellList.size} ${stringResource(R.string.tag_cell)}",
                                     tint = AccentOrange,
-                                    isDark = isDark
+                                    isDark = isDark,
                                 )
                                 SignalChip(
                                     icon = Icons.Rounded.Bluetooth,
                                     text = "${btList.size} ${stringResource(R.string.tag_bluetooth)}",
                                     tint = Color(0xFF9C27B0),
-                                    isDark = isDark
+                                    isDark = isDark,
                                 )
                             }
                         }
@@ -406,19 +434,19 @@ fun ModernEditDataDialog(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 Icons.Rounded.Place,
                                 contentDescription = null,
                                 tint = AccentBlue,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(10.dp))
                             BasicTextField(
@@ -427,7 +455,7 @@ fun ModernEditDataDialog(
                                 textStyle = TextStyle(
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
                                 ),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
@@ -436,11 +464,11 @@ fun ModernEditDataDialog(
                                         Text(
                                             text = stringResource(R.string.set_place_name_hint),
                                             fontSize = 13.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                                         )
                                     }
                                     innerTextField()
-                                }
+                                },
                             )
                             if (placeName.isNotEmpty()) {
                                 Box(
@@ -449,13 +477,13 @@ fun ModernEditDataDialog(
                                         .clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                                         .noRippleClickable { placeName = "" },
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         Icons.Rounded.Close,
                                         null,
                                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(12.dp),
                                     )
                                 }
                             }
@@ -466,13 +494,13 @@ fun ModernEditDataDialog(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.Top
+                            verticalAlignment = Alignment.Top,
                         ) {
                             Icon(
                                 Icons.Rounded.Notes,
@@ -480,7 +508,7 @@ fun ModernEditDataDialog(
                                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                 modifier = Modifier
                                     .padding(top = 2.dp)
-                                    .size(18.dp)
+                                    .size(18.dp),
                             )
                             Spacer(Modifier.width(10.dp))
                             BasicTextField(
@@ -489,7 +517,7 @@ fun ModernEditDataDialog(
                                 textStyle = TextStyle(
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Normal
+                                    fontWeight = FontWeight.Normal,
                                 ),
                                 minLines = 2,
                                 maxLines = 3,
@@ -499,11 +527,11 @@ fun ModernEditDataDialog(
                                         Text(
                                             text = stringResource(R.string.add_remark_hint),
                                             fontSize = 13.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                                         )
                                     }
                                     innerTextField()
-                                }
+                                },
                             )
                             if (remark.isNotEmpty()) {
                                 Box(
@@ -512,13 +540,13 @@ fun ModernEditDataDialog(
                                         .clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                                         .noRippleClickable { remark = "" },
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         Icons.Rounded.Close,
                                         null,
                                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(12.dp),
                                     )
                                 }
                             }
@@ -532,7 +560,7 @@ fun ModernEditDataDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
                             .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         EditDataTab.values().forEach { tab ->
                             val isCurrent = selectedTab == tab
@@ -554,25 +582,29 @@ fun ModernEditDataDialog(
                                     .background(
                                         if (isCurrent) {
                                             if (isDark) Color.White.copy(alpha = 0.12f) else Color.White
-                                        } else Color.Transparent
+                                        } else {
+                                            Color.Transparent
+                                        },
                                     )
                                     .then(
                                         if (isCurrent) {
                                             Modifier.border(
                                                 0.6.dp,
                                                 if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.08f),
-                                                RoundedCornerShape(9.dp)
+                                                RoundedCornerShape(9.dp),
                                             )
-                                        } else Modifier
+                                        } else {
+                                            Modifier
+                                        },
                                     )
                                     .noRippleClickable { selectedTab = tab },
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = tabTitle,
                                     fontSize = 12.5.sp,
                                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isCurrent) tabColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    color = if (isCurrent) tabColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 )
                             }
                         }
@@ -594,7 +626,7 @@ fun ModernEditDataDialog(
                                     wifiBeingEdited = wifi
                                     isNewWifiDialog = false
                                 },
-                                onDeleteWifi = { bssid -> wifiToDelete = bssid }
+                                onDeleteWifi = { bssid -> wifiToDelete = bssid },
                             )
                         }
 
@@ -612,7 +644,7 @@ fun ModernEditDataDialog(
                                     cellBeingEdited = cell
                                     isNewCellDialog = false
                                 },
-                                onDeleteCell = { cellKey -> cellToDelete = cellKey }
+                                onDeleteCell = { cellKey -> cellToDelete = cellKey },
                             )
                         }
 
@@ -630,7 +662,7 @@ fun ModernEditDataDialog(
                                     btBeingEdited = bt
                                     isNewBtDialog = false
                                 },
-                                onDeleteBluetooth = { address -> btToDelete = address }
+                                onDeleteBluetooth = { address -> btToDelete = address },
                             )
                         }
                     }
@@ -642,7 +674,7 @@ fun ModernEditDataDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
@@ -650,18 +682,22 @@ fun ModernEditDataDialog(
                             .height(44.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(
-                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                    alpha = 0.05f
-                                )
+                                if (isDark) {
+                                    Color.White.copy(alpha = 0.08f)
+                                } else {
+                                    Color.Black.copy(
+                                        alpha = 0.05f,
+                                    )
+                                },
                             )
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = stringResource(R.string.cancel),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                         )
                     }
 
@@ -675,12 +711,12 @@ fun ModernEditDataDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                         modifier = Modifier
                             .weight(1.3f)
-                            .height(44.dp)
+                            .height(44.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.save_changes),
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -704,7 +740,7 @@ fun ModernEditDataDialog(
                 }
                 wifiBeingEdited = null
                 isNewWifiDialog = false
-            }
+            },
         )
     }
 
@@ -721,7 +757,7 @@ fun ModernEditDataDialog(
                     selectedWifiBssid = null
                 }
                 wifiToDelete = null
-            }
+            },
         )
     }
 
@@ -741,7 +777,7 @@ fun ModernEditDataDialog(
                 }
                 cellBeingEdited = null
                 isNewCellDialog = false
-            }
+            },
         )
     }
 
@@ -758,7 +794,7 @@ fun ModernEditDataDialog(
                     selectedCellKey = null
                 }
                 cellToDelete = null
-            }
+            },
         )
     }
 
@@ -778,7 +814,7 @@ fun ModernEditDataDialog(
                 }
                 btBeingEdited = null
                 isNewBtDialog = false
-            }
+            },
         )
     }
 
@@ -795,7 +831,7 @@ fun ModernEditDataDialog(
                     selectedBluetoothAddress = null
                 }
                 btToDelete = null
-            }
+            },
         )
     }
 }

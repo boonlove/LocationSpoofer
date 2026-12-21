@@ -1,18 +1,31 @@
 package com.vincenthzr.locationspoofer.xposed.hooks.vendor
 
 import com.vincenthzr.locationspoofer.vendor.VendorProfile
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ColorOs16VendorTest {
-    private fun profile(sdk: Int = 36, version: String = "V16.0.0") =
-        VendorProfile("OnePlus", "OnePlus", "", "", sdk, "16",
-            mapOf("ro.build.version.oplusrom" to version))
+    private fun profile(sdk: Int = 36, version: String = "V16.0.0") = VendorProfile(
+        "OnePlus",
+        "OnePlus",
+        "",
+        "",
+        sdk,
+        "16",
+        mapOf("ro.build.version.oplusrom" to version),
+    )
 
     @Test fun `only confirmed ROM major and API select version adapter`() {
         assertEquals("coloros16", VendorRegistry.select(profile(), null).id)
-        for (p in listOf(profile(35), profile(37), profile(version = "V15.0.0"),
-            profile(version = "V17.0.0"), profile(version = ""))) {
+        for (p in listOf(
+            profile(35),
+            profile(37),
+            profile(version = "V15.0.0"),
+            profile(version = "V17.0.0"),
+            profile(version = ""),
+        )) {
             assertEquals("coloros", VendorRegistry.select(p, null).id)
         }
     }

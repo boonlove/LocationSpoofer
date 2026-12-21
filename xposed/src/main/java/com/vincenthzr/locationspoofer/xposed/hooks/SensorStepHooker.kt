@@ -11,7 +11,7 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
@@ -26,18 +26,18 @@ import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
 import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
 import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
-import org.json.JSONObject
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import org.json.JSONObject
 
 object SensorStepHooker {
 
     data class CapturedSensorListener(
         val listener: Any,
         val sensor: Sensor?,
-        val handler: Handler?
+        val handler: Handler?,
     )
 
     val capturedListeners = CopyOnWriteArrayList<CapturedSensorListener>()
@@ -46,12 +46,17 @@ object SensorStepHooker {
     // 真实计步器自开机以来单调递增：换会话 / 摇杆每次写配置导致 start_timestamp 变化时，
     // 把已累计的步数接续为新的起点，而不是回到初始值
     private const val INITIAL_BOOT_STEPS = 2350.0
+
     @Volatile private var stepBase: Double = INITIAL_BOOT_STEPS
+
     @Volatile private var lastStepsFloat: Double = INITIAL_BOOT_STEPS
+
     @Volatile private var lastStepInitTime: Long = 0L
 
     private val noiseRng = java.util.Random()
+
     @Volatile private var cachedTemplateSource: String? = null
+
     @Volatile private var cachedTemplate: GaitTemplate? = null
 
     // 缓存虚拟 Sensor 实例
@@ -65,7 +70,7 @@ object SensorStepHooker {
     fun hookSensorStepSimulation(classLoader: ClassLoader) {
         val targetClasses = listOf(
             "android.hardware.SensorManager",
-            "android.hardware.SystemSensorManager"
+            "android.hardware.SystemSensorManager",
         )
 
         for (className in targetClasses) {
@@ -202,12 +207,19 @@ object SensorStepHooker {
 
     internal fun saveReloadState(): Array<Any?> = arrayOf(
         capturedListeners.map { arrayOf<Any?>(it.listener, it.sensor, it.handler) }.toTypedArray(),
-        stepBase, lastStepsFloat, lastStepInitTime,
-        mockStepCounterSensor, mockStepDetectorSensor, mockAccelerometerSensor,
-        handleToTypeMap.map { arrayOf(it.key, it.value) }.toTypedArray()
+        stepBase,
+        lastStepsFloat,
+        lastStepInitTime,
+        mockStepCounterSensor,
+        mockStepDetectorSensor,
+        mockAccelerometerSensor,
+        handleToTypeMap.map { arrayOf(it.key, it.value) }.toTypedArray(),
     )
 
-    internal fun clearReloadState() { capturedListeners.clear(); hookedListenerClasses.clear() }
+    internal fun clearReloadState() {
+        capturedListeners.clear()
+        hookedListenerClasses.clear()
+    }
 
     internal fun restoreReloadState(value: Any?) {
         val state = value as? Array<*> ?: return
@@ -282,8 +294,7 @@ object SensorStepHooker {
     /**
      * 计算当前仿真总步数
      */
-    fun calculateCurrentSteps(config: JSONObject, now: Long = System.currentTimeMillis()): Long =
-        calculateCurrentStepsFloat(config, now).toLong()
+    fun calculateCurrentSteps(config: JSONObject, now: Long = System.currentTimeMillis()): Long = calculateCurrentStepsFloat(config, now).toLong()
 
     /** 连续的累计步数：整数部分是步数，小数部分是当前这一步的相位，供加速度波形对齐 */
     private fun calculateCurrentStepsFloat(config: JSONObject, now: Long): Double {
@@ -312,15 +323,23 @@ object SensorStepHooker {
     /**
      * 智能根据速度自动计算匹配的生理步频 (SPM, 步/分钟)
      */
-    fun calculateAutoCadence(speedMs: Double): Int {
-        return when {
-            speedMs <= 0.8 -> 95 // 慢走
-            speedMs <= 1.5 -> (100 + (speedMs - 0.8) / 0.7 * 25).toInt() // 快走 100~125 SPM
-            speedMs <= 2.8 -> (135 + (speedMs - 1.5) / 1.3 * 25).toInt() // 慢跑 135~160 SPM
-            speedMs <= 4.0 -> (160 + (speedMs - 2.8) / 1.2 * 20).toInt() // 匀速跑 160~180 SPM
-            speedMs <= 5.5 -> (180 + (speedMs - 4.0) / 1.5 * 15).toInt() // 快跑 180~195 SPM
-            else -> 200 // 冲刺 200 SPM
-        }
+    fun calculateAutoCadence(speedMs: Double): Int = when {
+        speedMs <= 0.8 -> 95
+
+        // 慢走
+        speedMs <= 1.5 -> (100 + (speedMs - 0.8) / 0.7 * 25).toInt()
+
+        // 快走 100~125 SPM
+        speedMs <= 2.8 -> (135 + (speedMs - 1.5) / 1.3 * 25).toInt()
+
+        // 慢跑 135~160 SPM
+        speedMs <= 4.0 -> (160 + (speedMs - 2.8) / 1.2 * 20).toInt()
+
+        // 匀速跑 160~180 SPM
+        speedMs <= 5.5 -> (180 + (speedMs - 4.0) / 1.5 * 15).toInt()
+
+        // 快跑 180~195 SPM
+        else -> 200 // 冲刺 200 SPM
     }
 
     /**
@@ -361,6 +380,7 @@ object SensorStepHooker {
                         }
                     }
                 }
+
                 Sensor.TYPE_STEP_DETECTOR -> {
                     if (speed > 0.1) {
                         val event = createSensorEvent(sensor, floatArrayOf(1.0f))
@@ -377,6 +397,7 @@ object SensorStepHooker {
                         }
                     }
                 }
+
                 Sensor.TYPE_ACCELEROMETER -> {
                     if (speed > 0.1) {
                         val rawValues = floatArrayOf(0f, 0f, 9.8f)
@@ -399,14 +420,12 @@ object SensorStepHooker {
         }
     }
 
-    private fun getSensorHandle(sensor: Sensor): Int? {
-        return try {
-            val handleField = Sensor::class.java.getDeclaredField("mHandle")
-            handleField.isAccessible = true
-            handleField.getInt(sensor)
-        } catch (_: Throwable) {
-            null
-        }
+    private fun getSensorHandle(sensor: Sensor): Int? = try {
+        val handleField = Sensor::class.java.getDeclaredField("mHandle")
+        handleField.isAccessible = true
+        handleField.getInt(sensor)
+    } catch (_: Throwable) {
+        null
     }
 
     private fun getOrCreateMockSensor(type: Int, classLoader: ClassLoader): Sensor? {
@@ -421,11 +440,15 @@ object SensorStepHooker {
             val sensor = constructor.newInstance() as Sensor
 
             setSensorField(sensor, "mType", type)
-            setSensorField(sensor, "mName", when(type) {
-                Sensor.TYPE_STEP_COUNTER -> "Step Counter Sensor"
-                Sensor.TYPE_STEP_DETECTOR -> "Step Detector Sensor"
-                else -> "Accelerometer Sensor"
-            })
+            setSensorField(
+                sensor,
+                "mName",
+                when (type) {
+                    Sensor.TYPE_STEP_COUNTER -> "Step Counter Sensor"
+                    Sensor.TYPE_STEP_DETECTOR -> "Step Detector Sensor"
+                    else -> "Accelerometer Sensor"
+                },
+            )
             setSensorField(sensor, "mVendor", "Android")
             setSensorField(sensor, "mVersion", 1)
             setSensorField(sensor, "mResolution", 1.0f)

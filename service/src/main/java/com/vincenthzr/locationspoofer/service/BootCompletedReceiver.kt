@@ -15,7 +15,9 @@ import org.koin.core.component.inject
  * 在设备重启 / App 更新广播中恢复保活和模拟状态，不依赖 Activity/ViewModel。
  * 最新配置由 ConfigManager 在框架连接后自动发布。
  */
-class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
+class BootCompletedReceiver :
+    BroadcastReceiver(),
+    KoinComponent {
     private val locationRepository: LocationRepository by inject()
 
     companion object {
@@ -30,7 +32,8 @@ class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> {
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            -> {
                 val appContext = context.applicationContext
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
@@ -40,7 +43,7 @@ class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
                         }
                         android.util.Log.i(
                             TAG,
-                            "BootCompletedReceiver: action=${intent.action}, recoverAfterBoot 结果 hasRoot=${hasRoot ?: "TIMEOUT"}"
+                            "BootCompletedReceiver: action=${intent.action}, recoverAfterBoot 结果 hasRoot=${hasRoot ?: "TIMEOUT"}",
                         )
                     } catch (e: Throwable) {
                         android.util.Log.w(TAG, "BootCompletedReceiver: 恢复流程异常", e)

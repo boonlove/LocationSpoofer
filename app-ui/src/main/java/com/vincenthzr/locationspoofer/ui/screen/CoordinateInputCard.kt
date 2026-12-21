@@ -2,14 +2,32 @@ package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.PinDrop
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PinDrop
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,7 +46,6 @@ import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.clearPinnedCollectedLocation
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
-
 // 坐标输入卡片 (Miuix 风格)
 @Composable
 fun CoordinateInputCard(
@@ -36,32 +53,32 @@ fun CoordinateInputCard(
     uiState: AppState,
     isDark: Boolean,
     onSaveClick: () -> Unit,
-    onCustomClick: () -> Unit
+    onCustomClick: () -> Unit,
 ) {
     val textSecondary = AppColors.textSecondary(isDark)
 
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
-        insideMargin = PaddingValues(16.dp)
+        insideMargin = PaddingValues(16.dp),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader(
                     Icons.Outlined.PinDrop,
                     stringResource(R.string.target_coordinates),
-                    isDark
+                    isDark,
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(
                     onClick = onCustomClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Icon(
                         Icons.Outlined.Edit,
                         null,
                         modifier = Modifier.size(15.dp),
-                        tint = AccentBlue
+                        tint = AccentBlue,
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.custom), fontSize = 13.sp, color = AccentBlue)
@@ -69,13 +86,13 @@ fun CoordinateInputCard(
                 Spacer(Modifier.width(4.dp))
                 TextButton(
                     onClick = onSaveClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Icon(
                         Icons.Rounded.StarBorder,
                         null,
                         modifier = Modifier.size(16.dp),
-                        tint = AccentBlue
+                        tint = AccentBlue,
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.save), fontSize = 13.sp, color = AccentBlue)
@@ -86,7 +103,7 @@ fun CoordinateInputCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 // Longitude Chip
                 Box(
@@ -94,22 +111,22 @@ fun CoordinateInputCard(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f)
+                            if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f),
                         )
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Column {
                         Text(
                             text = stringResource(R.string.longitude),
                             fontSize = 11.sp,
-                            color = textSecondary
+                            color = textSecondary,
                         )
                         Text(
                             text = uiState.longitudeInput.ifEmpty { "0.0" },
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
+                            maxLines = 1,
                         )
                     }
                 }
@@ -120,22 +137,22 @@ fun CoordinateInputCard(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f)
+                            if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f),
                         )
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Column {
                         Text(
                             text = stringResource(R.string.latitude),
                             fontSize = 11.sp,
-                            color = textSecondary
+                            color = textSecondary,
                         )
                         Text(
                             text = uiState.latitudeInput.ifEmpty { "0.0" },
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
+                            maxLines = 1,
                         )
                     }
                 }
@@ -149,30 +166,30 @@ fun CoordinateInputCard(
                         .clip(RoundedCornerShape(10.dp))
                         .background(AccentBlue.copy(alpha = 0.10f))
                         .border(0.8.dp, AccentBlue.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             Icons.Rounded.PinDrop,
                             contentDescription = null,
                             tint = AccentBlue,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(15.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(
                                 R.string.pinned_collected_location_badge,
-                                uiState.pinnedLocationName ?: ""
+                                uiState.pinnedLocationName ?: "",
                             ),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = AccentBlue,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Box(
                             modifier = Modifier
@@ -180,13 +197,13 @@ fun CoordinateInputCard(
                                 .clip(CircleShape)
                                 .background(AccentBlue.copy(alpha = 0.15f))
                                 .noRippleClickable { viewModel.clearPinnedCollectedLocation() },
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.unpin_collected_location),
                                 tint = AccentBlue,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(12.dp),
                             )
                         }
                     }
@@ -200,13 +217,13 @@ fun CoordinateInputCard(
                         Icons.Outlined.ErrorOutline,
                         null,
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         stringResource(R.string.invalid_coordinates),
                         color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
                     )
                 }
             }
@@ -227,5 +244,5 @@ fun coordinateFieldColors() = OutlinedTextFieldDefaults.colors(
     disabledContainerColor = Color.Transparent,
     disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
     disabledTextColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-    cursorColor = AccentBlue
+    cursorColor = AccentBlue,
 )

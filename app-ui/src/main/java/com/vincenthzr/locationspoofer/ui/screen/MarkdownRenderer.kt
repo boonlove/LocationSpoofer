@@ -1,10 +1,21 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,8 +41,7 @@ sealed class MarkdownBlock {
     data class Table(val header: List<String>, val rows: List<List<String>>) : MarkdownBlock()
 }
 
-private fun splitTableRow(line: String): List<String> =
-    line.trim().removePrefix("|").removeSuffix("|").split("|").map { it.trim() }
+private fun splitTableRow(line: String): List<String> = line.trim().removePrefix("|").removeSuffix("|").split("|").map { it.trim() }
 
 private val TABLE_SEPARATOR = Regex("""^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$""")
 private val HORIZONTAL_RULE = Regex("""^([-*_])(\s*\1){2,}$""")
@@ -85,11 +95,11 @@ fun parseMarkdownBlocks(rawText: String): List<MarkdownBlock> {
             val lower = headerText.lowercase()
             val category = when {
                 lower.contains("功能") || lower.contains("feature") || lower.contains("新增") || lower.contains(
-                    "优化"
+                    "优化",
                 ) || lower.contains("ميزة") || lower.contains("تحسين") -> "feature"
 
                 lower.contains("修复") || lower.contains("fix") || lower.contains("bug") || lower.contains(
-                    "解决"
+                    "解决",
                 ) || lower.contains("إصلاح") || lower.contains("حل") -> "fix"
 
                 else -> "other"
@@ -110,7 +120,7 @@ fun parseMarkdownBlocks(rawText: String): List<MarkdownBlock> {
 
         val isBullet =
             line.startsWith("- ") || line.startsWith("* ") || line.startsWith("+ ") || line.startsWith(
-                "• "
+                "• ",
             )
         val isNumbered = line.matches(Regex("""^\d+[\.\)]\s+.*"""))
 
@@ -145,13 +155,13 @@ fun parseMarkdownBlocks(rawText: String): List<MarkdownBlock> {
 @Composable
 fun RenderMarkdownContent(
     markdown: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val blocks = remember(markdown) { parseMarkdownBlocks(markdown) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         blocks.forEach { block ->
             when (block) {
@@ -161,7 +171,7 @@ fun RenderMarkdownContent(
                         text = block.text.replace(Regex("""^[#🌟🛠📝\s]+"""), "").trim(),
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
 
@@ -170,20 +180,20 @@ fun RenderMarkdownContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.Top,
                     ) {
                         Box(
                             modifier = Modifier
                                 .padding(top = 7.dp, end = 8.dp)
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(AccentBlue)
+                                .background(AccentBlue),
                         )
                         Text(
                             text = parseInlineMarkdownString(block.text),
                             fontSize = 13.sp,
                             lineHeight = 19.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                         )
                     }
                 }
@@ -194,7 +204,7 @@ fun RenderMarkdownContent(
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                        modifier = Modifier.padding(vertical = 2.dp)
+                        modifier = Modifier.padding(vertical = 2.dp),
                     )
                 }
 
@@ -204,23 +214,23 @@ fun RenderMarkdownContent(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.dp)
+                            .padding(vertical = 2.dp),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
                                 modifier = Modifier
                                     .width(3.dp)
                                     .height(18.dp)
-                                    .background(AccentBlue, RoundedCornerShape(2.dp))
+                                    .background(AccentBlue, RoundedCornerShape(2.dp)),
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = parseInlineMarkdownString(block.text),
                                 fontSize = 12.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             )
                         }
                     }
@@ -234,14 +244,14 @@ fun RenderMarkdownContent(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.dp)
+                            .padding(vertical = 2.dp),
                     ) {
                         Text(
                             text = block.code,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             color = AccentBlue,
-                            modifier = Modifier.padding(10.dp)
+                            modifier = Modifier.padding(10.dp),
                         )
                     }
                 }
@@ -265,11 +275,11 @@ private fun MarkdownTable(table: MarkdownBlock.Table) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
@@ -277,7 +287,7 @@ private fun MarkdownTable(table: MarkdownBlock.Table) {
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         row.getOrNull(statusIndex)?.takeIf { it.isNotBlank() }?.let {
                             Spacer(Modifier.width(8.dp))
@@ -291,7 +301,7 @@ private fun MarkdownTable(table: MarkdownBlock.Table) {
                             text = parseInlineMarkdownString(if (label.isBlank()) cell else "$label：$cell"),
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         )
                     }
                 }
@@ -300,120 +310,121 @@ private fun MarkdownTable(table: MarkdownBlock.Table) {
     }
 }
 
-fun parseInlineMarkdownString(text: String): androidx.compose.ui.text.AnnotatedString {
-    return buildAnnotatedString {
-        var i = 0
-        while (i < text.length) {
-            val bold1 = text.indexOf("**", i)
-            val bold2 = text.indexOf("__", i)
-            val code = text.indexOf("`", i)
-            val link = text.indexOf("[", i)
-            val italic = text.indexOf("*", i)
+fun parseInlineMarkdownString(text: String): androidx.compose.ui.text.AnnotatedString = buildAnnotatedString {
+    var i = 0
+    while (i < text.length) {
+        val bold1 = text.indexOf("**", i)
+        val bold2 = text.indexOf("__", i)
+        val code = text.indexOf("`", i)
+        val link = text.indexOf("[", i)
+        val italic = text.indexOf("*", i)
 
-            var minIdx = Int.MAX_VALUE
-            var tokenType = ""
+        var minIdx = Int.MAX_VALUE
+        var tokenType = ""
 
-            if (bold1 in i until minIdx) {
-                minIdx = bold1; tokenType = "bold1"
-            }
-            if (bold2 in i until minIdx) {
-                minIdx = bold2; tokenType = "bold2"
-            }
-            if (code in i until minIdx) {
-                minIdx = code; tokenType = "code"
-            }
-            if (link in i until minIdx) {
-                minIdx = link; tokenType = "link"
-            }
-            if (italic in i until minIdx && italic != bold1) {
-                minIdx = italic; tokenType = "italic"
-            }
+        if (bold1 in i until minIdx) {
+            minIdx = bold1
+            tokenType = "bold1"
+        }
+        if (bold2 in i until minIdx) {
+            minIdx = bold2
+            tokenType = "bold2"
+        }
+        if (code in i until minIdx) {
+            minIdx = code
+            tokenType = "code"
+        }
+        if (link in i until minIdx) {
+            minIdx = link
+            tokenType = "link"
+        }
+        if (italic in i until minIdx && italic != bold1) {
+            minIdx = italic
+            tokenType = "italic"
+        }
 
-            if (minIdx == Int.MAX_VALUE) {
-                append(text.substring(i))
-                break
-            }
+        if (minIdx == Int.MAX_VALUE) {
+            append(text.substring(i))
+            break
+        }
 
-            if (minIdx > i) {
-                append(text.substring(i, minIdx))
-            }
+        if (minIdx > i) {
+            append(text.substring(i, minIdx))
+        }
 
-            i = minIdx
-            var parsed = false
+        i = minIdx
+        var parsed = false
 
-            when (tokenType) {
-                "bold1", "bold2" -> {
-                    val delim = if (tokenType == "bold1") "**" else "__"
-                    val end = text.indexOf(delim, i + 2)
-                    if (end != -1) {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append(text.substring(i + 2, end))
-                        }
-                        i = end + 2
-                        parsed = true
+        when (tokenType) {
+            "bold1", "bold2" -> {
+                val delim = if (tokenType == "bold1") "**" else "__"
+                val end = text.indexOf(delim, i + 2)
+                if (end != -1) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                        append(text.substring(i + 2, end))
                     }
+                    i = end + 2
+                    parsed = true
                 }
+            }
 
-                "italic" -> {
-                    val end = text.indexOf("*", i + 1)
-                    if (end != -1) {
-                        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                            append(text.substring(i + 1, end))
-                        }
-                        i = end + 1
-                        parsed = true
+            "italic" -> {
+                val end = text.indexOf("*", i + 1)
+                if (end != -1) {
+                    withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                        append(text.substring(i + 1, end))
                     }
+                    i = end + 1
+                    parsed = true
                 }
+            }
 
-                "code" -> {
-                    val end = text.indexOf("`", i + 1)
-                    if (end != -1) {
+            "code" -> {
+                val end = text.indexOf("`", i + 1)
+                if (end != -1) {
+                    withStyle(
+                        SpanStyle(
+                            fontFamily = FontFamily.Monospace,
+                            color = AccentBlue,
+                        ),
+                    ) {
+                        append(text.substring(i + 1, end))
+                    }
+                    i = end + 1
+                    parsed = true
+                }
+            }
+
+            "link" -> {
+                val closeBracket = text.indexOf("]", i + 1)
+                if (closeBracket != -1 && closeBracket + 1 < text.length && text[closeBracket + 1] == '(') {
+                    val closeParen = text.indexOf(")", closeBracket + 2)
+                    if (closeParen != -1) {
+                        val linkText = text.substring(i + 1, closeBracket)
+                        val linkUrl = text.substring(closeBracket + 2, closeParen)
                         withStyle(
                             SpanStyle(
-                                fontFamily = FontFamily.Monospace,
-                                color = AccentBlue
-                            )
+                                color = AccentBlue,
+                                textDecoration = TextDecoration.Underline,
+                            ),
                         ) {
-                            append(text.substring(i + 1, end))
+                            pushStringAnnotation(tag = "URL", annotation = linkUrl)
+                            append(linkText)
+                            pop()
                         }
-                        i = end + 1
+                        i = closeParen + 1
                         parsed = true
                     }
                 }
-
-                "link" -> {
-                    val closeBracket = text.indexOf("]", i + 1)
-                    if (closeBracket != -1 && closeBracket + 1 < text.length && text[closeBracket + 1] == '(') {
-                        val closeParen = text.indexOf(")", closeBracket + 2)
-                        if (closeParen != -1) {
-                            val linkText = text.substring(i + 1, closeBracket)
-                            val linkUrl = text.substring(closeBracket + 2, closeParen)
-                            withStyle(
-                                SpanStyle(
-                                    color = AccentBlue,
-                                    textDecoration = TextDecoration.Underline
-                                )
-                            ) {
-                                pushStringAnnotation(tag = "URL", annotation = linkUrl)
-                                append(linkText)
-                                pop()
-                            }
-                            i = closeParen + 1
-                            parsed = true
-                        }
-                    }
-                }
             }
+        }
 
-            if (!parsed) {
-                append(text[i])
-                i++
-            }
+        if (!parsed) {
+            append(text[i])
+            i++
         }
     }
 }
 
 @Composable
-fun parseMarkdown(text: String): androidx.compose.ui.text.AnnotatedString {
-    return parseInlineMarkdownString(text)
-}
+fun parseMarkdown(text: String): androidx.compose.ui.text.AnnotatedString = parseInlineMarkdownString(text)

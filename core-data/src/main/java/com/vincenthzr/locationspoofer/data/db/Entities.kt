@@ -2,11 +2,11 @@
 
 package com.vincenthzr.locationspoofer.data.db
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import androidx.room.Embedded
 import androidx.room.Relation
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
 import kotlinx.serialization.Serializable
@@ -14,16 +14,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Entity(
     tableName = "location_records",
-    foreignKeys = [ForeignKey(
-        entity = CollectionRouteRecord::class,
-        parentColumns = ["id"], childColumns = ["collectionRouteId"],
-        onDelete = ForeignKey.CASCADE
-    )],
+    foreignKeys = [
+        ForeignKey(
+            entity = CollectionRouteRecord::class,
+            parentColumns = ["id"],
+            childColumns = ["collectionRouteId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [
         Index(value = ["collectionRouteId"]),
         Index(value = ["lat", "lng"]),
-        Index(value = ["timestamp"])
-    ]
+        Index(value = ["timestamp"]),
+    ],
 )
 data class LocationRecord(
     @PrimaryKey(autoGenerate = true)
@@ -36,7 +39,7 @@ data class LocationRecord(
     val selectedWifiBssid: String? = null,
     val selectedBluetoothAddress: String? = null,
     val selectedCellKey: String? = null,
-    val collectionRouteId: Long? = null
+    val collectionRouteId: Long? = null,
 )
 
 @Serializable
@@ -47,14 +50,14 @@ data class CollectionRouteRecord(
     val remark: String = "",
     val pointsJson: String = "[]",
     val halfWidthM: Double = 50.0,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
 )
 
 @Serializable
 data class CompleteCollectionRoute(
     @Embedded val route: CollectionRouteRecord,
     @Relation(entity = LocationRecord::class, parentColumn = "id", entityColumn = "collectionRouteId")
-    val samples: List<CompleteLocation> = emptyList()
+    val samples: List<CompleteLocation> = emptyList(),
 )
 
 @Serializable
@@ -64,7 +67,7 @@ data class WifiDevice(
     val ssid: String = "",
     val frequency: Int = 2412,
     val capabilities: String = "",
-    val vendor: String = ""
+    val vendor: String = "",
 )
 
 @Serializable
@@ -75,9 +78,9 @@ data class WifiDevice(
             entity = LocationRecord::class,
             parentColumns = ["id"],
             childColumns = ["locationId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ]
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
 )
 data class LocationConnectedWifi(
     @PrimaryKey val locationId: Long = 0,
@@ -90,7 +93,7 @@ data class LocationConnectedWifi(
     val level: Int = -50,
     val capabilities: String = "",
     val networkId: Int = 0,
-    val wifiStandard: Int = 0
+    val wifiStandard: Int = 0,
 )
 
 @Entity(
@@ -101,22 +104,22 @@ data class LocationConnectedWifi(
             entity = LocationRecord::class,
             parentColumns = ["id"],
             childColumns = ["locationId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.CASCADE,
         ),
         ForeignKey(
             entity = WifiDevice::class,
             parentColumns = ["bssid"],
             childColumns = ["bssid"],
-            onDelete = ForeignKey.CASCADE
-        )
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
-    indices = [Index("bssid")]
+    indices = [Index("bssid")],
 )
 @Serializable
 data class LocationWifi(
     val locationId: Long = 0,
     val bssid: String,
-    val level: Int = -60
+    val level: Int = -60,
 )
 
 @Serializable
@@ -124,7 +127,7 @@ data class LocationWifi(
 data class BluetoothDevice(
     @PrimaryKey val address: String,
     val name: String = "",
-    val scanRecordHex: String = ""
+    val scanRecordHex: String = "",
 )
 
 @Entity(
@@ -135,22 +138,22 @@ data class BluetoothDevice(
             entity = LocationRecord::class,
             parentColumns = ["id"],
             childColumns = ["locationId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.CASCADE,
         ),
         ForeignKey(
             entity = BluetoothDevice::class,
             parentColumns = ["address"],
             childColumns = ["address"],
-            onDelete = ForeignKey.CASCADE
-        )
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
-    indices = [Index("address")]
+    indices = [Index("address")],
 )
 @Serializable
 data class LocationBluetooth(
     val locationId: Long = 0,
     val address: String,
-    val rssi: Int = -70
+    val rssi: Int = -70,
 )
 
 @Serializable
@@ -174,7 +177,7 @@ data class CellDevice(
     // CDMA
     val networkId: Int = 0,
     val systemId: Int = 0,
-    val basestationId: Int = 0
+    val basestationId: Int = 0,
 )
 
 @Entity(
@@ -185,44 +188,44 @@ data class CellDevice(
             entity = LocationRecord::class,
             parentColumns = ["id"],
             childColumns = ["locationId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.CASCADE,
         ),
         ForeignKey(
             entity = CellDevice::class,
             parentColumns = ["cellKey"],
             childColumns = ["cellKey"],
-            onDelete = ForeignKey.CASCADE
-        )
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
-    indices = [Index("cellKey")]
+    indices = [Index("cellKey")],
 )
 @Serializable
 data class LocationCell(
     val locationId: Long = 0,
     val cellKey: String,
     val dbm: Int = -80,
-    val isRegistered: Boolean = true
+    val isRegistered: Boolean = true,
 )
 
 @Serializable
 data class LocationWithWifi(
     @Embedded val locationWifi: LocationWifi,
     @Relation(parentColumn = "bssid", entityColumn = "bssid")
-    val device: WifiDevice
+    val device: WifiDevice,
 )
 
 @Serializable
 data class LocationWithBluetooth(
     @Embedded val locationBluetooth: LocationBluetooth,
     @Relation(parentColumn = "address", entityColumn = "address")
-    val device: BluetoothDevice
+    val device: BluetoothDevice,
 )
 
 @Serializable
 data class LocationWithCell(
     @Embedded val locationCell: LocationCell,
     @Relation(parentColumn = "cellKey", entityColumn = "cellKey")
-    val device: CellDevice
+    val device: CellDevice,
 )
 
 @Serializable
@@ -235,7 +238,7 @@ data class CompleteLocation(
     @Relation(entity = LocationBluetooth::class, parentColumn = "id", entityColumn = "locationId")
     val bluetooths: List<LocationWithBluetooth> = emptyList(),
     @Relation(entity = LocationCell::class, parentColumn = "id", entityColumn = "locationId")
-    val cells: List<LocationWithCell> = emptyList()
+    val cells: List<LocationWithCell> = emptyList(),
 )
 
 @Serializable
@@ -245,7 +248,7 @@ data class SavedRouteEntity(
     val id: Long = 0,
     val name: String,
     val pointsJson: String = "[]",
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
 )
 
 /**
@@ -264,7 +267,7 @@ data class ExportedSettings(
     val altitudeVariationM: Int? = null,
     val satelliteCount: String = "",
     val mapType: String = "",
-    val mapEngine: String = ""
+    val mapEngine: String = "",
 )
 
 /**
@@ -277,7 +280,7 @@ data class ExportedApiKeys(
     val baiduApiKey: String = "",
     val googleApiKey: String = "",
     val wigleApiToken: String = "",
-    val opencellidApiToken: String = ""
+    val opencellidApiToken: String = "",
 )
 
 // 综合导出与导入数据包（支持全量多版本互通）
@@ -294,5 +297,5 @@ data class LocationSpooferDataPackage(
     val savedRoutes: List<SavedRouteEntity> = emptyList(),
     val appCoordinateSystems: Map<String, String> = emptyMap(),
     val settings: ExportedSettings? = null,
-    val apiKeys: ExportedApiKeys? = null
+    val apiKeys: ExportedApiKeys? = null,
 )

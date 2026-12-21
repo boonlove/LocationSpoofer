@@ -75,10 +75,11 @@ internal fun MainViewModel.startGaitRecording() {
                         gaitRecording = GaitRecordingState.Idle,
                         gaitTemplateCadence = result.template.cadenceSpm,
                         gaitTemplateStrides = result.template.strideCount,
-                        useGaitTemplate = true
+                        useGaitTemplate = true,
                     )
                 }
             }
+
             is GaitTemplate.Extraction.Failure -> _uiState.update {
                 it.copy(gaitRecording = GaitRecordingState.Failed(result.reason))
             }
@@ -99,7 +100,7 @@ internal fun MainViewModel.dismissGaitRecordingResult() {
 private suspend fun recordAccelerometer(
     context: Context,
     seconds: Int,
-    onProgress: (Float) -> Unit
+    onProgress: (Float) -> Unit,
 ): List<AccelSample> {
     val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return emptyList()

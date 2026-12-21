@@ -23,7 +23,7 @@ sealed class SpoofingIntent {
     data class SetSearchResults(
         val results: List<com.vincenthzr.locationspoofer.ui.screen.AppPoiItem>,
         val show: Boolean,
-        val query: String = ""
+        val query: String = "",
     ) : SpoofingIntent()
 
     // 地图操作

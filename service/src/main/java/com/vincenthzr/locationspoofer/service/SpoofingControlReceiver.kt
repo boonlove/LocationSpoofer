@@ -17,7 +17,9 @@ import org.koin.core.component.inject
  * - ${BuildConfig.APPLICATION_ID}.STOP
  * 只能从用户自己已保存的收藏点里选一个启动，不接受外部传入的任意坐标。
  */
-class SpoofingControlReceiver : BroadcastReceiver(), KoinComponent {
+class SpoofingControlReceiver :
+    BroadcastReceiver(),
+    KoinComponent {
     private val locationRepository: LocationRepository by inject()
     private val settingsRepository: SettingsRepository by inject()
 
@@ -53,7 +55,7 @@ class SpoofingControlReceiver : BroadcastReceiver(), KoinComponent {
             settingsRepository.getAppCoordinateSystems(),
             loc.wifiJson, loc.cellJson, loc.bluetoothJson,
             settingsRepository.mockWifi, settingsRepository.mockCell, settingsRepository.mockBluetooth,
-            settingsRepository.enableJitter
+            settingsRepository.enableJitter,
         )
         settingsRepository.isSpoofingActive = true
         settingsRepository.lastSpoofedLat = loc.lat.toString()

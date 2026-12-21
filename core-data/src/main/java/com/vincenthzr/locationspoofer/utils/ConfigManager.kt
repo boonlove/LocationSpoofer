@@ -2,19 +2,19 @@ package com.vincenthzr.locationspoofer.utils
 
 import android.content.Context
 import android.location.Geocoder
+import android.os.ParcelFileDescriptor
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.state.SpoofingState
 import com.vincenthzr.locationspoofer.utils.CoordinateUtils
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -61,7 +61,7 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
         stopAtDestination: Boolean = false,
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
-        isAutoCadence: Boolean = true
+        isAutoCadence: Boolean = true,
     ): Boolean = withContext(Dispatchers.IO) {
         val routeArray = JSONArray()
         routePoints.forEach { p ->
@@ -70,7 +70,6 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
             obj.put("lng", p.lng)
             routeArray.put(obj)
         }
-
 
         val json = JSONObject().apply {
             putPosition(this, lat, lng)
@@ -220,6 +219,7 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
     private var lastJson: JSONObject? = transportPrefs.getString("desired_config", null)?.let {
         runCatching { JSONObject(it) }.getOrNull()
     }
+
     @Volatile private var publicationPending = lastJson != null
     private var nextCleanupAttemptAt = 0L
 
@@ -227,19 +227,25 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
         // StateFlow delivers an already-connected service too, so initialization order is harmless.
         scope.launch {
             XposedModuleStatus.service.collect { service ->
-                if (service != null) writeMutex.withLock {
-                    publisher.onReconnect()
-                    lastJson?.let { publishLocked(it, service) }
+                if (service != null) {
+                    writeMutex.withLock {
+                        publisher.onReconnect()
+                        lastJson?.let { publishLocked(it, service) }
+                    }
                 }
             }
         }
         scope.launch {
             while (isActive) {
                 delay(3_000)
-                if (publicationPending) writeMutex.withLock {
-                    val service = XposedModuleStatus.mService
-                    if (publicationPending && service != null) lastJson?.let {
-                        publishLocked(it, service, notifyFailure = false)
+                if (publicationPending) {
+                    writeMutex.withLock {
+                        val service = XposedModuleStatus.mService
+                        if (publicationPending && service != null) {
+                            lastJson?.let {
+                                publishLocked(it, service, notifyFailure = false)
+                            }
+                        }
                     }
                 }
             }
@@ -269,39 +275,41 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
     private fun publishLocked(
         json: JSONObject,
         service: io.github.libxposed.service.XposedService,
-        notifyFailure: Boolean = true
-    ): Boolean {
-        return try {
-            val prefs = service.getRemotePreferences(FrameworkConfigChannel.GROUP)
-            publisher.publish(json.toString(), object : FrameworkConfigStore {
-                override fun commit(snapshot: String): Boolean =
-                    prefs.edit().putString(FrameworkConfigChannel.SNAPSHOT_KEY, snapshot).commit()
+        notifyFailure: Boolean = true,
+    ): Boolean = try {
+        val prefs = service.getRemotePreferences(FrameworkConfigChannel.GROUP)
+        publisher.publish(
+            json.toString(),
+            object : FrameworkConfigStore {
+                override fun commit(snapshot: String): Boolean = prefs.edit().putString(FrameworkConfigChannel.SNAPSHOT_KEY, snapshot).commit()
 
                 override fun writeFile(name: String, payload: ByteArray) {
                     ParcelFileDescriptor.AutoCloseOutputStream(service.openRemoteFile(name)).use { it.write(payload) }
                 }
 
                 override fun listFiles(): List<String> = service.listRemoteFiles().toList()
-                override fun deleteFile(name: String) { service.deleteRemoteFile(name) }
-            })
-            publicationPending = false
-            // Migration runs only after the replacement channel accepted a complete snapshot.
-            val now = System.currentTimeMillis()
-            if (!transportPrefs.getBoolean("legacy_files_removed", false) && now >= nextCleanupAttemptAt) {
-                nextCleanupAttemptAt = now + 60_000
-                // Root authorization/cleanup must not delay subsequent stop or coordinate updates.
-                scope.launch {
-                    if (rootManager.executeCommand(SystemFileCommands.removeLegacyConfigs()) != "ERROR") {
-                        transportPrefs.edit().putBoolean("legacy_files_removed", true).apply()
-                    }
+                override fun deleteFile(name: String) {
+                    service.deleteRemoteFile(name)
+                }
+            },
+        )
+        publicationPending = false
+        // Migration runs only after the replacement channel accepted a complete snapshot.
+        val now = System.currentTimeMillis()
+        if (!transportPrefs.getBoolean("legacy_files_removed", false) && now >= nextCleanupAttemptAt) {
+            nextCleanupAttemptAt = now + 60_000
+            // Root authorization/cleanup must not delay subsequent stop or coordinate updates.
+            scope.launch {
+                if (rootManager.executeCommand(SystemFileCommands.removeLegacyConfigs()) != "ERROR") {
+                    transportPrefs.edit().putBoolean("legacy_files_removed", true).apply()
                 }
             }
-            true
-        } catch (error: Exception) {
-            android.util.Log.e("LocationSpoofer", "Framework config publication failed", error)
-            publicationPending = true
-            if (notifyFailure) _writeFailures.tryEmit(Unit)
-            false
         }
+        true
+    } catch (error: Exception) {
+        android.util.Log.e("LocationSpoofer", "Framework config publication failed", error)
+        publicationPending = true
+        if (notifyFailure) _writeFailures.tryEmit(Unit)
+        false
     }
 }

@@ -200,11 +200,9 @@ object SystemHookUtils {
     /**
      * 解析配置中的白名单目标包名列表
      */
-    fun resolveTargetPackages(config: JSONObject): Set<String> {
-        return config.optJSONArray("system_hook_packages")?.let { arr ->
-            (0 until arr.length()).mapNotNull { arr.optString(it, null) }.toSet()
-        } ?: emptySet()
-    }
+    fun resolveTargetPackages(config: JSONObject): Set<String> = config.optJSONArray("system_hook_packages")?.let { arr ->
+        (0 until arr.length()).mapNotNull { arr.optString(it, null) }.toSet()
+    } ?: emptySet()
 
     /**
      * 核心判定方法：当前调用方是否属于需要被虚拟模拟的目标应用
@@ -218,7 +216,7 @@ object SystemHookUtils {
         serviceInstance: Any?,
         explicitPackage: String?,
         config: JSONObject,
-        overrideUid: Int? = null
+        overrideUid: Int? = null,
     ): Boolean {
         if (!config.optBoolean("active", false)) return false
 
@@ -309,7 +307,7 @@ object SystemHookUtils {
         locObj: Any,
         motion: SpoofedMotion,
         altitude: Double,
-        accuracy: Float
+        accuracy: Float,
     ) {
         try {
             XposedHelpers.callMethod(locObj, "setLatitude", motion.lat)
@@ -320,8 +318,9 @@ object SystemHookUtils {
             XposedHelpers.callMethod(locObj, "setAltitude", altitude)
             XposedHelpers.callMethod(locObj, "setTime", System.currentTimeMillis())
             XposedHelpers.callMethod(
-                locObj, "setElapsedRealtimeNanos",
-                android.os.SystemClock.elapsedRealtimeNanos()
+                locObj,
+                "setElapsedRealtimeNanos",
+                android.os.SystemClock.elapsedRealtimeNanos(),
             )
             try {
                 XposedHelpers.callMethod(locObj, "setVerticalAccuracyMeters", 1.5f)
@@ -364,16 +363,14 @@ object SystemHookUtils {
         provider: String,
         motion: SpoofedMotion,
         altitude: Double,
-        accuracy: Float
-    ): Any? {
-        return try {
-            val locClass = Class.forName("android.location.Location", false, classLoader)
-            val fakeLoc = locClass.getConstructor(String::class.java).newInstance(provider)
-            applyFakeLocationFields(fakeLoc, motion, altitude, accuracy)
-            fakeLoc
-        } catch (t: Throwable) {
-            XposedBridge.log("[SysHook] buildFakeLocation failed: $t")
-            null
-        }
+        accuracy: Float,
+    ): Any? = try {
+        val locClass = Class.forName("android.location.Location", false, classLoader)
+        val fakeLoc = locClass.getConstructor(String::class.java).newInstance(provider)
+        applyFakeLocationFields(fakeLoc, motion, altitude, accuracy)
+        fakeLoc
+    } catch (t: Throwable) {
+        XposedBridge.log("[SysHook] buildFakeLocation failed: $t")
+        null
     }
 }

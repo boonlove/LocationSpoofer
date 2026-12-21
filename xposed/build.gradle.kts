@@ -11,7 +11,7 @@ val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 
 android {
-    namespace = "${androidNameSpace}.xposed"
+    namespace = "$androidNameSpace.xposed"
     compileSdk = androidCompileSdkVersion
 
     defaultConfig {

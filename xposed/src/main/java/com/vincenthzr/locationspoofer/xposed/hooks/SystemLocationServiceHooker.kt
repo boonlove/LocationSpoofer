@@ -11,28 +11,29 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.VendorRegistry
 import android.os.IBinder
 import android.os.IInterface
-import android.util.Log
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
 import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemClassLocator
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import io.github.libxposed.api.*
-import org.json.JSONObject
-import java.lang.ref.WeakReference
-import java.lang.reflect.Method
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.VendorRegistry
+import com.vincenthzr.locationspoofer.xposed.utils.ModuleBinderDeaths
+import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
+import com.vincenthzr.locationspoofer.xposed.utils.SpoofedMotion
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
 import java.util.Collections
 import java.util.Timer
 import java.util.TimerTask
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
 /**
  * system_server 系统级定位服务拦截与主动派发引擎
@@ -63,7 +64,7 @@ private data class ListenerRegistrationInfo(
     val listener: Any,
     val packageName: String,
     val provider: String = android.location.LocationManager.GPS_PROVIDER,
-    val registeredTime: Long = System.currentTimeMillis()
+    val registeredTime: Long = System.currentTimeMillis(),
 )
 
 private val activeListenerBinders = ConcurrentHashMap<IBinder, ListenerRegistrationInfo>()
@@ -72,7 +73,7 @@ private val activeListenerBinders = ConcurrentHashMap<IBinder, ListenerRegistrat
 private data class GnssStatusRegistrationInfo(
     val listener: Any,
     val packageName: String,
-    val registeredTime: Long = System.currentTimeMillis()
+    val registeredTime: Long = System.currentTimeMillis(),
 )
 private val activeGnssStatusBinders = ConcurrentHashMap<IBinder, GnssStatusRegistrationInfo>()
 
@@ -80,7 +81,7 @@ private val activeGnssStatusBinders = ConcurrentHashMap<IBinder, GnssStatusRegis
 private data class GnssNmeaRegistrationInfo(
     val listener: Any,
     val packageName: String,
-    val registeredTime: Long = System.currentTimeMillis()
+    val registeredTime: Long = System.currentTimeMillis(),
 )
 private val activeGnssNmeaBinders = ConcurrentHashMap<IBinder, GnssNmeaRegistrationInfo>()
 
@@ -88,7 +89,7 @@ private val activeGnssNmeaBinders = ConcurrentHashMap<IBinder, GnssNmeaRegistrat
 private data class CallbackRegistrationInfo(
     val callback: Any,
     val packageName: String,
-    val registeredTime: Long = System.currentTimeMillis()
+    val registeredTime: Long = System.currentTimeMillis(),
 )
 private val activeCallbackBinders = ConcurrentHashMap<IBinder, CallbackRegistrationInfo>()
 
@@ -114,7 +115,7 @@ internal fun saveSystemLocationReloadState(): Array<Any> = arrayOf(
     },
     activePendingIntents.mapTo(java.util.ArrayList()) { (pendingIntent, packageName) ->
         arrayOf<Any>(pendingIntent, packageName)
-    }
+    },
 )
 
 internal fun clearSystemLocationReloadState() {
@@ -168,21 +169,23 @@ private fun rewriteLocationArgs(
     args: List<Any?>,
     motion: SpoofedMotion,
     altitude: Double,
-    accuracy: Float
+    accuracy: Float,
 ) {
     for (arg in args) {
         when {
             arg == null -> continue
+
             LocationHooker.hasTypeByName(arg.javaClass, "android.location.Location") -> {
                 SystemHookUtils.applyFakeLocationFields(arg, motion, altitude, accuracy)
             }
+
             arg.javaClass.name.contains("LocationResult") -> {
                 try {
                     val list = XposedHelpers.callMethod(arg, "asList") as? List<*>
                     list?.forEach { item ->
                         if (item != null && LocationHooker.hasTypeByName(
                                 item.javaClass,
-                                "android.location.Location"
+                                "android.location.Location",
                             )
                         ) {
                             SystemHookUtils.applyFakeLocationFields(item, motion, altitude, accuracy)
@@ -190,11 +193,12 @@ private fun rewriteLocationArgs(
                     }
                 } catch (_: Throwable) {}
             }
+
             arg is List<*> -> {
                 arg.forEach { item ->
                     if (item != null && LocationHooker.hasTypeByName(
                             item.javaClass,
-                            "android.location.Location"
+                            "android.location.Location",
                         )
                     ) {
                         SystemHookUtils.applyFakeLocationFields(item, motion, altitude, accuracy)
@@ -216,7 +220,7 @@ private fun LocationHooker.ensureCallbackHooked(callback: Any, vararg deliveryMe
                 val config = readConfig()
                 val isGlobal = config?.optBoolean("system_hook_global_mode", false) == true
                 val isTracked = (binder != null && (activeListenerBinders.containsKey(binder) || activeCallbackBinders.containsKey(binder))) ||
-                        spoofedListenerInstances.contains(innerChain.thisObject)
+                    spoofedListenerInstances.contains(innerChain.thisObject)
                 val isTarget = isTracked || isGlobal
                 if (isTarget && config != null && config.optBoolean("active", false)) {
                     val motion = getCurrentSpoofedMotion("WGS-84")
@@ -225,10 +229,9 @@ private fun LocationHooker.ensureCallbackHooked(callback: Any, vararg deliveryMe
                             innerChain.args,
                             motion,
                             RouteEngine.realisticAltitude(config),
-                            getJitteredAccuracy()
+                            getJitteredAccuracy(),
                         )
-                        logLoc("[SysLoc] Rewrote location in callback $methodName for target binder (lat=${motion.lat}, lng=${motion.lng}, isGlobal=$isGlobal)"
-                        )
+                        logLoc("[SysLoc] Rewrote location in callback $methodName for target binder (lat=${motion.lat}, lng=${motion.lng}, isGlobal=$isGlobal)")
                     }
                 }
                 return@hookAllMethods innerChain.proceed(innerChain.args.toTypedArray())
@@ -250,98 +253,102 @@ private fun LocationHooker.startSystemLocationHeartbeat(classLoader: ClassLoader
     }
 
     val timer = ownReloadTimer(Timer("LocationSpoofer-SysHeartbeat", true))
-    timer.scheduleAtFixedRate(object : TimerTask() {
-        override fun run() {
-            try {
+    timer.scheduleAtFixedRate(
+        object : TimerTask() {
+            override fun run() {
                 try {
-                    tryHookPendingSystemServices(classLoader)
-                } catch (_: Throwable) {}
+                    try {
+                        tryHookPendingSystemServices(classLoader)
+                    } catch (_: Throwable) {}
 
-                if (activeListenerBinders.isEmpty() && activeGnssStatusBinders.isEmpty() && activeGnssNmeaBinders.isEmpty()) return
-                val config = readConfig() ?: return
-                if (!config.optBoolean("active", false)) return
+                    if (activeListenerBinders.isEmpty() && activeGnssStatusBinders.isEmpty() && activeGnssNmeaBinders.isEmpty()) return
+                    val config = readConfig() ?: return
+                    if (!config.optBoolean("active", false)) return
 
-                val motion = getCurrentSpoofedMotion("WGS-84") ?: return
-                val altitude = RouteEngine.realisticAltitude(config)
-                val accuracy = getJitteredAccuracy()
+                    val motion = getCurrentSpoofedMotion("WGS-84") ?: return
+                    val altitude = RouteEngine.realisticAltitude(config)
+                    val accuracy = getJitteredAccuracy()
 
-                // 1. 推送定位坐标给目标应用 ILocationListener
-                if (activeListenerBinders.isNotEmpty()) {
-                    for ((binder, info) in activeListenerBinders) {
-                        if (!binder.isBinderAlive) {
-                            activeListenerBinders.remove(binder)
-                            continue
-                        }
-                        val fakeLoc = SystemHookUtils.buildFakeLocation(
-                            classLoader,
-                            info.provider,
-                            motion,
-                            altitude,
-                            accuracy
-                        )
-                        if (fakeLoc != null) {
-                            val listener = info.listener
-                            try {
-                                dispatchFakeLocationToListener(listener, fakeLoc)
-                            } catch (e: Throwable) {
-                                if (!binder.isBinderAlive) {
-                                    activeListenerBinders.remove(binder)
+                    // 1. 推送定位坐标给目标应用 ILocationListener
+                    if (activeListenerBinders.isNotEmpty()) {
+                        for ((binder, info) in activeListenerBinders) {
+                            if (!binder.isBinderAlive) {
+                                activeListenerBinders.remove(binder)
+                                continue
+                            }
+                            val fakeLoc = SystemHookUtils.buildFakeLocation(
+                                classLoader,
+                                info.provider,
+                                motion,
+                                altitude,
+                                accuracy,
+                            )
+                            if (fakeLoc != null) {
+                                val listener = info.listener
+                                try {
+                                    dispatchFakeLocationToListener(listener, fakeLoc)
+                                } catch (e: Throwable) {
+                                    if (!binder.isBinderAlive) {
+                                        activeListenerBinders.remove(binder)
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // 2. 推送 20+ 真实卫星星座给目标应用 IGnssStatusListener (GnssStatus / GpsStatus)
-                if (activeGnssStatusBinders.isNotEmpty()) {
-                    val satCount = config.optInt("satellite_count", 20)
-                    val enableJitter = config.optBoolean("enable_jitter", true)
-                    val gnssStatus = GnssFastMockEngine.getOrCreateSpoofedGnssStatus(
-                        classLoader,
-                        satCount,
-                        enableJitter,
-                        null
-                    )
-                    for ((binder, info) in activeGnssStatusBinders) {
-                        if (!binder.isBinderAlive) {
-                            activeGnssStatusBinders.remove(binder)
-                            continue
-                        }
-                        val callback = info.listener
-                        try {
-                            dispatchGnssStatus(callback, gnssStatus, classLoader)
-                        } catch (e: Throwable) {
+                    // 2. 推送 20+ 真实卫星星座给目标应用 IGnssStatusListener (GnssStatus / GpsStatus)
+                    if (activeGnssStatusBinders.isNotEmpty()) {
+                        val satCount = config.optInt("satellite_count", 20)
+                        val enableJitter = config.optBoolean("enable_jitter", true)
+                        val gnssStatus = GnssFastMockEngine.getOrCreateSpoofedGnssStatus(
+                            classLoader,
+                            satCount,
+                            enableJitter,
+                            null,
+                        )
+                        for ((binder, info) in activeGnssStatusBinders) {
                             if (!binder.isBinderAlive) {
                                 activeGnssStatusBinders.remove(binder)
+                                continue
+                            }
+                            val callback = info.listener
+                            try {
+                                dispatchGnssStatus(callback, gnssStatus, classLoader)
+                            } catch (e: Throwable) {
+                                if (!binder.isBinderAlive) {
+                                    activeGnssStatusBinders.remove(binder)
+                                }
                             }
                         }
                     }
-                }
 
-                // 3. 推送标准 NMEA-0183 报文流给目标应用 IGnssNmeaListener
-                if (activeGnssNmeaBinders.isNotEmpty()) {
-                    val nmeas = buildMockNmeaSentences(motion, altitude, accuracy, config)
-                    val nowMs = System.currentTimeMillis()
-                    for ((binder, info) in activeGnssNmeaBinders) {
-                        if (!binder.isBinderAlive) {
-                            activeGnssNmeaBinders.remove(binder)
-                            continue
-                        }
-                        val callback = info.listener
-                        try {
-                            for (line in nmeas) {
-                                dispatchNmea(callback, nowMs, line)
-                            }
-                        } catch (e: Throwable) {
+                    // 3. 推送标准 NMEA-0183 报文流给目标应用 IGnssNmeaListener
+                    if (activeGnssNmeaBinders.isNotEmpty()) {
+                        val nmeas = buildMockNmeaSentences(motion, altitude, accuracy, config)
+                        val nowMs = System.currentTimeMillis()
+                        for ((binder, info) in activeGnssNmeaBinders) {
                             if (!binder.isBinderAlive) {
                                 activeGnssNmeaBinders.remove(binder)
+                                continue
+                            }
+                            val callback = info.listener
+                            try {
+                                for (line in nmeas) {
+                                    dispatchNmea(callback, nowMs, line)
+                                }
+                            } catch (e: Throwable) {
+                                if (!binder.isBinderAlive) {
+                                    activeGnssNmeaBinders.remove(binder)
+                                }
                             }
                         }
                     }
-                }
-            } catch (_: Throwable) {}
-        }
-    }, 1000L, 1000L)
+                } catch (_: Throwable) {}
+            }
+        },
+        1000L,
+        1000L,
+    )
 }
 
 /** 向 IGnssStatusListener 代理对象主动反射调用 onSvStatusChanged，支持 Android 11+ (GnssStatus) 与 Android 7~10 */
@@ -362,7 +369,10 @@ private fun LocationHooker.dispatchGnssStatus(listener: Any, gnssStatus: Any?, c
             if (svMethod.parameterCount == 1) {
                 // Android 11+ 标准：GnssStatus 对象 (Parcelable 跨进程分发)
                 val statusObj = gnssStatus ?: GnssFastMockEngine.getOrCreateSpoofedGnssStatus(
-                    classLoader, 20, true, null
+                    classLoader,
+                    20,
+                    true,
+                    null,
                 )
                 if (statusObj != null) {
                     svMethod.invoke(listener, statusObj)
@@ -421,7 +431,7 @@ private fun LocationHooker.buildMockNmeaSentences(
     motion: SpoofedMotion,
     altitude: Double,
     accuracy: Float,
-    config: JSONObject
+    config: JSONObject,
 ): List<String> {
     val sentences = mutableListOf<String>()
     val now = System.currentTimeMillis()
@@ -432,14 +442,14 @@ private fun LocationHooker.buildMockNmeaSentences(
         "%02d%02d%02d.00",
         calendar.get(java.util.Calendar.HOUR_OF_DAY),
         calendar.get(java.util.Calendar.MINUTE),
-        calendar.get(java.util.Calendar.SECOND)
+        calendar.get(java.util.Calendar.SECOND),
     )
     val dateUtc = String.format(
         java.util.Locale.US,
         "%02d%02d%02d",
         calendar.get(java.util.Calendar.DAY_OF_MONTH),
         calendar.get(java.util.Calendar.MONTH) + 1,
-        calendar.get(java.util.Calendar.YEAR) % 100
+        calendar.get(java.util.Calendar.YEAR) % 100,
     )
 
     val lat = motion.lat
@@ -499,7 +509,7 @@ private fun dispatchFakeLocationToListener(listener: Any, fakeLoc: Any) {
     // 优先尝试 onLocationChanged(Location)
     val singleLocMethod = methods.firstOrNull {
         it.name == "onLocationChanged" && it.parameterTypes.size == 1 &&
-                LocationHooker.hasTypeByName(it.parameterTypes[0], "android.location.Location")
+            LocationHooker.hasTypeByName(it.parameterTypes[0], "android.location.Location")
     }
     if (singleLocMethod != null) {
         singleLocMethod.invoke(listener, fakeLoc)
@@ -509,7 +519,7 @@ private fun dispatchFakeLocationToListener(listener: Any, fakeLoc: Any) {
     // Android 12+ 批量位置接口: onLocationChanged(List<Location>, IRemoteCallback)
     val batchMethod = methods.firstOrNull {
         it.name == "onLocationChanged" && it.parameterTypes.isNotEmpty() &&
-                List::class.java.isAssignableFrom(it.parameterTypes[0])
+            List::class.java.isAssignableFrom(it.parameterTypes[0])
     }
     if (batchMethod != null) {
         val args = arrayOfNulls<Any>(batchMethod.parameterTypes.size)
@@ -522,7 +532,9 @@ private fun dispatchFakeLocationToListener(listener: Any, fakeLoc: Any) {
         } catch (_: Throwable) {
             if (args.size > 1) {
                 args[1] = null
-                try { batchMethod.invoke(listener, *args) } catch (_: Throwable) {}
+                try {
+                    batchMethod.invoke(listener, *args)
+                } catch (_: Throwable) {}
             }
         }
     }
@@ -563,54 +575,167 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
     startSystemLocationHeartbeat(classLoader)
 
     if (!VendorRegistry.active.usesFrameworkLocationDelivery) {
-    // =========================================================================
-    // 1. getLastLocation：同步返回，命中目标应用直接替换为伪造 Location
-    // =========================================================================
-    try {
-        XposedHelpers.hookAllMethods(serviceClazz, "getLastLocation") { chain, _ ->
-            val config = readConfig() ?: return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-            val explicitPkg = SystemHookUtils.extractPackageName(chain.args)
-            val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
-            val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, explicitPkg, config, overrideUid)
+        // =========================================================================
+        // 1. getLastLocation：同步返回，命中目标应用直接替换为伪造 Location
+        // =========================================================================
+        try {
+            XposedHelpers.hookAllMethods(serviceClazz, "getLastLocation") { chain, _ ->
+                val config = readConfig() ?: return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                val explicitPkg = SystemHookUtils.extractPackageName(chain.args)
+                val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
+                val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, explicitPkg, config, overrideUid)
 
-            if (!isTarget) {
+                if (!isTarget) {
+                    return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                }
+
+                val motion = getCurrentSpoofedMotion("WGS-84")
+                    ?: return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+
+                val provider = SystemHookUtils.extractProvider(chain.args)
+
+                val fakeLoc = SystemHookUtils.buildFakeLocation(
+                    classLoader,
+                    provider,
+                    motion,
+                    RouteEngine.realisticAltitude(config),
+                    getJitteredAccuracy(),
+                )
+
+                if (fakeLoc != null) {
+                    logLoc(
+                        "[SysHook] Injected fake location for ${explicitPkg ?: "caller"} (getLastLocation): lat=${motion.lat}, lng=${motion.lng}, provider=$provider",
+                    )
+                    return@hookAllMethods fakeLoc
+                }
+
                 return@hookAllMethods chain.proceed(chain.args.toTypedArray())
             }
-
-            val motion = getCurrentSpoofedMotion("WGS-84")
-                ?: return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-
-            val provider = SystemHookUtils.extractProvider(chain.args)
-
-            val fakeLoc = SystemHookUtils.buildFakeLocation(
-                classLoader,
-                provider,
-                motion,
-                RouteEngine.realisticAltitude(config),
-                getJitteredAccuracy()
-            )
-
-            if (fakeLoc != null) {
-                logLoc(
-                    "[SysHook] Injected fake location for ${explicitPkg ?: "caller"} (getLastLocation): lat=${motion.lat}, lng=${motion.lng}, provider=$provider"
-                )
-                return@hookAllMethods fakeLoc
-            }
-
-            return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+            logLoc("[SysHook] LocationManagerService.getLastLocation hooked")
+        } catch (e: Throwable) {
+            logLoc("[SysHook] hook getLastLocation failed: $e")
         }
-        logLoc("[SysHook] LocationManagerService.getLastLocation hooked")
-    } catch (e: Throwable) {
-        logLoc("[SysHook] hook getLastLocation failed: $e")
-    }
 
-    // =========================================================================
-    // 2. registerLocationListener (Android 12+), requestLocationUpdates & registerLocationPendingIntent
-    // =========================================================================
-    val listenerRegisterMethodNames = arrayOf("registerLocationListener", "requestLocationUpdates", "registerLocationPendingIntent")
-    for (methodName in listenerRegisterMethodNames) {
+        // =========================================================================
+        // 2. registerLocationListener (Android 12+), requestLocationUpdates & registerLocationPendingIntent
+        // =========================================================================
+        val listenerRegisterMethodNames = arrayOf("registerLocationListener", "requestLocationUpdates", "registerLocationPendingIntent")
+        for (methodName in listenerRegisterMethodNames) {
+            try {
+                XposedHelpers.hookAllMethods(serviceClazz, methodName) { chain, _ ->
+                    try {
+                        val config = readConfig()
+                        if (config != null) {
+                            val explicitPkg = SystemHookUtils.extractPackageName(chain.args)
+                            val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
+                            val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, explicitPkg, config, overrideUid)
+
+                            if (isTarget) {
+                                val listener = chain.args.firstOrNull { arg ->
+                                    arg != null && LocationHooker.hasTypeByName(
+                                        arg.javaClass,
+                                        "android.location.ILocationListener",
+                                    )
+                                }
+                                val provider = SystemHookUtils.extractProvider(chain.args)
+                                if (listener != null) {
+                                    val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
+                                    val pkgName = explicitPkg ?: "unknown"
+                                    if (binder != null) {
+                                        activeListenerBinders[binder] = ListenerRegistrationInfo(
+                                            listener = listener,
+                                            packageName = pkgName,
+                                            provider = provider,
+                                        )
+                                        try {
+                                            ModuleBinderDeaths.watch(binder) {
+                                                activeListenerBinders.remove(binder)
+                                                logLoc("[SysHook] Listener died and removed for $pkgName")
+                                            }
+                                        } catch (_: Throwable) {}
+                                    }
+                                    spoofedListenerInstances.add(listener)
+                                    ensureCallbackHooked(listener, "onLocationChanged")
+
+                                    logLoc("[SysHook] Registered target location listener for ${explicitPkg ?: "caller"} (total active: ${activeListenerBinders.size})")
+
+                                    // ★ 核心修复: 注册瞬间立即主动同步派发首帧伪造位置，实现 0ms 瞬间定位，
+                                    // 彻底消除等待 1 秒心跳导致的定位重试与真实位置闪现
+                                    val motion = getCurrentSpoofedMotion("WGS-84")
+                                    if (motion != null) {
+                                        val fakeLoc = SystemHookUtils.buildFakeLocation(
+                                            classLoader,
+                                            provider,
+                                            motion,
+                                            RouteEngine.realisticAltitude(config),
+                                            getJitteredAccuracy(),
+                                        )
+                                        if (fakeLoc != null) {
+                                            try {
+                                                dispatchFakeLocationToListener(listener, fakeLoc)
+                                                logLoc("[SysHook] Proactively dispatched instant fake location to listener for ${explicitPkg ?: "caller"} (provider=$provider)")
+                                            } catch (t: Throwable) {
+                                                logLoc("[SysHook] instant proactive dispatch failed: $t")
+                                            }
+                                        }
+                                    }
+                                }
+
+                                val pendingIntent = chain.args.firstOrNull { it is android.app.PendingIntent } as? android.app.PendingIntent
+                                if (pendingIntent != null) {
+                                    val pkgName = explicitPkg ?: pendingIntent.creatorPackage ?: "unknown"
+                                    activePendingIntents[pendingIntent] = pkgName
+                                    logLoc("[SysHook] Registered target location PendingIntent for $pkgName (total active: ${activePendingIntents.size})")
+                                }
+                            }
+                        }
+                    } catch (e: Throwable) {
+                        logLoc("[SysHook] $methodName pre-hook error: $e")
+                    }
+                    return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                }
+                logLoc("[SysHook] LocationManagerService.$methodName hooked")
+            } catch (e: Throwable) {
+                logLoc("[SysHook] hook $methodName failed: $e")
+            }
+        }
+
+        // =========================================================================
+        // 3. unregisterLocationListener (Android 12+) & removeUpdates (Android 8-11)
+        // =========================================================================
+        val unregisterMethodNames = arrayOf("unregisterLocationListener", "removeUpdates")
+        for (methodName in unregisterMethodNames) {
+            try {
+                XposedHelpers.hookAllMethods(serviceClazz, methodName) { chain, _ ->
+                    try {
+                        val listener = chain.args.firstOrNull { arg ->
+                            arg != null && LocationHooker.hasTypeByName(
+                                arg.javaClass,
+                                "android.location.ILocationListener",
+                            )
+                        }
+                        if (listener != null) {
+                            val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
+                            if (binder != null) {
+                                activeListenerBinders.remove(binder)
+                            }
+                            spoofedListenerInstances.remove(listener)
+                        }
+                        val pendingIntent = chain.args.firstOrNull { it is android.app.PendingIntent } as? android.app.PendingIntent
+                        if (pendingIntent != null) {
+                            activePendingIntents.remove(pendingIntent)
+                        }
+                    } catch (_: Throwable) {}
+                    return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                }
+            } catch (_: Throwable) {}
+        }
+
+        // =========================================================================
+        // 4. getCurrentLocation：单次定位回调拦截与主动投递
+        // =========================================================================
         try {
-            XposedHelpers.hookAllMethods(serviceClazz, methodName) { chain, _ ->
+            XposedHelpers.hookAllMethods(serviceClazz, "getCurrentLocation") { chain, _ ->
                 try {
                     val config = readConfig()
                     if (config != null) {
@@ -619,188 +744,70 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
                         val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, explicitPkg, config, overrideUid)
 
                         if (isTarget) {
-                            val listener = chain.args.firstOrNull { arg ->
+                            val callback = chain.args.firstOrNull { arg ->
                                 arg != null && LocationHooker.hasTypeByName(
                                     arg.javaClass,
-                                    "android.location.ILocationListener"
+                                    "android.location.ILocationCallback",
                                 )
                             }
-                            val provider = SystemHookUtils.extractProvider(chain.args)
-                            if (listener != null) {
-                                val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
-                                val pkgName = explicitPkg ?: "unknown"
+                            if (callback != null) {
+                                val binder = (callback as? IInterface)?.asBinder() ?: (callback as? IBinder)
+                                val pkgName = explicitPkg ?: "caller"
                                 if (binder != null) {
-                                    activeListenerBinders[binder] = ListenerRegistrationInfo(
-                                        listener = listener,
+                                    activeCallbackBinders[binder] = CallbackRegistrationInfo(
+                                        callback = callback,
                                         packageName = pkgName,
-                                        provider = provider
                                     )
                                     try {
                                         ModuleBinderDeaths.watch(binder) {
-                                            activeListenerBinders.remove(binder)
-                                            logLoc("[SysHook] Listener died and removed for $pkgName")
+                                            activeCallbackBinders.remove(binder)
+                                            logLoc("[SysLoc] Callback binder died: $pkgName")
                                         }
                                     } catch (_: Throwable) {}
                                 }
-                                spoofedListenerInstances.add(listener)
-                                ensureCallbackHooked(listener, "onLocationChanged")
 
-                                logLoc("[SysHook] Registered target location listener for ${explicitPkg ?: "caller"} (total active: ${activeListenerBinders.size})"
-                                )
+                                spoofedListenerInstances.add(callback)
+                                ensureCallbackHooked(callback, "onLocation")
+                                logLoc("[SysLoc] Registered getCurrentLocation callback for $pkgName (active callbacks: ${activeCallbackBinders.size})")
 
-                                // ★ 核心修复: 注册瞬间立即主动同步派发首帧伪造位置，实现 0ms 瞬间定位，
-                                // 彻底消除等待 1 秒心跳导致的定位重试与真实位置闪现
+                                // 主动推送单次定位结果，防止在室内真实 GPS 未锁定导致目标 App 持续等待超时
                                 val motion = getCurrentSpoofedMotion("WGS-84")
                                 if (motion != null) {
+                                    val provider = SystemHookUtils.extractProvider(chain.args)
                                     val fakeLoc = SystemHookUtils.buildFakeLocation(
                                         classLoader,
                                         provider,
                                         motion,
                                         RouteEngine.realisticAltitude(config),
-                                        getJitteredAccuracy()
+                                        getJitteredAccuracy(),
                                     )
                                     if (fakeLoc != null) {
-                                        try {
-                                            dispatchFakeLocationToListener(listener, fakeLoc)
-                                            logLoc("[SysHook] Proactively dispatched instant fake location to listener for ${explicitPkg ?: "caller"} (provider=$provider)"
-                                            )
-                                        } catch (t: Throwable) {
-                                            logLoc("[SysHook] instant proactive dispatch failed: $t")
+                                        val onLocationMethod = callback.javaClass.methods.firstOrNull {
+                                            it.name == "onLocation" && it.parameterTypes.size == 1
+                                        }
+                                        if (onLocationMethod != null) {
+                                            try {
+                                                onLocationMethod.invoke(callback, fakeLoc)
+                                                logLoc("[SysLoc] Proactively dispatched fake location to getCurrentLocation callback for $pkgName (lat=${motion.lat}, lng=${motion.lng}, provider=$provider)")
+                                                return@hookAllMethods createDummyCancellationSignal()
+                                            } catch (t: Throwable) {
+                                                logLoc("[SysLoc] proactive callback invoke failed: $t")
+                                            }
                                         }
                                     }
                                 }
-                            }
-
-                            val pendingIntent = chain.args.firstOrNull { it is android.app.PendingIntent } as? android.app.PendingIntent
-                            if (pendingIntent != null) {
-                                val pkgName = explicitPkg ?: pendingIntent.creatorPackage ?: "unknown"
-                                activePendingIntents[pendingIntent] = pkgName
-                                logLoc("[SysHook] Registered target location PendingIntent for $pkgName (total active: ${activePendingIntents.size})")
                             }
                         }
                     }
                 } catch (e: Throwable) {
-                    logLoc("[SysHook] $methodName pre-hook error: $e")
+                    logLoc("[SysLoc] getCurrentLocation pre-hook failed: $e")
                 }
                 return@hookAllMethods chain.proceed(chain.args.toTypedArray())
             }
-            logLoc("[SysHook] LocationManagerService.$methodName hooked")
+            logLoc("[SysLoc] LocationManagerService.getCurrentLocation hooked")
         } catch (e: Throwable) {
-            logLoc("[SysHook] hook $methodName failed: $e")
+            logLoc("[SysLoc] hook getCurrentLocation failed: $e")
         }
-    }
-
-    // =========================================================================
-    // 3. unregisterLocationListener (Android 12+) & removeUpdates (Android 8-11)
-    // =========================================================================
-    val unregisterMethodNames = arrayOf("unregisterLocationListener", "removeUpdates")
-    for (methodName in unregisterMethodNames) {
-        try {
-            XposedHelpers.hookAllMethods(serviceClazz, methodName) { chain, _ ->
-                try {
-                    val listener = chain.args.firstOrNull { arg ->
-                        arg != null && LocationHooker.hasTypeByName(
-                            arg.javaClass,
-                            "android.location.ILocationListener"
-                        )
-                    }
-                    if (listener != null) {
-                        val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
-                        if (binder != null) {
-                            activeListenerBinders.remove(binder)
-                        }
-                        spoofedListenerInstances.remove(listener)
-                    }
-                    val pendingIntent = chain.args.firstOrNull { it is android.app.PendingIntent } as? android.app.PendingIntent
-                    if (pendingIntent != null) {
-                        activePendingIntents.remove(pendingIntent)
-                    }
-                } catch (_: Throwable) {}
-                return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-            }
-        } catch (_: Throwable) {}
-    }
-
-    // =========================================================================
-    // 4. getCurrentLocation：单次定位回调拦截与主动投递
-    // =========================================================================
-    try {
-        XposedHelpers.hookAllMethods(serviceClazz, "getCurrentLocation") { chain, _ ->
-            try {
-                val config = readConfig()
-                if (config != null) {
-                    val explicitPkg = SystemHookUtils.extractPackageName(chain.args)
-                    val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
-                    val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, explicitPkg, config, overrideUid)
-
-                    if (isTarget) {
-                        val callback = chain.args.firstOrNull { arg ->
-                            arg != null && LocationHooker.hasTypeByName(
-                                arg.javaClass,
-                                "android.location.ILocationCallback"
-                            )
-                        }
-                        if (callback != null) {
-                            val binder = (callback as? IInterface)?.asBinder() ?: (callback as? IBinder)
-                            val pkgName = explicitPkg ?: "caller"
-                            if (binder != null) {
-                                activeCallbackBinders[binder] = CallbackRegistrationInfo(
-                                    callback = callback,
-                                    packageName = pkgName
-                                )
-                                try {
-                                    ModuleBinderDeaths.watch(binder) {
-                                        activeCallbackBinders.remove(binder)
-                                        logLoc("[SysLoc] Callback binder died: $pkgName")
-                                    }
-                                } catch (_: Throwable) {}
-                            }
-
-                            spoofedListenerInstances.add(callback)
-                            ensureCallbackHooked(callback, "onLocation")
-                            logLoc("[SysLoc] Registered getCurrentLocation callback for $pkgName (active callbacks: ${activeCallbackBinders.size})"
-                            )
-
-                            // 主动推送单次定位结果，防止在室内真实 GPS 未锁定导致目标 App 持续等待超时
-                            val motion = getCurrentSpoofedMotion("WGS-84")
-                            if (motion != null) {
-                                val provider = SystemHookUtils.extractProvider(chain.args)
-                                val fakeLoc = SystemHookUtils.buildFakeLocation(
-                                    classLoader,
-                                    provider,
-                                    motion,
-                                    RouteEngine.realisticAltitude(config),
-                                    getJitteredAccuracy()
-                                )
-                                if (fakeLoc != null) {
-                                    val onLocationMethod = callback.javaClass.methods.firstOrNull {
-                                        it.name == "onLocation" && it.parameterTypes.size == 1
-                                    }
-                                    if (onLocationMethod != null) {
-                                        try {
-                                            onLocationMethod.invoke(callback, fakeLoc)
-                                            logLoc("[SysLoc] Proactively dispatched fake location to getCurrentLocation callback for $pkgName (lat=${motion.lat}, lng=${motion.lng}, provider=$provider)"
-                                            )
-                                            return@hookAllMethods createDummyCancellationSignal()
-                                        } catch (t: Throwable) {
-                                            logLoc("[SysLoc] proactive callback invoke failed: $t")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (e: Throwable) {
-                logLoc("[SysLoc] getCurrentLocation pre-hook failed: $e")
-            }
-            return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-        }
-        logLoc("[SysLoc] LocationManagerService.getCurrentLocation hooked")
-    } catch (e: Throwable) {
-        logLoc("[SysLoc] hook getCurrentLocation failed: $e")
-    }
-
     }
 
     // =========================================================================
@@ -812,8 +819,11 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
             XposedHelpers.hookAllMethods(serviceClazz, methodName) { chain, _ ->
                 val config = readConfig()
                 if (config != null && config.optBoolean("active", false) &&
-                    (!com.vincenthzr.locationspoofer.xposed.hooks.vendor.VendorRegistry.active.requiresVirtualLocationOptIn ||
-                        config.optBoolean("force_location_enabled", false))) {
+                    (
+                        !com.vincenthzr.locationspoofer.xposed.hooks.vendor.VendorRegistry.active.requiresVirtualLocationOptIn ||
+                            config.optBoolean("force_location_enabled", false)
+                        )
+                ) {
                     val providerArg = SystemHookUtils.extractProvider(chain.args)
                     if (providerArg == "gps" || providerArg == "network" || providerArg == "passive" || providerArg == "fused") {
                         val explicitPkg = SystemHookUtils.extractPackageName(chain.args)
@@ -843,11 +853,13 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
                         val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, explicitPkg, config, overrideUid)
                         if (isTarget) {
                             val callback = chain.args.firstOrNull { arg ->
-                                arg != null && (arg is IInterface || arg is IBinder ||
+                                arg != null && (
+                                    arg is IInterface || arg is IBinder ||
                                         LocationHooker.hasTypeByName(arg.javaClass, "android.location.IGnssStatusListener") ||
                                         LocationHooker.hasTypeByName(arg.javaClass, "android.location.IGnssStatusCallback") ||
                                         LocationHooker.hasTypeByName(arg.javaClass, "android.location.IGpsStatusListener") ||
-                                        arg.javaClass.name.contains("Gnss") || arg.javaClass.name.contains("Gps"))
+                                        arg.javaClass.name.contains("Gnss") || arg.javaClass.name.contains("Gps")
+                                    )
                             }
                             if (callback != null) {
                                 val binder = (callback as? IInterface)?.asBinder() ?: (callback as? IBinder)
@@ -855,7 +867,7 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
                                     val pkgName = explicitPkg ?: "unknown"
                                     activeGnssStatusBinders[binder] = GnssStatusRegistrationInfo(
                                         listener = callback,
-                                        packageName = pkgName
+                                        packageName = pkgName,
                                     )
                                     try {
                                         ModuleBinderDeaths.watch(binder) {
@@ -869,13 +881,12 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
                                         classLoader,
                                         config.optInt("satellite_count", 20),
                                         config.optBoolean("enable_jitter", true),
-                                        null
+                                        null,
                                     )
                                     dispatchGnssStatus(callback, gnssStatus, classLoader)
                                     hookGnssStatusListenerCallback(callback)
 
-                                    logLoc("[SysLoc] Registered & dispatched target GNSS status callback for $pkgName (active: ${activeGnssStatusBinders.size})"
-                                    )
+                                    logLoc("[SysLoc] Registered & dispatched target GNSS status callback for $pkgName (active: ${activeGnssStatusBinders.size})")
                                 }
                             }
                         }
@@ -929,7 +940,7 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
                                     val pkgName = explicitPkg ?: "unknown"
                                     activeGnssNmeaBinders[binder] = GnssNmeaRegistrationInfo(
                                         listener = callback,
-                                        packageName = pkgName
+                                        packageName = pkgName,
                                     )
                                     try {
                                         ModuleBinderDeaths.watch(binder) {
@@ -1008,334 +1019,371 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
     }
 
     if (!VendorRegistry.active.usesFrameworkLocationDelivery) {
-    // =========================================================================
-    // 7. LocationProviderManager 底层引擎挂载 (Android 12+)
-    // 直接在 providerManager 层拦截 getLastLocation 与 getCurrentLocation，
-    // 全面覆盖所有原生与定制 provider ("gps", "network", "fused", "passive")
-    // =========================================================================
-    val providerManagerClazz = SystemClassLocator.locate(SystemComponent.LOCATION_PROVIDER_MANAGER, classLoader)
-    if (providerManagerClazz != null && hookedCallbackClasses.putIfAbsent(providerManagerClazz, true) == null) {
-        try {
-            val getLastLocationMethods = arrayOf("getLastLocation", "getLastLocationUnsafe")
-            for (mName in getLastLocationMethods) {
-                XposedHelpers.hookAllMethods(providerManagerClazz, mName) { chain, _ ->
-                    val config = readConfig() ?: return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-                    val pkgName = SystemHookUtils.extractPackageName(chain.args)
-                    val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
-                    val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkgName, config, overrideUid)
-                    if (isTarget) {
-                        val motion = getCurrentSpoofedMotion("WGS-84")
-                        if (motion != null) {
-                            val provider = try {
-                                XposedHelpers.getObjectField(chain.thisObject, "mName") as? String
-                            } catch (_: Throwable) { null } ?: SystemHookUtils.extractProvider(chain.args)
-                            val fakeLoc = SystemHookUtils.buildFakeLocation(
-                                classLoader,
-                                provider,
-                                motion,
-                                RouteEngine.realisticAltitude(config),
-                                getJitteredAccuracy()
-                            )
-                            if (fakeLoc != null) {
-                                logLoc("[SysLoc] LocationProviderManager.$mName intercepted for $pkgName (lat=${motion.lat}, lng=${motion.lng}, provider=$provider)")
-                                return@hookAllMethods fakeLoc
-                            }
-                        }
-                    }
-                    return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-                }
-            }
-            logLoc("[SysLoc] LocationProviderManager.getLastLocation hooked")
-        } catch (e: Throwable) {
-            logLoc("[SysLoc] hook LocationProviderManager.getLastLocation failed: $e")
-        }
-
-        try {
-            XposedHelpers.hookAllMethods(providerManagerClazz, "getCurrentLocation") { chain, _ ->
-                try {
-                    val config = readConfig()
-                    if (config != null) {
+        // =========================================================================
+        // 7. LocationProviderManager 底层引擎挂载 (Android 12+)
+        // 直接在 providerManager 层拦截 getLastLocation 与 getCurrentLocation，
+        // 全面覆盖所有原生与定制 provider ("gps", "network", "fused", "passive")
+        // =========================================================================
+        val providerManagerClazz = SystemClassLocator.locate(SystemComponent.LOCATION_PROVIDER_MANAGER, classLoader)
+        if (providerManagerClazz != null && hookedCallbackClasses.putIfAbsent(providerManagerClazz, true) == null) {
+            try {
+                val getLastLocationMethods = arrayOf("getLastLocation", "getLastLocationUnsafe")
+                for (mName in getLastLocationMethods) {
+                    XposedHelpers.hookAllMethods(providerManagerClazz, mName) { chain, _ ->
+                        val config = readConfig() ?: return@hookAllMethods chain.proceed(chain.args.toTypedArray())
                         val pkgName = SystemHookUtils.extractPackageName(chain.args)
                         val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
                         val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkgName, config, overrideUid)
                         if (isTarget) {
-                            val callback = chain.args.firstOrNull { arg ->
-                                arg != null && LocationHooker.hasTypeByName(
-                                    arg.javaClass,
-                                    "android.location.ILocationCallback"
+                            val motion = getCurrentSpoofedMotion("WGS-84")
+                            if (motion != null) {
+                                val provider = try {
+                                    XposedHelpers.getObjectField(chain.thisObject, "mName") as? String
+                                } catch (_: Throwable) {
+                                    null
+                                } ?: SystemHookUtils.extractProvider(chain.args)
+                                val fakeLoc = SystemHookUtils.buildFakeLocation(
+                                    classLoader,
+                                    provider,
+                                    motion,
+                                    RouteEngine.realisticAltitude(config),
+                                    getJitteredAccuracy(),
                                 )
-                            }
-                            if (callback != null) {
-                                val binder = (callback as? IInterface)?.asBinder() ?: (callback as? IBinder)
-                                val targetPkg = pkgName ?: "caller"
-                                if (binder != null) {
-                                    activeCallbackBinders[binder] = CallbackRegistrationInfo(
-                                        callback = callback,
-                                        packageName = targetPkg
-                                    )
-                                    try {
-                                        ModuleBinderDeaths.watch(binder) { activeCallbackBinders.remove(binder) }
-                                    } catch (_: Throwable) {}
-                                }
-                                spoofedListenerInstances.add(callback)
-                                ensureCallbackHooked(callback, "onLocation")
-                                val motion = getCurrentSpoofedMotion("WGS-84")
-                                if (motion != null) {
-                                    val provider = try {
-                                        XposedHelpers.getObjectField(chain.thisObject, "mName") as? String
-                                    } catch (_: Throwable) { null } ?: SystemHookUtils.extractProvider(chain.args)
-                                    val fakeLoc = SystemHookUtils.buildFakeLocation(
-                                        classLoader,
-                                        provider,
-                                        motion,
-                                        RouteEngine.realisticAltitude(config),
-                                        getJitteredAccuracy()
-                                    )
-                                    if (fakeLoc != null) {
-                                        val onLocMethod = callback.javaClass.methods.firstOrNull {
-                                            it.name == "onLocation" && it.parameterTypes.size == 1
-                                        }
-                                        onLocMethod?.invoke(callback, fakeLoc)
-                                        logLoc("[SysLoc] LocationProviderManager.getCurrentLocation proactive dispatch for $targetPkg (lat=${motion.lat}, lng=${motion.lng}, provider=$provider)")
-                                        return@hookAllMethods createDummyCancellationSignal()
-                                    }
+                                if (fakeLoc != null) {
+                                    logLoc("[SysLoc] LocationProviderManager.$mName intercepted for $pkgName (lat=${motion.lat}, lng=${motion.lng}, provider=$provider)")
+                                    return@hookAllMethods fakeLoc
                                 }
                             }
                         }
+                        return@hookAllMethods chain.proceed(chain.args.toTypedArray())
                     }
-                } catch (_: Throwable) {}
-                return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-            }
-            logLoc("[SysLoc] LocationProviderManager.getCurrentLocation hooked")
-        } catch (e: Throwable) {
-            logLoc("[SysLoc] hook LocationProviderManager.getCurrentLocation failed: $e")
-        }
-
-        val registerMethodNames = arrayOf("registerLocationRequest", "registerLocationListener", "registerLocationPendingIntent")
-        for (mName in registerMethodNames) {
-            try {
-                XposedHelpers.hookAllMethods(providerManagerClazz, mName) { chain, _ ->
-                    val config = readConfig()
-                    if (config != null) {
-                        val pkgName = SystemHookUtils.extractPackageName(chain.args)
-                        val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
-                        val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkgName, config, overrideUid)
-                        if (isTarget) {
-                            var listener = chain.args.firstOrNull { arg ->
-                                arg != null && (LocationHooker.hasTypeByName(arg.javaClass, "android.location.ILocationListener") ||
-                                        arg.javaClass.simpleName.contains("Listener"))
-                            }
-                            if (listener == null) {
-                                for (arg in chain.args) {
-                                    if (arg != null && arg.javaClass.simpleName.contains("Registration")) {
-                                        try {
-                                            listener = XposedHelpers.getObjectField(arg, "mListener")
-                                            if (listener != null) break
-                                        } catch (_: Throwable) {}
-                                        try {
-                                            listener = XposedHelpers.callMethod(arg, "getListener")
-                                            if (listener != null) break
-                                        } catch (_: Throwable) {}
-                                    }
-                                }
-                            }
-                            val providerName = try {
-                                XposedHelpers.getObjectField(chain.thisObject, "mName") as? String
-                            } catch (_: Throwable) { null } ?: SystemHookUtils.extractProvider(chain.args)
-
-                            if (listener != null) {
-                                val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
-                                if (binder != null) {
-                                    activeListenerBinders[binder] = ListenerRegistrationInfo(
-                                        listener = listener,
-                                        packageName = pkgName ?: "target",
-                                        provider = providerName
-                                    )
-                                    try { ModuleBinderDeaths.watch(binder) { activeListenerBinders.remove(binder) } } catch (_: Throwable) {}
-                                }
-                                spoofedListenerInstances.add(listener)
-                                ensureCallbackHooked(listener, "onLocationChanged")
-
-                                // 立即主动投递首帧伪造位置
-                                val motion = getCurrentSpoofedMotion("WGS-84")
-                                if (motion != null) {
-                                    val fakeLoc = SystemHookUtils.buildFakeLocation(
-                                        classLoader,
-                                        providerName,
-                                        motion,
-                                        RouteEngine.realisticAltitude(config),
-                                        getJitteredAccuracy()
-                                    )
-                                    if (fakeLoc != null) {
-                                        try {
-                                            dispatchFakeLocationToListener(listener, fakeLoc)
-                                            logLoc("[SysLoc] LocationProviderManager.$mName proactive dispatch for $pkgName (lat=${motion.lat}, lng=${motion.lng}, provider=$providerName)")
-                                        } catch (t: Throwable) {
-                                            logLoc("[SysLoc] proactive dispatch error: $t")
-                                        }
-                                    }
-                                }
-                                logLoc("[SysLoc] LocationProviderManager.$mName captured for $pkgName (active listeners: ${activeListenerBinders.size})")
-                            }
-
-                            val pi = chain.args.firstOrNull { it is android.app.PendingIntent } as? android.app.PendingIntent
-                            if (pi != null) {
-                                val targetPkg = pkgName ?: pi.creatorPackage ?: "target"
-                                activePendingIntents[pi] = targetPkg
-                                logLoc("[SysLoc] LocationProviderManager.$mName PendingIntent captured for $targetPkg")
-                            }
-                        }
-                    }
-                    return@hookAllMethods chain.proceed(chain.args.toTypedArray())
                 }
-                logLoc("[SysLoc] LocationProviderManager.$mName hooked")
+                logLoc("[SysLoc] LocationProviderManager.getLastLocation hooked")
             } catch (e: Throwable) {
-                logLoc("[SysLoc] hook LocationProviderManager.$mName failed: $e")
+                logLoc("[SysLoc] hook LocationProviderManager.getLastLocation failed: $e")
             }
-        }
 
-        val unregisterMethods = arrayOf("unregisterLocationRequest", "unregisterLocationListener")
-        for (mName in unregisterMethods) {
             try {
-                XposedHelpers.hookAllMethods(providerManagerClazz, mName) { chain, _ ->
+                XposedHelpers.hookAllMethods(providerManagerClazz, "getCurrentLocation") { chain, _ ->
                     try {
-                        for (arg in chain.args) {
-                            if (arg != null) {
-                                val binder = (arg as? IInterface)?.asBinder() ?: (arg as? IBinder)
-                                if (binder != null) {
-                                    activeListenerBinders.remove(binder)
+                        val config = readConfig()
+                        if (config != null) {
+                            val pkgName = SystemHookUtils.extractPackageName(chain.args)
+                            val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
+                            val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkgName, config, overrideUid)
+                            if (isTarget) {
+                                val callback = chain.args.firstOrNull { arg ->
+                                    arg != null && LocationHooker.hasTypeByName(
+                                        arg.javaClass,
+                                        "android.location.ILocationCallback",
+                                    )
                                 }
-                                spoofedListenerInstances.remove(arg)
+                                if (callback != null) {
+                                    val binder = (callback as? IInterface)?.asBinder() ?: (callback as? IBinder)
+                                    val targetPkg = pkgName ?: "caller"
+                                    if (binder != null) {
+                                        activeCallbackBinders[binder] = CallbackRegistrationInfo(
+                                            callback = callback,
+                                            packageName = targetPkg,
+                                        )
+                                        try {
+                                            ModuleBinderDeaths.watch(binder) { activeCallbackBinders.remove(binder) }
+                                        } catch (_: Throwable) {}
+                                    }
+                                    spoofedListenerInstances.add(callback)
+                                    ensureCallbackHooked(callback, "onLocation")
+                                    val motion = getCurrentSpoofedMotion("WGS-84")
+                                    if (motion != null) {
+                                        val provider = try {
+                                            XposedHelpers.getObjectField(chain.thisObject, "mName") as? String
+                                        } catch (_: Throwable) {
+                                            null
+                                        } ?: SystemHookUtils.extractProvider(chain.args)
+                                        val fakeLoc = SystemHookUtils.buildFakeLocation(
+                                            classLoader,
+                                            provider,
+                                            motion,
+                                            RouteEngine.realisticAltitude(config),
+                                            getJitteredAccuracy(),
+                                        )
+                                        if (fakeLoc != null) {
+                                            val onLocMethod = callback.javaClass.methods.firstOrNull {
+                                                it.name == "onLocation" && it.parameterTypes.size == 1
+                                            }
+                                            onLocMethod?.invoke(callback, fakeLoc)
+                                            logLoc("[SysLoc] LocationProviderManager.getCurrentLocation proactive dispatch for $targetPkg (lat=${motion.lat}, lng=${motion.lng}, provider=$provider)")
+                                            return@hookAllMethods createDummyCancellationSignal()
+                                        }
+                                    }
+                                }
                             }
                         }
                     } catch (_: Throwable) {}
                     return@hookAllMethods chain.proceed(chain.args.toTypedArray())
                 }
-            } catch (_: Throwable) {}
-        }
-
-        // 核心修复: 拦截底层 Provider 上报真实位置 (onReportLocation)
-        // 在全局模拟模式下，直接就地改写 LocationResult，防止 MetokNLP/GPS 真实数据污染系统内部缓存
-        try {
-            XposedHelpers.hookAllMethods(providerManagerClazz, "onReportLocation") { chain, _ ->
-                val config = readConfig()
-                if (config != null && config.optBoolean("active", false)) {
-                    val isGlobal = config.optBoolean("system_hook_global_mode", false)
-                    if (isGlobal) {
-                        val motion = getCurrentSpoofedMotion("WGS-84")
-                        if (motion != null) {
-                            rewriteLocationArgs(chain.args, motion, RouteEngine.realisticAltitude(config), getJitteredAccuracy())
-                            logLoc("[SysLoc] LocationProviderManager.onReportLocation rewrote location globally")
-                        }
-                    }
-                }
-                return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-            }
-            logLoc("[SysLoc] LocationProviderManager.onReportLocation hooked")
-        } catch (e: Throwable) {
-            logLoc("[SysLoc] hook LocationProviderManager.onReportLocation failed: $e")
-        }
-
-        // 核心修复: 拦截向目标注册客户端 (Registration) 分发真实位置的关键节点 acceptLocationChange
-        // 彻底解决抖音/淘宝两边跳：当 MetokNLP 或真实 GPS 产生定位推向目标 App 时，在 Registration 处直接改写为模拟坐标
-        val regClasses = listOfNotNull(
-            XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$Registration", classLoader),
-            XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationRegistration", classLoader),
-            XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationListenerRegistration", classLoader)
-        )
-        for (regClazz in regClasses) {
-            if (hookedCallbackClasses.putIfAbsent(regClazz, true) != null) continue
-            try {
-                XposedHelpers.hookAllMethods(regClazz, "acceptLocationChange") { chain, _ ->
-                    val config = readConfig()
-                    if (config != null && config.optBoolean("active", false)) {
-                        val identity = try {
-                            XposedHelpers.getObjectField(chain.thisObject, "mIdentity")
-                        } catch (_: Throwable) {
-                            try { XposedHelpers.callMethod(chain.thisObject, "getIdentity") } catch (_: Throwable) { null }
-                        }
-                        val pkg = identity?.let {
-                            try { XposedHelpers.callMethod(it, "getPackageName") as? String } catch (_: Throwable) {
-                                try { XposedHelpers.getObjectField(it, "mPackageName") as? String } catch (_: Throwable) { null }
-                            }
-                        }
-                        val uid = identity?.let {
-                            try { XposedHelpers.callMethod(it, "getUid") as? Int } catch (_: Throwable) {
-                                try { XposedHelpers.getIntField(it, "mUid") } catch (_: Throwable) { null }
-                            }
-                        }
-                        val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkg, config, uid)
-                        if (isTarget) {
-                            val motion = getCurrentSpoofedMotion("WGS-84")
-                            if (motion != null) {
-                                rewriteLocationArgs(chain.args, motion, RouteEngine.realisticAltitude(config), getJitteredAccuracy())
-                                logLoc("[SysLoc] Registration.acceptLocationChange rewrote location for $pkg (lat=${motion.lat}, lng=${motion.lng})")
-                            }
-                        }
-                    }
-                    return@hookAllMethods chain.proceed(chain.args.toTypedArray())
-                }
-                logLoc("[SysLoc] ${regClazz.name}.acceptLocationChange hooked")
+                logLoc("[SysLoc] LocationProviderManager.getCurrentLocation hooked")
             } catch (e: Throwable) {
-                logLoc("[SysLoc] hook ${regClazz.name}.acceptLocationChange failed: $e")
+                logLoc("[SysLoc] hook LocationProviderManager.getCurrentLocation failed: $e")
             }
-        }
 
-        // 核心修复: 拦截向目标 Binder 派发位置的 ProviderTransport
-        val transportClasses = listOfNotNull(
-            XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationListenerTransport", classLoader),
-            XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationPendingIntentTransport", classLoader),
-            XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$GetCurrentLocationTransport", classLoader)
-        )
-        for (tClazz in transportClasses) {
-            if (hookedCallbackClasses.putIfAbsent(tClazz, true) != null) continue
+            val registerMethodNames = arrayOf("registerLocationRequest", "registerLocationListener", "registerLocationPendingIntent")
+            for (mName in registerMethodNames) {
+                try {
+                    XposedHelpers.hookAllMethods(providerManagerClazz, mName) { chain, _ ->
+                        val config = readConfig()
+                        if (config != null) {
+                            val pkgName = SystemHookUtils.extractPackageName(chain.args)
+                            val overrideUid = SystemHookUtils.extractCallerUid(chain.args)
+                            val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkgName, config, overrideUid)
+                            if (isTarget) {
+                                var listener = chain.args.firstOrNull { arg ->
+                                    arg != null && (
+                                        LocationHooker.hasTypeByName(arg.javaClass, "android.location.ILocationListener") ||
+                                            arg.javaClass.simpleName.contains("Listener")
+                                        )
+                                }
+                                if (listener == null) {
+                                    for (arg in chain.args) {
+                                        if (arg != null && arg.javaClass.simpleName.contains("Registration")) {
+                                            try {
+                                                listener = XposedHelpers.getObjectField(arg, "mListener")
+                                                if (listener != null) break
+                                            } catch (_: Throwable) {}
+                                            try {
+                                                listener = XposedHelpers.callMethod(arg, "getListener")
+                                                if (listener != null) break
+                                            } catch (_: Throwable) {}
+                                        }
+                                    }
+                                }
+                                val providerName = try {
+                                    XposedHelpers.getObjectField(chain.thisObject, "mName") as? String
+                                } catch (_: Throwable) {
+                                    null
+                                } ?: SystemHookUtils.extractProvider(chain.args)
+
+                                if (listener != null) {
+                                    val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
+                                    if (binder != null) {
+                                        activeListenerBinders[binder] = ListenerRegistrationInfo(
+                                            listener = listener,
+                                            packageName = pkgName ?: "target",
+                                            provider = providerName,
+                                        )
+                                        try {
+                                            ModuleBinderDeaths.watch(binder) { activeListenerBinders.remove(binder) }
+                                        } catch (_: Throwable) {}
+                                    }
+                                    spoofedListenerInstances.add(listener)
+                                    ensureCallbackHooked(listener, "onLocationChanged")
+
+                                    // 立即主动投递首帧伪造位置
+                                    val motion = getCurrentSpoofedMotion("WGS-84")
+                                    if (motion != null) {
+                                        val fakeLoc = SystemHookUtils.buildFakeLocation(
+                                            classLoader,
+                                            providerName,
+                                            motion,
+                                            RouteEngine.realisticAltitude(config),
+                                            getJitteredAccuracy(),
+                                        )
+                                        if (fakeLoc != null) {
+                                            try {
+                                                dispatchFakeLocationToListener(listener, fakeLoc)
+                                                logLoc("[SysLoc] LocationProviderManager.$mName proactive dispatch for $pkgName (lat=${motion.lat}, lng=${motion.lng}, provider=$providerName)")
+                                            } catch (t: Throwable) {
+                                                logLoc("[SysLoc] proactive dispatch error: $t")
+                                            }
+                                        }
+                                    }
+                                    logLoc("[SysLoc] LocationProviderManager.$mName captured for $pkgName (active listeners: ${activeListenerBinders.size})")
+                                }
+
+                                val pi = chain.args.firstOrNull { it is android.app.PendingIntent } as? android.app.PendingIntent
+                                if (pi != null) {
+                                    val targetPkg = pkgName ?: pi.creatorPackage ?: "target"
+                                    activePendingIntents[pi] = targetPkg
+                                    logLoc("[SysLoc] LocationProviderManager.$mName PendingIntent captured for $targetPkg")
+                                }
+                            }
+                        }
+                        return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                    }
+                    logLoc("[SysLoc] LocationProviderManager.$mName hooked")
+                } catch (e: Throwable) {
+                    logLoc("[SysLoc] hook LocationProviderManager.$mName failed: $e")
+                }
+            }
+
+            val unregisterMethods = arrayOf("unregisterLocationRequest", "unregisterLocationListener")
+            for (mName in unregisterMethods) {
+                try {
+                    XposedHelpers.hookAllMethods(providerManagerClazz, mName) { chain, _ ->
+                        try {
+                            for (arg in chain.args) {
+                                if (arg != null) {
+                                    val binder = (arg as? IInterface)?.asBinder() ?: (arg as? IBinder)
+                                    if (binder != null) {
+                                        activeListenerBinders.remove(binder)
+                                    }
+                                    spoofedListenerInstances.remove(arg)
+                                }
+                            }
+                        } catch (_: Throwable) {}
+                        return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                    }
+                } catch (_: Throwable) {}
+            }
+
+            // 核心修复: 拦截底层 Provider 上报真实位置 (onReportLocation)
+            // 在全局模拟模式下，直接就地改写 LocationResult，防止 MetokNLP/GPS 真实数据污染系统内部缓存
             try {
-                XposedHelpers.hookAllMethods(tClazz, "deliverOnLocationChanged") { chain, _ ->
+                XposedHelpers.hookAllMethods(providerManagerClazz, "onReportLocation") { chain, _ ->
                     val config = readConfig()
                     if (config != null && config.optBoolean("active", false)) {
                         val isGlobal = config.optBoolean("system_hook_global_mode", false)
-                        var isTarget = isGlobal
-                        if (!isTarget) {
-                            val listener = try { XposedHelpers.getObjectField(chain.thisObject, "mListener") } catch (_: Throwable) { null }
-                            val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
-                            if (binder != null && activeListenerBinders.containsKey(binder)) {
-                                isTarget = true
-                            } else if (listener != null && spoofedListenerInstances.contains(listener)) {
-                                isTarget = true
-                            }
-                            if (!isTarget) {
-                                val pi = try { XposedHelpers.getObjectField(chain.thisObject, "mPendingIntent") as? android.app.PendingIntent } catch (_: Throwable) { null }
-                                if (pi != null && activePendingIntents.containsKey(pi)) {
-                                    isTarget = true
-                                }
-                            }
-                            if (!isTarget) {
-                                val cb = try { XposedHelpers.getObjectField(chain.thisObject, "mCallback") } catch (_: Throwable) { null }
-                                val cbBinder = (cb as? IInterface)?.asBinder() ?: (cb as? IBinder)
-                                if (cbBinder != null && activeCallbackBinders.containsKey(cbBinder)) {
-                                    isTarget = true
-                                } else if (cb != null && spoofedListenerInstances.contains(cb)) {
-                                    isTarget = true
-                                }
-                            }
-                        }
-                        if (isTarget) {
+                        if (isGlobal) {
                             val motion = getCurrentSpoofedMotion("WGS-84")
                             if (motion != null) {
                                 rewriteLocationArgs(chain.args, motion, RouteEngine.realisticAltitude(config), getJitteredAccuracy())
-                                logLoc("[SysLoc] ${tClazz.simpleName}.deliverOnLocationChanged rewrote location (lat=${motion.lat}, lng=${motion.lng})")
+                                logLoc("[SysLoc] LocationProviderManager.onReportLocation rewrote location globally")
                             }
                         }
                     }
                     return@hookAllMethods chain.proceed(chain.args.toTypedArray())
                 }
-                logLoc("[SysLoc] ${tClazz.name}.deliverOnLocationChanged hooked")
+                logLoc("[SysLoc] LocationProviderManager.onReportLocation hooked")
             } catch (e: Throwable) {
-                logLoc("[SysLoc] hook ${tClazz.name}.deliverOnLocationChanged failed: $e")
+                logLoc("[SysLoc] hook LocationProviderManager.onReportLocation failed: $e")
+            }
+
+            // 核心修复: 拦截向目标注册客户端 (Registration) 分发真实位置的关键节点 acceptLocationChange
+            // 彻底解决抖音/淘宝两边跳：当 MetokNLP 或真实 GPS 产生定位推向目标 App 时，在 Registration 处直接改写为模拟坐标
+            val regClasses = listOfNotNull(
+                XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$Registration", classLoader),
+                XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationRegistration", classLoader),
+                XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationListenerRegistration", classLoader),
+            )
+            for (regClazz in regClasses) {
+                if (hookedCallbackClasses.putIfAbsent(regClazz, true) != null) continue
+                try {
+                    XposedHelpers.hookAllMethods(regClazz, "acceptLocationChange") { chain, _ ->
+                        val config = readConfig()
+                        if (config != null && config.optBoolean("active", false)) {
+                            val identity = try {
+                                XposedHelpers.getObjectField(chain.thisObject, "mIdentity")
+                            } catch (_: Throwable) {
+                                try {
+                                    XposedHelpers.callMethod(chain.thisObject, "getIdentity")
+                                } catch (_: Throwable) {
+                                    null
+                                }
+                            }
+                            val pkg = identity?.let {
+                                try {
+                                    XposedHelpers.callMethod(it, "getPackageName") as? String
+                                } catch (_: Throwable) {
+                                    try {
+                                        XposedHelpers.getObjectField(it, "mPackageName") as? String
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                }
+                            }
+                            val uid = identity?.let {
+                                try {
+                                    XposedHelpers.callMethod(it, "getUid") as? Int
+                                } catch (_: Throwable) {
+                                    try {
+                                        XposedHelpers.getIntField(it, "mUid")
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                }
+                            }
+                            val isTarget = SystemHookUtils.isTargetCaller(chain.thisObject, pkg, config, uid)
+                            if (isTarget) {
+                                val motion = getCurrentSpoofedMotion("WGS-84")
+                                if (motion != null) {
+                                    rewriteLocationArgs(chain.args, motion, RouteEngine.realisticAltitude(config), getJitteredAccuracy())
+                                    logLoc("[SysLoc] Registration.acceptLocationChange rewrote location for $pkg (lat=${motion.lat}, lng=${motion.lng})")
+                                }
+                            }
+                        }
+                        return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                    }
+                    logLoc("[SysLoc] ${regClazz.name}.acceptLocationChange hooked")
+                } catch (e: Throwable) {
+                    logLoc("[SysLoc] hook ${regClazz.name}.acceptLocationChange failed: $e")
+                }
+            }
+
+            // 核心修复: 拦截向目标 Binder 派发位置的 ProviderTransport
+            val transportClasses = listOfNotNull(
+                XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationListenerTransport", classLoader),
+                XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$LocationPendingIntentTransport", classLoader),
+                XposedHelpers.findClassIfExists("com.android.server.location.provider.LocationProviderManager\$GetCurrentLocationTransport", classLoader),
+            )
+            for (tClazz in transportClasses) {
+                if (hookedCallbackClasses.putIfAbsent(tClazz, true) != null) continue
+                try {
+                    XposedHelpers.hookAllMethods(tClazz, "deliverOnLocationChanged") { chain, _ ->
+                        val config = readConfig()
+                        if (config != null && config.optBoolean("active", false)) {
+                            val isGlobal = config.optBoolean("system_hook_global_mode", false)
+                            var isTarget = isGlobal
+                            if (!isTarget) {
+                                val listener = try {
+                                    XposedHelpers.getObjectField(chain.thisObject, "mListener")
+                                } catch (_: Throwable) {
+                                    null
+                                }
+                                val binder = (listener as? IInterface)?.asBinder() ?: (listener as? IBinder)
+                                if (binder != null && activeListenerBinders.containsKey(binder)) {
+                                    isTarget = true
+                                } else if (listener != null && spoofedListenerInstances.contains(listener)) {
+                                    isTarget = true
+                                }
+                                if (!isTarget) {
+                                    val pi = try {
+                                        XposedHelpers.getObjectField(chain.thisObject, "mPendingIntent") as? android.app.PendingIntent
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                    if (pi != null && activePendingIntents.containsKey(pi)) {
+                                        isTarget = true
+                                    }
+                                }
+                                if (!isTarget) {
+                                    val cb = try {
+                                        XposedHelpers.getObjectField(chain.thisObject, "mCallback")
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                    val cbBinder = (cb as? IInterface)?.asBinder() ?: (cb as? IBinder)
+                                    if (cbBinder != null && activeCallbackBinders.containsKey(cbBinder)) {
+                                        isTarget = true
+                                    } else if (cb != null && spoofedListenerInstances.contains(cb)) {
+                                        isTarget = true
+                                    }
+                                }
+                            }
+                            if (isTarget) {
+                                val motion = getCurrentSpoofedMotion("WGS-84")
+                                if (motion != null) {
+                                    rewriteLocationArgs(chain.args, motion, RouteEngine.realisticAltitude(config), getJitteredAccuracy())
+                                    logLoc("[SysLoc] ${tClazz.simpleName}.deliverOnLocationChanged rewrote location (lat=${motion.lat}, lng=${motion.lng})")
+                                }
+                            }
+                        }
+                        return@hookAllMethods chain.proceed(chain.args.toTypedArray())
+                    }
+                    logLoc("[SysLoc] ${tClazz.name}.deliverOnLocationChanged hooked")
+                } catch (e: Throwable) {
+                    logLoc("[SysLoc] hook ${tClazz.name}.deliverOnLocationChanged failed: $e")
+                }
             }
         }
-    }
-
     }
 
     // =========================================================================
@@ -1372,9 +1420,11 @@ internal fun LocationHooker.hookSystemLocationService(classLoader: ClassLoader) 
 
                                 // 1. 回调式接口 (Android 13+ IGeocodeListener)
                                 val listener = chain.args.firstOrNull { arg ->
-                                    arg != null && (arg is IInterface || arg is IBinder ||
+                                    arg != null && (
+                                        arg is IInterface || arg is IBinder ||
                                             arg.javaClass.simpleName.contains("Listener") ||
-                                            arg.javaClass.simpleName.contains("Callback"))
+                                            arg.javaClass.simpleName.contains("Callback")
+                                        )
                                 }
                                 if (listener != null) {
                                     val onResultsMethod = listener.javaClass.methods.firstOrNull {
@@ -1487,7 +1537,7 @@ private fun LocationHooker.hookGnssStatusListenerCallback(listener: Any) {
                         clazz.classLoader ?: ClassLoader.getSystemClassLoader(),
                         satCount,
                         enableJitter,
-                        args[0]
+                        args[0],
                     )
                     if (fakeStatus != null) {
                         return@hookAllMethods chain.proceed(arrayOf(fakeStatus))

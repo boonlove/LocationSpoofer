@@ -16,7 +16,7 @@ object AdaptationProgress {
         val system: String,
         val status: Status,
         val verifiedVersions: String,
-        val note: String
+        val note: String,
     )
 
     fun parseStatus(cell: String): Status = when {
@@ -51,8 +51,10 @@ object AdaptationProgress {
                     inSection = block.level == 2 && block.text.startsWith(section)
                     inSubsection = subsection == null
                 }
+
                 block is MarkdownBlock.Header && block.level == 3 && inSection && subsection != null ->
                     inSubsection = block.text.startsWith(subsection)
+
                 block is MarkdownBlock.Table && inSection && inSubsection -> return block
             }
         }

@@ -191,8 +191,8 @@ class SettingsManager(context: Context) {
                         cellJson = obj.optString("cellJson", "[]"),
                         bluetoothJson = obj.optString("bluetoothJson", "[]"),
                         // 老版本写入的收藏没有这个 key，has() 为 false 时保持 null
-                        sourceLocationId = if (obj.has("sourceLocationId")) obj.optLong("sourceLocationId") else null
-                    )
+                        sourceLocationId = if (obj.has("sourceLocationId")) obj.optLong("sourceLocationId") else null,
+                    ),
                 )
             }
         } catch (e: Exception) {

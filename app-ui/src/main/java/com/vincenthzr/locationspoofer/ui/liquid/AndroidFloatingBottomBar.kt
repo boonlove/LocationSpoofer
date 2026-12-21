@@ -56,6 +56,12 @@ import androidx.compose.ui.util.lerp
 import com.vincenthzr.locationspoofer.ui.liquid.animation.DampedDragAnimation
 import com.vincenthzr.locationspoofer.ui.liquid.animation.InteractiveHighlight
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sign
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -69,12 +75,6 @@ import top.yukonga.miuix.kmp.blur.highlight.LightSource
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.sensor.rememberDeviceTilt
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sign
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 val LocalFloatingBottomBarTabScale = staticCompositionLocalOf { { 1f } }
 
@@ -176,7 +176,7 @@ fun AndroidFloatingBottomBar(
     backdrop: Backdrop?,
     tabsCount: Int,
     isBlurEnabled: Boolean = true,
-    content: @Composable RowScope.() -> Unit
+    content: @Composable RowScope.() -> Unit,
 ) {
     val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
@@ -262,7 +262,7 @@ fun AndroidFloatingBottomBar(
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
                 }
-            }
+            },
         ).also { holder.instance = it }
     }
 
@@ -288,11 +288,14 @@ fun AndroidFloatingBottomBar(
             animationScope = animationScope,
             position = { size, _ ->
                 Offset(
-                    if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
-                    else size.width - (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset,
-                    size.height / 2f
+                    if (isLtr) {
+                        (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
+                    } else {
+                        size.width - (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
+                    },
+                    size.height / 2f,
                 )
-            }
+            },
         )
     }
 
@@ -309,7 +312,7 @@ fun AndroidFloatingBottomBar(
 
     Box(
         modifier = modifier.width(IntrinsicSize.Min),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = Alignment.CenterStart,
     ) {
         Row(
             Modifier
@@ -322,14 +325,18 @@ fun AndroidFloatingBottomBar(
                 .shadow(
                     elevation = 14.dp,
                     shape = pillShape,
-                    spotColor = if (isInDark) Color.Black.copy(alpha = 0.5f) else Color.Black.copy(
-                        alpha = 0.16f
-                    )
+                    spotColor = if (isInDark) {
+                        Color.Black.copy(alpha = 0.5f)
+                    } else {
+                        Color.Black.copy(
+                            alpha = 0.16f,
+                        )
+                    },
                 )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {}
+                    onClick = {},
                 )
                 .then(
                     if (hasBackdrop && backdrop != null) {
@@ -350,7 +357,7 @@ fun AndroidFloatingBottomBar(
                                 val s = lerp(
                                     1f,
                                     1f + 16.dp.toPx() / width,
-                                    dampedDragAnimation.pressProgress
+                                    dampedDragAnimation.pressProgress,
                                 )
                                 scaleX = s
                                 scaleY = s
@@ -359,20 +366,20 @@ fun AndroidFloatingBottomBar(
                         )
                     } else {
                         Modifier.background(containerColor, pillShape)
-                    }
+                    },
                 )
                 .then(if (hasBackdrop) interactiveHighlight.modifier else Modifier)
                 .height(64.dp)
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            content = content
+            content = content,
         )
 
         if (hasBackdrop && backdrop != null) {
             CompositionLocalProvider(
                 LocalFloatingBottomBarTabScale provides {
                     lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
-                }
+                },
             ) {
                 Row(
                     Modifier
@@ -398,7 +405,7 @@ fun AndroidFloatingBottomBar(
                         .padding(horizontal = 4.dp)
                         .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = content
+                    content = content,
                 )
             }
         }
@@ -439,9 +446,13 @@ fun AndroidFloatingBottomBar(
                             onDrawSurface = {
                                 val progress = dampedDragAnimation.pressProgress
                                 drawRect(
-                                    color = if (!isInDark) Color.Black.copy(alpha = 0.08f) else Color.White.copy(
-                                        alpha = 0.12f
-                                    ),
+                                    color = if (!isInDark) {
+                                        Color.Black.copy(alpha = 0.08f)
+                                    } else {
+                                        Color.White.copy(
+                                            alpha = 0.12f,
+                                        )
+                                    },
                                     alpha = 1f - progress,
                                 )
                                 drawRect(Color.Black.copy(alpha = 0.03f * progress))
@@ -455,7 +466,7 @@ fun AndroidFloatingBottomBar(
                             )
                         }
                         .height(56.dp)
-                        .width(tabWidthDp)
+                        .width(tabWidthDp),
                 )
             } else {
                 Box(
@@ -470,10 +481,10 @@ fun AndroidFloatingBottomBar(
                         .clip(pillShape)
                         .background(
                             accentColor.copy(alpha = if (isInDark) 0.25f else 0.16f),
-                            pillShape
+                            pillShape,
                         )
                         .height(56.dp)
-                        .width(tabWidthDp)
+                        .width(tabWidthDp),
                 )
             }
         }

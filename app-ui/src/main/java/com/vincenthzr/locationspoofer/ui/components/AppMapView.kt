@@ -1,7 +1,12 @@
 package com.vincenthzr.locationspoofer.ui.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -26,7 +31,7 @@ interface AppMapController {
         radius: Double,
         fillColorInt: Int,
         strokeColorInt: Int,
-        strokeWidth: Float
+        strokeWidth: Float,
     )
 
     fun addMarker(lat: Double, lng: Double, title: String, type: MarkerType): AppMapMarker
@@ -37,7 +42,7 @@ interface AppMapController {
         paddingLeft: Int,
         paddingTop: Int,
         paddingRight: Int,
-        paddingBottom: Int
+        paddingBottom: Int,
     ) {
         fitBounds(points, maxOf(paddingLeft, paddingRight, paddingTop, paddingBottom))
     }
@@ -63,7 +68,7 @@ fun AppMapView(
     mapEngine: MapEngine,
     isDomestic: Boolean,
     modifier: Modifier = Modifier,
-    onMapReady: (AppMapController) -> Unit
+    onMapReady: (AppMapController) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -88,7 +93,7 @@ fun AppMapView(
                 isDark = isDark,
                 modifier = modifier,
                 onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
+                onControllerCreated = { mapController = it },
             )
         }
 
@@ -99,7 +104,7 @@ fun AppMapView(
                 isDark = isDark,
                 modifier = modifier,
                 onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
+                onControllerCreated = { mapController = it },
             )
         }
 
@@ -110,7 +115,7 @@ fun AppMapView(
                 isDark = isDark,
                 modifier = modifier,
                 onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
+                onControllerCreated = { mapController = it },
             )
         }
     }

@@ -5,7 +5,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,8 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
@@ -46,7 +58,7 @@ fun SignatureAuthScreen(
     viewModel: MainViewModel,
     uiState: AppState,
     isDark: Boolean = isSystemInDarkTheme(),
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -56,18 +68,18 @@ fun SignatureAuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
@@ -77,19 +89,23 @@ fun SignatureAuthScreen(
                         .background(if (isDark) Color(0xFF22272E) else Color.White)
                         .border(
                             width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
-                            ),
-                            shape = CircleShape
+                            color = if (isDark) {
+                                Color.White.copy(alpha = 0.14f)
+                            } else {
+                                Color(
+                                    0xFFE5E8EC,
+                                )
+                            },
+                            shape = CircleShape,
                         )
                         .noRippleClickable(onClick = onClose),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(21.dp),
                     )
                 }
 
@@ -100,30 +116,32 @@ fun SignatureAuthScreen(
                         text = stringResource(R.string.env_and_signature),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.api_key_binding_desc),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                     )
                 }
             }
 
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = 18.dp,
-                        insideMargin = PaddingValues(16.dp)
+                        insideMargin = PaddingValues(16.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -131,13 +149,13 @@ fun SignatureAuthScreen(
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(11.dp))
                                     .background(AccentOrange.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     Icons.Rounded.Security,
                                     null,
                                     tint = AccentOrange,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(19.dp),
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -146,12 +164,12 @@ fun SignatureAuthScreen(
                                     text = stringResource(R.string.env_and_signature),
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text = stringResource(R.string.api_key_binding_desc),
                                     fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                 )
                             }
                         }
@@ -165,28 +183,32 @@ fun SignatureAuthScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
-                                        if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(
-                                            alpha = 0.03f
-                                        )
+                                        if (isDark) {
+                                            Color.White.copy(alpha = 0.04f)
+                                        } else {
+                                            Color.Black.copy(
+                                                alpha = 0.03f,
+                                            )
+                                        },
                                     )
                                     .noRippleClickable {
                                         clipboardManager.setText(AnnotatedString(context.packageName))
                                         Toast.makeText(
                                             context,
                                             context.getString(R.string.copied_to_clipboard),
-                                            Toast.LENGTH_SHORT
+                                            Toast.LENGTH_SHORT,
                                         ).show()
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.app_package_name),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
@@ -195,7 +217,7 @@ fun SignatureAuthScreen(
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
 
@@ -203,7 +225,7 @@ fun SignatureAuthScreen(
                                     Icons.Outlined.ContentCopy,
                                     contentDescription = stringResource(R.string.copy),
                                     tint = AccentBlue,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
 
@@ -213,28 +235,32 @@ fun SignatureAuthScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
-                                        if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(
-                                            alpha = 0.03f
-                                        )
+                                        if (isDark) {
+                                            Color.White.copy(alpha = 0.04f)
+                                        } else {
+                                            Color.Black.copy(
+                                                alpha = 0.03f,
+                                            )
+                                        },
                                     )
                                     .noRippleClickable {
                                         clipboardManager.setText(AnnotatedString(uiState.appSha1))
                                         Toast.makeText(
                                             context,
                                             context.getString(R.string.copied_to_clipboard),
-                                            Toast.LENGTH_SHORT
+                                            Toast.LENGTH_SHORT,
                                         ).show()
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.app_sha1),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
@@ -243,7 +269,7 @@ fun SignatureAuthScreen(
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
 
@@ -251,7 +277,7 @@ fun SignatureAuthScreen(
                                     Icons.Outlined.ContentCopy,
                                     contentDescription = stringResource(R.string.copy),
                                     tint = AccentBlue,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
@@ -271,10 +297,10 @@ fun SignatureAuthScreen(
                                     AppColors.background(isDark),
                                     AppColors.background(isDark).copy(alpha = 0.85f),
                                     AppColors.background(isDark).copy(alpha = 0.40f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
                 )
             }
         }

@@ -1,11 +1,16 @@
 package com.vincenthzr.locationspoofer.data.model
 
-import com.vincenthzr.locationspoofer.data.db.*
+import com.vincenthzr.locationspoofer.data.db.CollectionRouteRecord
+import com.vincenthzr.locationspoofer.data.db.CompleteCollectionRoute
+import com.vincenthzr.locationspoofer.data.db.CompleteLocation
+import com.vincenthzr.locationspoofer.data.db.LocationRecord
+import com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage
 import com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng
 import com.vincenthzr.locationspoofer.utils.GeoMath
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.encodeToString
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CollectionRouteMatcherTest {
@@ -13,7 +18,7 @@ class CollectionRouteMatcherTest {
     private val end = GeoMath.destination(start, 0.0, 1000.0)
     private fun route(id: Long = 1) = CompleteCollectionRoute(
         CollectionRouteRecord(id = id, name = "Route", pointsJson = Json.encodeToString(listOf(RoutePoint(start.lat, start.lng), RoutePoint(end.lat, end.lng)))),
-        listOf(start, end).mapIndexed { index, p -> CompleteLocation(LocationRecord(id = index + id * 10, lat = p.lat, lng = p.lng, collectionRouteId = id)) }
+        listOf(start, end).mapIndexed { index, p -> CompleteLocation(LocationRecord(id = index + id * 10, lat = p.lat, lng = p.lng, collectionRouteId = id)) },
     )
 
     @Test fun sparseRouteMiddleUsesActualSamplesDespiteDistanceOver50m() {
@@ -39,7 +44,7 @@ class CollectionRouteMatcherTest {
             route.copy(samples = emptyList()),
             route.copy(route = route.route.copy(pointsJson = "broken")),
             route.copy(route = route.route.copy(pointsJson = "[{\"lat\":100.0,\"lng\":104.0},{\"lat\":30.0,\"lng\":104.0}]")),
-            route.copy(route = route.route.copy(halfWidthM = -1.0))
+            route.copy(route = route.route.copy(halfWidthM = -1.0)),
         )
         assertNull(CollectionRouteMatcher.routeAt(invalid, start))
     }

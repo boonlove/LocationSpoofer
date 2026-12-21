@@ -5,7 +5,19 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,8 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.LANGUAGES
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
@@ -45,25 +57,25 @@ fun LanguageSettingsScreen(
     viewModel: MainViewModel,
     uiState: AppState,
     isDark: Boolean = isSystemInDarkTheme(),
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
@@ -73,19 +85,23 @@ fun LanguageSettingsScreen(
                         .background(if (isDark) Color(0xFF22272E) else Color.White)
                         .border(
                             width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
-                            ),
-                            shape = CircleShape
+                            color = if (isDark) {
+                                Color.White.copy(alpha = 0.14f)
+                            } else {
+                                Color(
+                                    0xFFE5E8EC,
+                                )
+                            },
+                            shape = CircleShape,
                         )
                         .noRippleClickable(onClick = onClose),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(21.dp),
                     )
                 }
 
@@ -96,30 +112,32 @@ fun LanguageSettingsScreen(
                         text = stringResource(R.string.select_language),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.switch_language_desc),
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                     )
                 }
             }
 
-            Box(modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = 18.dp,
-                        insideMargin = PaddingValues(16.dp)
+                        insideMargin = PaddingValues(16.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -127,13 +145,13 @@ fun LanguageSettingsScreen(
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(11.dp))
                                     .background(AccentBlue.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     Icons.Rounded.Language,
                                     null,
                                     tint = AccentBlue,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(19.dp),
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -142,12 +160,12 @@ fun LanguageSettingsScreen(
                                     text = stringResource(R.string.select_language),
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text = stringResource(R.string.switch_language_desc),
                                     fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                 )
                             }
                         }
@@ -162,42 +180,50 @@ fun LanguageSettingsScreen(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(
-                                            if (isSelected) AccentBlue.copy(alpha = if (isDark) 0.14f else 0.09f)
-                                            else if (isDark) Color.White.copy(alpha = 0.04f)
-                                            else Color.Black.copy(alpha = 0.03f)
+                                            if (isSelected) {
+                                                AccentBlue.copy(alpha = if (isDark) 0.14f else 0.09f)
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.04f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.03f)
+                                            },
                                         )
                                         .border(
                                             width = if (isSelected) 1.2.dp else 0.5.dp,
-                                            color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.outline.copy(
-                                                alpha = if (isDark) 0.08f else 0.04f
-                                            ),
-                                            shape = RoundedCornerShape(12.dp)
+                                            color = if (isSelected) {
+                                                AccentBlue
+                                            } else {
+                                                MaterialTheme.colorScheme.outline.copy(
+                                                    alpha = if (isDark) 0.08f else 0.04f,
+                                                )
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
                                         )
                                         .noRippleClickable {
                                             viewModel.selectLanguage(lang.code)
                                             AppCompatDelegate.setApplicationLocales(
-                                                LocaleListCompat.forLanguageTags(lang.code)
+                                                LocaleListCompat.forLanguageTags(lang.code),
                                             )
                                         }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         Text(
                                             text = lang.nativeName,
                                             fontSize = 14.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface
+                                            color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface,
                                         )
                                         if (isSelected) {
                                             Icon(
                                                 Icons.Rounded.Check,
                                                 contentDescription = null,
                                                 tint = AccentBlue,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(18.dp),
                                             )
                                         }
                                     }
@@ -220,10 +246,10 @@ fun LanguageSettingsScreen(
                                     AppColors.background(isDark),
                                     AppColors.background(isDark).copy(alpha = 0.85f),
                                     AppColors.background(isDark).copy(alpha = 0.40f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
                 )
             }
         }

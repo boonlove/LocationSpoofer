@@ -13,7 +13,7 @@ val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 
 android {
-    namespace = "${androidNameSpace}.data"
+    namespace = "$androidNameSpace.data"
     compileSdk = androidCompileSdkVersion
 
     defaultConfig {
@@ -48,7 +48,7 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.addAll(
-            "-opt-in=kotlinx.serialization.InternalSerializationApi"
+            "-opt-in=kotlinx.serialization.InternalSerializationApi",
         )
     }
 }

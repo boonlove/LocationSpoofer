@@ -74,7 +74,9 @@ class MotionRealismTest {
             for (i in 0 until n) {
                 val stepsFloat = i * 40.0 / n // 恰好 40 步 = 20 个完整跨步
                 val a = s.accelerometer(stepsFloat, speed, null, rnd)
-                sx += a[0]; sy += a[1]; sz += a[2]
+                sx += a[0]
+                sy += a[1]
+                sz += a[2]
             }
             assertEquals(0.0, sx / n, 0.05)
             assertEquals(0.0, sy / n, 0.05)

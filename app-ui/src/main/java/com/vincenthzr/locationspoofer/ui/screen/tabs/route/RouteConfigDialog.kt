@@ -2,31 +2,63 @@ package com.vincenthzr.locationspoofer.ui.screen.tabs.route
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
 import com.vincenthzr.locationspoofer.data.model.SimMode
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.AltitudeSettingsCard
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import java.util.Locale
@@ -50,11 +82,11 @@ fun RouteConfigDialog(
     onToggleJitter: () -> Unit = {},
     onAltitudeChange: (String) -> Unit = {},
     onAltitudeVariationChange: (Int) -> Unit = {},
-    onSatelliteCountChange: (String) -> Unit = {}
+    onSatelliteCountChange: (String) -> Unit = {},
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             shape = RoundedCornerShape(24.dp),
@@ -63,40 +95,40 @@ fun RouteConfigDialog(
                 .fillMaxWidth(0.92f)
                 .padding(vertical = 20.dp)
                 .imePadding(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp)
                     .heightIn(max = 720.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(
                     modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // 顶部标题
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
                             stringResource(R.string.route_sim_settings),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         IconButton(
                             onClick = onDismiss,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(28.dp),
                         ) {
                             Icon(
                                 Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.close),
                                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -107,11 +139,11 @@ fun RouteConfigDialog(
                             stringResource(R.string.run_mode),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             RouteSelectionCard(
                                 title = stringResource(R.string.loop_auto_cruise),
@@ -119,7 +151,7 @@ fun RouteConfigDialog(
                                 icon = Icons.Rounded.Autorenew,
                                 isSelected = uiState.routeRunMode == RouteRunMode.LOOP,
                                 onClick = { onRunModeChange(RouteRunMode.LOOP) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                             RouteSelectionCard(
                                 title = stringResource(R.string.joystick_manual_control),
@@ -127,7 +159,7 @@ fun RouteConfigDialog(
                                 icon = Icons.Rounded.SportsEsports,
                                 isSelected = uiState.routeRunMode == RouteRunMode.MANUAL,
                                 onClick = { onRunModeChange(RouteRunMode.MANUAL) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -138,11 +170,11 @@ fun RouteConfigDialog(
                             stringResource(R.string.cruise_speed),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             listOf(
                                 Triple(SimMode.WALKING, stringResource(R.string.walking), "1.4m/s"),
@@ -156,38 +188,46 @@ fun RouteConfigDialog(
                                         String.format(
                                             Locale.US,
                                             "%.1f",
-                                            uiState.customSpeedMs
+                                            uiState.customSpeedMs,
                                         )
-                                    }m/s"
-                                )
+                                    }m/s",
+                                ),
                             ).forEach { (mode, name, speed) ->
                                 val isSelected = uiState.routeSimMode == mode
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (isSelected) AccentBlue.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-                                        alpha = 0.35f
-                                    ),
+                                    color = if (isSelected) {
+                                        AccentBlue.copy(alpha = 0.12f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(
+                                            alpha = 0.35f,
+                                        )
+                                    },
                                     border = if (isSelected) BorderStroke(1.5.dp, AccentBlue) else null,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { onSpeedChange(mode) }
+                                        .clickable { onSpeedChange(mode) },
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(vertical = 10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                        horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         Text(
                                             name,
                                             fontSize = 13.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface
+                                            color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface,
                                         )
                                         Text(
                                             speed,
                                             fontSize = 10.5.sp,
-                                            color = if (isSelected) AccentBlue.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurface.copy(
-                                                alpha = 0.45f
-                                            )
+                                            color = if (isSelected) {
+                                                AccentBlue.copy(alpha = 0.8f)
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface.copy(
+                                                    alpha = 0.45f,
+                                                )
+                                            },
                                         )
                                     }
                                 }
@@ -198,47 +238,51 @@ fun RouteConfigDialog(
                         if (uiState.routeSimMode == SimMode.CUSTOM) {
                             var sliderValue by remember(uiState.customSpeedMs) {
                                 mutableFloatStateOf(
-                                    uiState.customSpeedMs.toFloat()
+                                    uiState.customSpeedMs.toFloat(),
                                 )
                             }
                             val paceSec = if (sliderValue > 0.2f) (1000.0 / sliderValue).toInt() else 0
                             val paceMin = paceSec / 60
                             val paceRem = paceSec % 60
-                            val paceStr = if (paceSec in 60..3599) "${paceMin}'${
-                                String.format(
-                                    Locale.US,
-                                    "%02d",
-                                    paceRem
-                                )
-                            }\"/km" else "--"
+                            val paceStr = if (paceSec in 60..3599) {
+                                "$paceMin'${
+                                    String.format(
+                                        Locale.US,
+                                        "%02d",
+                                        paceRem,
+                                    )
+                                }\"/km"
+                            } else {
+                                "--"
+                            }
 
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column {
                                             Text(
                                                 stringResource(R.string.custom_speed),
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = MaterialTheme.colorScheme.onSurface,
                                             )
                                             Text(
                                                 stringResource(R.string.pace_format, paceStr),
                                                 fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                             )
                                         }
                                         Text(
@@ -246,18 +290,18 @@ fun RouteConfigDialog(
                                                 String.format(
                                                     Locale.US,
                                                     "%.1f",
-                                                    sliderValue
+                                                    sliderValue,
                                                 )
                                             } m/s (${
                                                 String.format(
                                                     Locale.US,
                                                     "%.1f",
-                                                    sliderValue * 3.6
+                                                    sliderValue * 3.6,
                                                 )
                                             } km/h)",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = AccentBlue
+                                            color = AccentBlue,
                                         )
                                     }
 
@@ -272,20 +316,20 @@ fun RouteConfigDialog(
                                         colors = SliderDefaults.colors(
                                             thumbColor = AccentBlue,
                                             activeTrackColor = AccentBlue,
-                                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                                        )
+                                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        ),
                                     )
 
                                     // 微调步进按钮
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         listOf(-1.0f, -0.2f, 0.2f, 1.0f).forEach { step ->
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(
-                                                    alpha = 0.6f
+                                                    alpha = 0.6f,
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
@@ -294,14 +338,14 @@ fun RouteConfigDialog(
                                                             (sliderValue + step).coerceIn(0.2f, 45.0f)
                                                         sliderValue = newVal
                                                         onCustomSpeedChange(newVal.toDouble())
-                                                    }
+                                                    },
                                             ) {
                                                 Text(
                                                     if (step > 0) "+${step}m/s" else "${step}m/s",
                                                     fontSize = 10.5.sp,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                     textAlign = TextAlign.Center,
-                                                    modifier = Modifier.padding(vertical = 4.dp)
+                                                    modifier = Modifier.padding(vertical = 4.dp),
                                                 )
                                             }
                                         }
@@ -315,30 +359,30 @@ fun RouteConfigDialog(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         stringResource(R.string.step_cadence_simulation),
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         stringResource(R.string.step_cadence_simulation_desc),
                                         fontSize = 11.5.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                     )
                                 }
                                 Switch(
@@ -346,8 +390,8 @@ fun RouteConfigDialog(
                                     onCheckedChange = onEnableStepSimulationChange,
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = AccentBlue
-                                    )
+                                        checkedTrackColor = AccentBlue,
+                                    ),
                                 )
                             }
 
@@ -355,20 +399,28 @@ fun RouteConfigDialog(
                                 // 步频模式切换：自适应 vs 固定步频
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
-                                        color = if (uiState.isAutoCadence) AccentBlue.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-                                            alpha = 0.5f
-                                        ),
-                                        border = if (uiState.isAutoCadence) BorderStroke(
-                                            1.dp,
-                                            AccentBlue
-                                        ) else null,
+                                        color = if (uiState.isAutoCadence) {
+                                            AccentBlue.copy(alpha = 0.15f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(
+                                                alpha = 0.5f,
+                                            )
+                                        },
+                                        border = if (uiState.isAutoCadence) {
+                                            BorderStroke(
+                                                1.dp,
+                                                AccentBlue,
+                                            )
+                                        } else {
+                                            null
+                                        },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clickable { onIsAutoCadenceChange(true) }
+                                            .clickable { onIsAutoCadenceChange(true) },
                                     ) {
                                         Text(
                                             stringResource(R.string.smart_adaptive_cadence),
@@ -376,22 +428,30 @@ fun RouteConfigDialog(
                                             fontWeight = if (uiState.isAutoCadence) FontWeight.Bold else FontWeight.Normal,
                                             color = if (uiState.isAutoCadence) AccentBlue else MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(vertical = 6.dp)
+                                            modifier = Modifier.padding(vertical = 6.dp),
                                         )
                                     }
 
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
-                                        color = if (!uiState.isAutoCadence) AccentBlue.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-                                            alpha = 0.5f
-                                        ),
-                                        border = if (!uiState.isAutoCadence) BorderStroke(
-                                            1.dp,
-                                            AccentBlue
-                                        ) else null,
+                                        color = if (!uiState.isAutoCadence) {
+                                            AccentBlue.copy(alpha = 0.15f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(
+                                                alpha = 0.5f,
+                                            )
+                                        },
+                                        border = if (!uiState.isAutoCadence) {
+                                            BorderStroke(
+                                                1.dp,
+                                                AccentBlue,
+                                            )
+                                        } else {
+                                            null
+                                        },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clickable { onIsAutoCadenceChange(false) }
+                                            .clickable { onIsAutoCadenceChange(false) },
                                     ) {
                                         Text(
                                             stringResource(R.string.custom_fixed_cadence),
@@ -399,7 +459,7 @@ fun RouteConfigDialog(
                                             fontWeight = if (!uiState.isAutoCadence) FontWeight.Bold else FontWeight.Normal,
                                             color = if (!uiState.isAutoCadence) AccentBlue else MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(vertical = 6.dp)
+                                            modifier = Modifier.padding(vertical = 6.dp),
                                         )
                                     }
                                 }
@@ -407,34 +467,34 @@ fun RouteConfigDialog(
                                 if (!uiState.isAutoCadence) {
                                     var cadenceSlider by remember(uiState.stepCadenceSpm) {
                                         mutableFloatStateOf(
-                                            uiState.stepCadenceSpm.toFloat()
+                                            uiState.stepCadenceSpm.toFloat(),
                                         )
                                     }
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 2.dp, vertical = 2.dp)
+                                            .padding(horizontal = 2.dp, vertical = 2.dp),
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.SpaceBetween,
                                         ) {
                                             Text(
                                                 stringResource(R.string.set_cadence),
                                                 fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                             )
                                             Text(
                                                 "${cadenceSlider.toInt()} 步/分 (约 ${
                                                     String.format(
                                                         Locale.US,
                                                         "%.1f",
-                                                        cadenceSlider / 60.0
+                                                        cadenceSlider / 60.0,
                                                     )
                                                 } 步/秒)",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = AccentBlue
+                                                color = AccentBlue,
                                             )
                                         }
                                         Slider(
@@ -448,8 +508,8 @@ fun RouteConfigDialog(
                                             colors = SliderDefaults.colors(
                                                 thumbColor = AccentBlue,
                                                 activeTrackColor = AccentBlue,
-                                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                                            )
+                                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            ),
                                         )
                                     }
                                 } else {
@@ -457,7 +517,7 @@ fun RouteConfigDialog(
                                         stringResource(R.string.smart_cadence_hint),
                                         fontSize = 11.sp,
                                         color = AccentBlue.copy(alpha = 0.85f),
-                                        modifier = Modifier.padding(horizontal = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 2.dp),
                                     )
                                 }
                             }
@@ -468,26 +528,26 @@ fun RouteConfigDialog(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     stringResource(R.string.stop_at_destination_title),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     if (uiState.stopAtDestination) stringResource(R.string.stop_at_destination_desc_on) else stringResource(R.string.stop_at_destination_desc_off),
                                     fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                 )
                             }
                             Switch(
@@ -495,8 +555,8 @@ fun RouteConfigDialog(
                                 onCheckedChange = onStopAtDestinationChange,
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                    checkedTrackColor = AccentBlue,
+                                ),
                             )
                         }
                     }
@@ -505,33 +565,33 @@ fun RouteConfigDialog(
                         altitudeInput = uiState.altitudeInput,
                         variationM = uiState.altitudeVariationM,
                         onAltitudeChange = onAltitudeChange,
-                        onVariationChange = onAltitudeVariationChange
+                        onVariationChange = onAltitudeVariationChange,
                     )
 
                     // 真实道路匹配开关
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     stringResource(R.string.real_road_matching),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     stringResource(R.string.real_road_matching_desc),
                                     fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                 )
                             }
                             Switch(
@@ -539,12 +599,11 @@ fun RouteConfigDialog(
                                 onCheckedChange = onUseRealRouteChange,
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                    checkedTrackColor = AccentBlue,
+                                ),
                             )
                         }
                     }
-
 
                     // 环境模拟（Wi-Fi / 基站 / 蓝牙 / 抖动 / 卫星数）
                     // 这些参数路线模拟本来就已经传给底层了，只是之前没有入口，
@@ -553,29 +612,35 @@ fun RouteConfigDialog(
                         stringResource(R.string.env_simulation_section),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     )
 
-                    if (uiState.canMockWifi || uiState.wigleToken.isNotBlank()) RouteEnvToggleRow(
-                        title = stringResource(R.string.mock_wifi_data),
-                        checked = uiState.mockWifi,
-                        onCheckedChange = { onToggleWifi() }
-                    )
-                    if (uiState.canMockCell || uiState.opencellidToken.isNotBlank()) RouteEnvToggleRow(
-                        title = stringResource(R.string.mock_cell_data),
-                        checked = uiState.mockCell,
-                        onCheckedChange = { onToggleCell() }
-                    )
-                    if (uiState.canMockBluetooth) RouteEnvToggleRow(
-                        title = stringResource(R.string.mock_bluetooth_data),
-                        checked = uiState.mockBluetooth,
-                        onCheckedChange = { onToggleBluetooth() }
-                    )
+                    if (uiState.canMockWifi || uiState.wigleToken.isNotBlank()) {
+                        RouteEnvToggleRow(
+                            title = stringResource(R.string.mock_wifi_data),
+                            checked = uiState.mockWifi,
+                            onCheckedChange = { onToggleWifi() },
+                        )
+                    }
+                    if (uiState.canMockCell || uiState.opencellidToken.isNotBlank()) {
+                        RouteEnvToggleRow(
+                            title = stringResource(R.string.mock_cell_data),
+                            checked = uiState.mockCell,
+                            onCheckedChange = { onToggleCell() },
+                        )
+                    }
+                    if (uiState.canMockBluetooth) {
+                        RouteEnvToggleRow(
+                            title = stringResource(R.string.mock_bluetooth_data),
+                            checked = uiState.mockBluetooth,
+                            onCheckedChange = { onToggleBluetooth() },
+                        )
+                    }
                     RouteEnvToggleRow(
                         title = stringResource(R.string.enable_slight_jitter),
                         subtitle = stringResource(R.string.enable_slight_jitter_desc),
                         checked = uiState.enableJitter,
-                        onCheckedChange = { onToggleJitter() }
+                        onCheckedChange = { onToggleJitter() },
                     )
 
                     OutlinedTextField(
@@ -587,10 +652,9 @@ fun RouteConfigDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = AccentBlue,
-                            focusedLabelColor = AccentBlue
-                        )
+                            focusedLabelColor = AccentBlue,
+                        ),
                     )
-
                 }
                 // 固定启动按钮，设置内容独立滚动。
 
@@ -600,7 +664,7 @@ fun RouteConfigDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(48.dp),
                 ) {
                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
@@ -618,80 +682,87 @@ fun RouteSelectionCard(
     icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) AccentBlue.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(
-            alpha = 0.35f
-        ),
+        color = if (isSelected) {
+            AccentBlue.copy(alpha = 0.08f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(
+                alpha = 0.35f,
+            )
+        },
         border = if (isSelected) BorderStroke(1.5.dp, AccentBlue) else null,
-        modifier = modifier.height(90.dp)
+        modifier = modifier.height(90.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(10.dp),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.6f
-                ),
-                modifier = Modifier.size(22.dp)
+                tint = if (isSelected) {
+                    AccentBlue
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(
+                        alpha = 0.6f,
+                    )
+                },
+                modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 title,
                 fontSize = 13.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface
+                color = if (isSelected) AccentBlue else MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 subtitle,
                 fontSize = 10.5.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                maxLines = 1
+                maxLines = 1,
             )
         }
     }
 }
-
 
 @Composable
 private fun RouteEnvToggleRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    subtitle: String? = null
+    subtitle: String? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (subtitle != null) {
                     Text(
                         subtitle,
                         fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     )
                 }
             }
@@ -700,8 +771,8 @@ private fun RouteEnvToggleRow(
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = AccentBlue
-                )
+                    checkedTrackColor = AccentBlue,
+                ),
             )
         }
     }

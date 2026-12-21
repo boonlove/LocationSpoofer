@@ -2,10 +2,10 @@ package com.vincenthzr.locationspoofer.data.model
 
 import androidx.annotation.StringRes
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.utils.AltitudeModel
-import com.vincenthzr.locationspoofer.vendor.VendorScheme
+import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.utils.MotionRealism
+import com.vincenthzr.locationspoofer.vendor.VendorScheme
 
 enum class WifiLoadStatus { IDLE, LOADING, DONE }
 
@@ -15,12 +15,12 @@ enum class SimMode(@StringRes val labelResId: Int, val speedMs: Double) {
     RUNNING(R.string.running, 3.0),
     CYCLING(R.string.cycling, 5.5),
     DRIVING(R.string.driving, 15.0),
-    CUSTOM(R.string.custom, 0.0)
+    CUSTOM(R.string.custom, 0.0),
 }
 
 enum class SearchMode {
     NETWORK,
-    LOCAL
+    LOCAL,
 }
 
 /** 路线规划阶段 */
@@ -35,7 +35,7 @@ enum class RoutePlanStage {
     READY,
 
     /** 路线模拟运行中 */
-    RUNNING
+    RUNNING,
 }
 
 /** 路线运行模式 */
@@ -44,7 +44,7 @@ enum class RouteRunMode {
     MANUAL,
 
     /** 循环模式：按路线自动来回移动 */
-    LOOP
+    LOOP,
 }
 
 sealed interface GaitRecordingState {
@@ -58,7 +58,7 @@ sealed interface GaitRecordingState {
 enum class AppMapType {
     NORMAL,
     SATELLITE,
-    MAP_3D
+    MAP_3D,
 }
 
 data class AppState(
@@ -173,5 +173,5 @@ data class AppState(
     val pinnedLocationName: String? = null,
 
     // 是否接收测试版更新 (Beta 通道)
-    val checkBetaUpdates: Boolean = false
+    val checkBetaUpdates: Boolean = false,
 )

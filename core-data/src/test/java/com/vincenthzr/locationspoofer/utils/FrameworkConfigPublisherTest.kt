@@ -1,7 +1,11 @@
 package com.vincenthzr.locationspoofer.utils
 
 import org.json.JSONObject
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FrameworkConfigPublisherTest {
@@ -22,7 +26,9 @@ class FrameworkConfigPublisherTest {
             files[name] = payload
         }
         override fun listFiles(): List<String> = files.keys.toList()
-        override fun deleteFile(name: String) { files.remove(name) }
+        override fun deleteFile(name: String) {
+            files.remove(name)
+        }
     }
 
     @Test fun inlineConfigAndStopArePublishedAsCompleteSnapshots() {

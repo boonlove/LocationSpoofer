@@ -2,16 +2,42 @@ package com.vincenthzr.locationspoofer.ui.screen.managedata
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,8 +68,8 @@ fun EditWifiDialog(
         capabilities: String,
         vendor: String,
         isConnected: Boolean,
-        isDesignated: Boolean
-    ) -> Unit
+        isDesignated: Boolean,
+    ) -> Unit,
 ) {
     val isEdit = initialItem != null
     var ssid by remember { mutableStateOf(initialItem?.ssid ?: "") }
@@ -57,7 +83,7 @@ fun EditWifiDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             modifier = Modifier
@@ -65,18 +91,18 @@ fun EditWifiDialog(
                 .fillMaxHeight(0.85f),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
+                    .padding(20.dp),
             ) {
                 // 顶部标题
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -84,13 +110,13 @@ fun EditWifiDialog(
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(AccentBlue.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Wifi,
                                 contentDescription = null,
                                 tint = AccentBlue,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -98,7 +124,7 @@ fun EditWifiDialog(
                             text = stringResource(if (isEdit) R.string.edit_wifi_title else R.string.new_wifi_title),
                             fontSize = 16.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
 
@@ -108,13 +134,13 @@ fun EditWifiDialog(
                             .clip(CircleShape)
                             .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(14.dp),
                         )
                     }
                 }
@@ -126,7 +152,7 @@ fun EditWifiDialog(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // SSID 输入
                     Column(
@@ -135,13 +161,13 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.wifi_ssid_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -150,7 +176,7 @@ fun EditWifiDialog(
                             textStyle = TextStyle(
                                 fontSize = 14.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
                             ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -159,11 +185,11 @@ fun EditWifiDialog(
                                     Text(
                                         text = stringResource(R.string.wifi_ssid_hint),
                                         fontSize = 13.5.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                     )
                                 }
                                 inner()
-                            }
+                            },
                         )
                     }
 
@@ -174,13 +200,13 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.wifi_bssid_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -189,7 +215,7 @@ fun EditWifiDialog(
                             textStyle = TextStyle(
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -198,11 +224,11 @@ fun EditWifiDialog(
                                     Text(
                                         text = stringResource(R.string.wifi_bssid_hint),
                                         fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                     )
                                 }
                                 inner()
-                            }
+                            },
                         )
                     }
 
@@ -213,20 +239,20 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.wifi_level_label, level),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(6.dp))
 
                         // 快速选择强度按钮
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             listOf(-40 to "-40 极强", -55 to "-55 良好", -70 to "-70 一般", -85 to "-85 微弱").forEach { (lvl, lbl) ->
                                 val isChosen = level == lvl
@@ -234,16 +260,24 @@ fun EditWifiDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isChosen) AccentBlue else if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
+                                        .background(
+                                            if (isChosen) {
+                                                AccentBlue
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.06f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.04f)
+                                            },
+                                        )
                                         .noRippleClickable { level = lvl }
                                         .padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = lbl,
                                         fontSize = 10.5.sp,
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                     )
                                 }
                             }
@@ -257,19 +291,19 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.wifi_freq_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(6.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             listOf(2412 to "2.4G (2412)", 5180 to "5G (5180)", 5745 to "5.8G (5745)").forEach { (freq, lbl) ->
                                 val isChosen = frequency == freq
@@ -277,16 +311,24 @@ fun EditWifiDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isChosen) AccentBlue else if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
+                                        .background(
+                                            if (isChosen) {
+                                                AccentBlue
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.06f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.04f)
+                                            },
+                                        )
                                         .noRippleClickable { frequency = freq }
                                         .padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = lbl,
                                         fontSize = 11.sp,
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                     )
                                 }
                             }
@@ -300,13 +342,13 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.wifi_capabilities_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -314,10 +356,10 @@ fun EditWifiDialog(
                             onValueChange = { capabilities = it },
                             textStyle = TextStyle(
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             ),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -325,15 +367,23 @@ fun EditWifiDialog(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (capabilities == cap) AccentBlue.copy(alpha = 0.15f) else if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
+                                        .background(
+                                            if (capabilities == cap) {
+                                                AccentBlue.copy(alpha = 0.15f)
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.06f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.04f)
+                                            },
+                                        )
                                         .noRippleClickable { capabilities = cap }
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
                                 ) {
                                     Text(
                                         text = tag,
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (capabilities == cap) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        color = if (capabilities == cap) AccentBlue else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                     )
                                 }
                             }
@@ -347,7 +397,7 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         // 设为当前已连接 Wi-Fi 开关
                         Row(
@@ -355,20 +405,20 @@ fun EditWifiDialog(
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = stringResource(R.string.wifi_is_connected_label),
                                 fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Switch(
                                 checked = isConnected,
                                 onCheckedChange = { isConnected = it },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentGreen
-                                )
+                                    checkedTrackColor = AccentGreen,
+                                ),
                             )
                         }
 
@@ -380,20 +430,20 @@ fun EditWifiDialog(
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = stringResource(R.string.designated_simulation_badge),
                                 fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Switch(
                                 checked = isDesignated,
                                 onCheckedChange = { isDesignated = it },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                    checkedTrackColor = AccentBlue,
+                                ),
                             )
                         }
                     }
@@ -405,7 +455,7 @@ fun EditWifiDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
@@ -414,7 +464,7 @@ fun EditWifiDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(text = stringResource(R.string.cancel), fontSize = 13.5.sp)
                     }
@@ -433,14 +483,14 @@ fun EditWifiDialog(
                                 capabilities,
                                 vendor,
                                 isConnected,
-                                isDesignated
+                                isDesignated,
                             )
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                         modifier = Modifier
                             .weight(1.3f)
-                            .height(42.dp)
+                            .height(42.dp),
                     ) {
                         Text(text = stringResource(R.string.save_wifi), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }

@@ -2,16 +2,41 @@ package com.vincenthzr.locationspoofer.ui.screen.managedata
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +62,8 @@ fun EditBluetoothDialog(
         name: String,
         scanRecordHex: String,
         rssi: Int,
-        isDesignated: Boolean
-    ) -> Unit
+        isDesignated: Boolean,
+    ) -> Unit,
 ) {
     val isEdit = initialItem != null
     var name by remember { mutableStateOf(initialItem?.name ?: "") }
@@ -49,7 +74,7 @@ fun EditBluetoothDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Card(
             modifier = Modifier
@@ -57,14 +82,14 @@ fun EditBluetoothDialog(
                 .fillMaxHeight(0.85f),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
                 // 顶部标题
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -72,13 +97,13 @@ fun EditBluetoothDialog(
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(Color(0xFF9C27B0).copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Bluetooth,
                                 contentDescription = null,
                                 tint = Color(0xFF9C27B0),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -86,7 +111,7 @@ fun EditBluetoothDialog(
                             text = stringResource(if (isEdit) R.string.edit_bt_title else R.string.new_bt_title),
                             fontSize = 16.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
 
@@ -96,13 +121,13 @@ fun EditBluetoothDialog(
                             .clip(CircleShape)
                             .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(14.dp),
                         )
                     }
                 }
@@ -113,7 +138,7 @@ fun EditBluetoothDialog(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // 设备名称 (Name)
                     Column(
@@ -122,13 +147,13 @@ fun EditBluetoothDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.bt_name_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -137,7 +162,7 @@ fun EditBluetoothDialog(
                             textStyle = TextStyle(
                                 fontSize = 14.5.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
                             ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -146,11 +171,11 @@ fun EditBluetoothDialog(
                                     Text(
                                         text = stringResource(R.string.bt_name_hint),
                                         fontSize = 13.5.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                     )
                                 }
                                 inner()
-                            }
+                            },
                         )
                     }
 
@@ -161,13 +186,13 @@ fun EditBluetoothDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.bt_address_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -176,7 +201,7 @@ fun EditBluetoothDialog(
                             textStyle = TextStyle(
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
                             ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -185,11 +210,11 @@ fun EditBluetoothDialog(
                                     Text(
                                         text = stringResource(R.string.bt_address_hint),
                                         fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                     )
                                 }
                                 inner()
-                            }
+                            },
                         )
                     }
 
@@ -200,18 +225,18 @@ fun EditBluetoothDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.bt_rssi_label, rssi),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             listOf(-45 to "-45 极近", -60 to "-60 良好", -75 to "-75 一般", -90 to "-90 较远").forEach { (lvl, lbl) ->
                                 val isChosen = rssi == lvl
@@ -219,16 +244,24 @@ fun EditBluetoothDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isChosen) Color(0xFF9C27B0) else if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f))
+                                        .background(
+                                            if (isChosen) {
+                                                Color(0xFF9C27B0)
+                                            } else if (isDark) {
+                                                Color.White.copy(alpha = 0.06f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.04f)
+                                            },
+                                        )
                                         .noRippleClickable { rssi = lvl }
                                         .padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = lbl,
                                         fontSize = 10.5.sp,
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                        color = if (isChosen) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                     )
                                 }
                             }
@@ -242,13 +275,13 @@ fun EditBluetoothDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.bt_scan_record_label),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(Modifier.height(4.dp))
                         BasicTextField(
@@ -256,7 +289,7 @@ fun EditBluetoothDialog(
                             onValueChange = { scanRecordHex = it },
                             textStyle = TextStyle(
                                 fontSize = 12.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             ),
                             minLines = 2,
                             maxLines = 3,
@@ -266,11 +299,11 @@ fun EditBluetoothDialog(
                                     Text(
                                         text = stringResource(R.string.bt_scan_record_hint),
                                         fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                     )
                                 }
                                 inner()
-                            }
+                            },
                         )
                     }
 
@@ -281,27 +314,27 @@ fun EditBluetoothDialog(
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f))
                             .border(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.12f else 0.06f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = stringResource(R.string.designated_bt_badge),
                                 fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Switch(
                                 checked = isDesignated,
                                 onCheckedChange = { isDesignated = it },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF9C27B0)
-                                )
+                                    checkedTrackColor = Color(0xFF9C27B0),
+                                ),
                             )
                         }
                     }
@@ -312,7 +345,7 @@ fun EditBluetoothDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
@@ -321,7 +354,7 @@ fun EditBluetoothDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f))
                             .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(text = stringResource(R.string.cancel), fontSize = 13.5.sp)
                     }
@@ -337,14 +370,14 @@ fun EditBluetoothDialog(
                                 finalName,
                                 scanRecordHex,
                                 rssi,
-                                isDesignated
+                                isDesignated,
                             )
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9C27B0)),
                         modifier = Modifier
                             .weight(1.3f)
-                            .height(42.dp)
+                            .height(42.dp),
                     ) {
                         Text(text = stringResource(R.string.save_bt), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }

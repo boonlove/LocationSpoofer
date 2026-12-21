@@ -11,20 +11,17 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.BuildConfig
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.RouteEngine
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
 
 /**
  * android.location.LocationManager 层面的伪造：provider 列表清洗、NMEA 监听器注入、
@@ -36,8 +33,10 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
 
         try {
             XposedHelpers.hookMethod(
-                "android.location.LocationManager", classLoader, "getProviders",
-                Boolean::class.javaPrimitiveType!!
+                "android.location.LocationManager",
+                classLoader,
+                "getProviders",
+                Boolean::class.javaPrimitiveType!!,
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
 
@@ -47,18 +46,21 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                     val list = result as? MutableList<String> ?: return@hookMethod result
                     val cleaned = list.filterNot {
                         it.contains("mock", ignoreCase = true) ||
-                                it.contains("test", ignoreCase = true) ||
-                                it.contains("fake", ignoreCase = true)
+                            it.contains("test", ignoreCase = true) ||
+                            it.contains("fake", ignoreCase = true)
                     }.toMutableList()
-                    if (!cleaned.contains(android.location.LocationManager.GPS_PROVIDER))
+                    if (!cleaned.contains(android.location.LocationManager.GPS_PROVIDER)) {
                         cleaned.add(android.location.LocationManager.GPS_PROVIDER)
+                    }
                     result = cleaned
                 }
 
                 return@hookMethod result
             }
             XposedHelpers.hookMethod(
-                "android.location.LocationManager", classLoader, "getAllProviders"
+                "android.location.LocationManager",
+                classLoader,
+                "getAllProviders",
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
 
@@ -68,11 +70,12 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                     val list = result as? MutableList<String> ?: return@hookMethod result
                     val cleaned = list.filterNot {
                         it.contains("mock", ignoreCase = true) ||
-                                it.contains("test", ignoreCase = true) ||
-                                it.contains("fake", ignoreCase = true)
+                            it.contains("test", ignoreCase = true) ||
+                            it.contains("fake", ignoreCase = true)
                     }.toMutableList()
-                    if (!cleaned.contains(android.location.LocationManager.GPS_PROVIDER))
+                    if (!cleaned.contains(android.location.LocationManager.GPS_PROVIDER)) {
                         cleaned.add(android.location.LocationManager.GPS_PROVIDER)
+                    }
                     result = cleaned
                 }
 
@@ -84,12 +87,11 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
 
         // ★ NMEA-0183 报文劫持
         try {
-
             val locationManagerClazz =
                 XposedHelpers.findClass("android.location.LocationManager", classLoader)
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "addNmeaListener"
+                "addNmeaListener",
             ) { chain, method ->
 
                 // 强制启动代理注入，无论当前active是true还是false。
@@ -103,7 +105,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                     val isOnNmea = try {
                         LocationHooker.hasTypeByName(
                             arg.javaClass,
-                            "android.location.OnNmeaMessageListener"
+                            "android.location.OnNmeaMessageListener",
                         )
                     } catch (e: Exception) {
                         false
@@ -113,7 +115,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                     val isGpsNmea = try {
                         LocationHooker.hasTypeByName(
                             arg.javaClass,
-                            "android.location.GpsStatus\$NmeaListener"
+                            "android.location.GpsStatus\$NmeaListener",
                         )
                     } catch (e: Exception) {
                         false
@@ -134,7 +136,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
             // Hook 取消注册 NmeaListener
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "removeNmeaListener"
+                "removeNmeaListener",
             ) { chain, method ->
 
                 for (arg in chain.args) {
@@ -156,7 +158,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                 XposedHelpers.findClass("android.location.LocationManager", classLoader)
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "requestLocationUpdates"
+                "requestLocationUpdates",
             ) { chain, method ->
 
                 for (arg in chain.args) {
@@ -166,20 +168,22 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
 
                     try {
                         val isExcluded = LocationHooker.hasTypeByName(arg.javaClass, "com.amap.api.location.AMapLocationListener") ||
-                                LocationHooker.hasTypeByName(arg.javaClass, "com.baidu.location.BDLocationListener") ||
-                                LocationHooker.hasTypeByName(arg.javaClass, "com.baidu.location.BDAbstractLocationListener") ||
-                                LocationHooker.hasTypeByName(arg.javaClass, "com.tencent.map.geolocation.TencentLocationListener")
+                            LocationHooker.hasTypeByName(arg.javaClass, "com.baidu.location.BDLocationListener") ||
+                            LocationHooker.hasTypeByName(arg.javaClass, "com.baidu.location.BDAbstractLocationListener") ||
+                            LocationHooker.hasTypeByName(arg.javaClass, "com.tencent.map.geolocation.TencentLocationListener")
 
-                        val isListener = !isExcluded && (LocationHooker.hasTypeByName(
-                            arg.javaClass,
-                            "android.location.LocationListener"
-                        ) || LocationHooker.hasTypeByName(
-                            arg.javaClass,
-                            "java.util.function.Consumer"
-                        ) || LocationHooker.hasTypeByName(
-                            arg.javaClass,
-                            "androidx.core.util.Consumer"
-                        ))
+                        val isListener = !isExcluded && (
+                            LocationHooker.hasTypeByName(
+                                arg.javaClass,
+                                "android.location.LocationListener",
+                            ) || LocationHooker.hasTypeByName(
+                                arg.javaClass,
+                                "java.util.function.Consumer",
+                            ) || LocationHooker.hasTypeByName(
+                                arg.javaClass,
+                                "androidx.core.util.Consumer",
+                            )
+                            )
 
                         if (isListener) {
                             capturedLocationListeners.addIfAbsent(arg)
@@ -196,10 +200,17 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                                                     if (firstArg is android.location.Location) {
                                                         val defaultSys = when {
                                                             firstArg.javaClass.name.contains("amap", ignoreCase = true) || firstArg.javaClass.name.contains("autonavi", ignoreCase = true) -> "GCJ-02"
+
                                                             firstArg.javaClass.name.contains("baidu", ignoreCase = true) -> "BD-09"
+
                                                             firstArg.javaClass.name.contains("tencent", ignoreCase = true) -> "GCJ-02"
+
                                                             else -> {
-                                                                val provider = try { firstArg.provider } catch (_: Throwable) { null }
+                                                                val provider = try {
+                                                                    firstArg.provider
+                                                                } catch (_: Throwable) {
+                                                                    null
+                                                                }
                                                                 when (provider?.lowercase()) {
                                                                     "baidu" -> "BD-09"
                                                                     else -> "WGS-84"
@@ -231,10 +242,17 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                                                             if (loc is android.location.Location) {
                                                                 val defaultSys = when {
                                                                     loc.javaClass.name.contains("amap", ignoreCase = true) || loc.javaClass.name.contains("autonavi", ignoreCase = true) -> "GCJ-02"
+
                                                                     loc.javaClass.name.contains("baidu", ignoreCase = true) -> "BD-09"
+
                                                                     loc.javaClass.name.contains("tencent", ignoreCase = true) -> "GCJ-02"
+
                                                                     else -> {
-                                                                        val provider = try { loc.provider } catch (_: Throwable) { null }
+                                                                        val provider = try {
+                                                                            loc.provider
+                                                                        } catch (_: Throwable) {
+                                                                            null
+                                                                        }
                                                                         when (provider?.lowercase()) {
                                                                             "baidu" -> "BD-09"
                                                                             else -> "WGS-84"
@@ -281,7 +299,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
 
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "removeUpdates"
+                "removeUpdates",
             ) { chain, method ->
 
                 for (arg in chain.args) {
@@ -297,7 +315,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
             // ★ Hook LocationManager.getCurrentLocation (Android 11+)
             XposedHelpers.hookAllMethods(
                 locationManagerClazz,
-                "getCurrentLocation"
+                "getCurrentLocation",
             ) { chain, method ->
                 val config = readConfig()
                 if (config != null && config.optBoolean("active", false) && currentPkg.substringBefore(":") != BuildConfig.APPLICATION_ID) {
@@ -340,7 +358,9 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                                 }
                                 XposedHelpers.callMethod(fakeLoc, "setExtras", extras)
                             } catch (_: Throwable) {}
-                            try { XposedHelpers.callMethod(fakeLoc, "setIsFromMockProvider", false) } catch (_: Throwable) {}
+                            try {
+                                XposedHelpers.callMethod(fakeLoc, "setIsFromMockProvider", false)
+                            } catch (_: Throwable) {}
 
                             val runDispatch = Runnable {
                                 try {
@@ -368,7 +388,7 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                 XposedHelpers.findClass("android.location.LocationManager", classLoader)
             XposedHelpers.hookAllMethods(
                 locationManagerClazz2,
-                "getLastKnownLocation"
+                "getLastKnownLocation",
             ) { chain, method ->
                 var result = chain.proceed(chain.args.toTypedArray())
 
@@ -380,9 +400,11 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                 val config = readConfig()
                 if (config == null || !config.optBoolean(
                         "active",
-                        false
+                        false,
                     )
-                ) return@hookAllMethods result
+                ) {
+                    return@hookAllMethods result
+                }
                 val provider = chain.args.getOrNull(0) as? String ?: "gps"
                 val defaultSys = when (provider.lowercase()) {
                     "baidu" -> "BD-09"
@@ -401,8 +423,9 @@ internal fun LocationHooker.hookLocationProviders(classLoader: ClassLoader, curr
                     XposedHelpers.callMethod(fakeLoc, "setAltitude", RouteEngine.realisticAltitude(config))
                     XposedHelpers.callMethod(fakeLoc, "setTime", System.currentTimeMillis())
                     XposedHelpers.callMethod(
-                        fakeLoc, "setElapsedRealtimeNanos",
-                        android.os.SystemClock.elapsedRealtimeNanos()
+                        fakeLoc,
+                        "setElapsedRealtimeNanos",
+                        android.os.SystemClock.elapsedRealtimeNanos(),
                     )
                     try {
                         val extras = android.os.Bundle().apply {

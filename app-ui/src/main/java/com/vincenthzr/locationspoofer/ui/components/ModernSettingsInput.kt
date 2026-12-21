@@ -2,7 +2,14 @@ package com.vincenthzr.locationspoofer.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -33,7 +40,7 @@ fun ModernSettingsInput(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    isDark: Boolean
+    isDark: Boolean,
 ) {
     Column(
         modifier = Modifier
@@ -43,20 +50,20 @@ fun ModernSettingsInput(
             .border(
                 0.8.dp,
                 MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.10f else 0.05f),
-                RoundedCornerShape(14.dp)
+                RoundedCornerShape(14.dp),
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(
             text = label,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = AccentBlue
+            color = AccentBlue,
         )
         Spacer(Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
                 value = value,
@@ -64,7 +71,7 @@ fun ModernSettingsInput(
                 textStyle = TextStyle(
                     fontSize = 13.5.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Normal
+                    fontWeight = FontWeight.Normal,
                 ),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -73,11 +80,11 @@ fun ModernSettingsInput(
                         Text(
                             text = placeholder,
                             fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                         )
                     }
                     innerTextField()
-                }
+                },
             )
             if (value.isNotEmpty()) {
                 Box(
@@ -86,13 +93,13 @@ fun ModernSettingsInput(
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                         .noRippleClickable { onValueChange("") },
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Rounded.Close,
                         null,
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(12.dp),
                     )
                 }
             }

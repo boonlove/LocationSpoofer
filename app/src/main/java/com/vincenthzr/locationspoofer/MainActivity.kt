@@ -6,8 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +15,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -59,7 +63,7 @@ class MainActivity : ComponentActivity() {
         val currentLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
         if (savedLang.isNotEmpty() && (currentLocales.isEmpty || currentLocales.toLanguageTags() != savedLang)) {
             androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
-                androidx.core.os.LocaleListCompat.forLanguageTags(savedLang)
+                androidx.core.os.LocaleListCompat.forLanguageTags(savedLang),
             )
         }
 
@@ -69,7 +73,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CompositionLocalProvider(
-                LocalActivityResultRegistryOwner provides this@MainActivity
+                LocalActivityResultRegistryOwner provides this@MainActivity,
             ) {
                 val uiState by viewModel.uiState.collectAsState()
                 val isDark = isSystemInDarkTheme()
@@ -94,7 +98,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalContext provides wrappedContext,
                     LocalConfiguration provides configuration,
-                    LocalDensity provides appDensity
+                    LocalDensity provides appDensity,
                 ) {
                     MaterialTheme(colorScheme = colorScheme) {
                         top.yukonga.miuix.kmp.theme.MiuixTheme(
@@ -102,16 +106,16 @@ class MainActivity : ComponentActivity() {
                                 top.yukonga.miuix.kmp.theme.darkColorScheme()
                             } else {
                                 top.yukonga.miuix.kmp.theme.lightColorScheme()
-                            }
+                            },
                         ) {
                             Surface(
                                 modifier = Modifier.fillMaxSize(),
-                                color = MaterialTheme.colorScheme.background
+                                color = MaterialTheme.colorScheme.background,
                             ) {
                                 MainScreen(
                                     viewModel = viewModel,
                                     uiState = uiState,
-                                    isDark = isDark
+                                    isDark = isDark,
                                 )
                             }
                         }
@@ -125,7 +129,7 @@ class MainActivity : ComponentActivity() {
         val permissions = mutableListOf(
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.READ_PHONE_STATE
+            Manifest.permission.READ_PHONE_STATE,
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -159,14 +163,14 @@ class MainActivity : ComponentActivity() {
         android.widget.Toast.makeText(
             this,
             getString(com.vincenthzr.locationspoofer.ui.R.string.overlay_permission_on_launch),
-            android.widget.Toast.LENGTH_LONG
+            android.widget.Toast.LENGTH_LONG,
         ).show()
         try {
             startActivity(
                 android.content.Intent(
                     android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    android.net.Uri.parse("package:$packageName")
-                )
+                    android.net.Uri.parse("package:$packageName"),
+                ),
             )
         } catch (_: Exception) {
         }
@@ -202,7 +206,7 @@ class MainActivity : ComponentActivity() {
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<String>,
-        grantResults: IntArray
+        grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 100) {
@@ -219,25 +223,29 @@ class MainActivity : ComponentActivity() {
 fun MainScreen(
     viewModel: MainViewModel,
     uiState: com.vincenthzr.locationspoofer.data.model.AppState,
-    isDark: Boolean
+    isDark: Boolean,
 ) {
     when {
         uiState.isInitializing -> InitializingScreen(isDark)
+
         !uiState.isLanguageSet -> LanguageSelectionScreen(viewModel)
+
         !uiState.hasRootAccess -> com.vincenthzr.locationspoofer.ui.screen.DataCollectionAssistScreen(
             viewModel = viewModel,
             uiState = uiState,
-            isDark = isDark
+            isDark = isDark,
         )
+
         !uiState.isLSPosedActive -> BlockingScreen(
             icon = Icons.Rounded.Extension,
             title = stringResource(R.string.lsposed_not_active),
             message = stringResource(R.string.lsposed_message),
-            isDark = isDark
+            isDark = isDark,
         )
+
         else -> com.vincenthzr.locationspoofer.ui.screen.MainScaffoldScreen(
             viewModel = viewModel,
-            uiState = uiState
+            uiState = uiState,
         )
     }
     com.vincenthzr.locationspoofer.ui.screen.CollectionInfoDialogHost(viewModel, uiState)

@@ -11,27 +11,27 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import android.os.IBinder
 import android.os.IInterface
-import android.util.Log
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.hooks.network.*
-import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
 import com.vincenthzr.locationspoofer.xposed.diagnostics.HookStatus
+import com.vincenthzr.locationspoofer.xposed.hooks.network.deliverBleScanResults
+import com.vincenthzr.locationspoofer.xposed.hooks.network.syntheticBleDelivery
 import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemClassLocator
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import org.json.JSONObject
+import com.vincenthzr.locationspoofer.xposed.hooks.vendor.SystemComponent
+import com.vincenthzr.locationspoofer.xposed.utils.ModuleBinderDeaths
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
 import java.lang.ref.WeakReference
-import java.util.Collections
 import java.util.Timer
 import java.util.TimerTask
-import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
 private fun sysLog(msg: String) = XposedBridge.log(msg)
 
@@ -53,7 +53,7 @@ private fun sysLog(msg: String) = XposedBridge.log(msg)
 private data class BleScannerRegistration(
     val callbackRef: WeakReference<Any>,
     val packageName: String,
-    val registeredTime: Long = System.currentTimeMillis()
+    val registeredTime: Long = System.currentTimeMillis(),
 )
 
 private val activeBleScanners = ConcurrentHashMap<IBinder, BleScannerRegistration>()
@@ -91,11 +91,12 @@ internal fun LocationHooker.hookSystemBluetoothService(classLoader: ClassLoader)
     // 扫描入口类：Android 17 的 le_scan.ScanBinder，或更早版本的 GattService（可能在 bluetooth APEX 里）；
     // 都找不到时从 ServiceManager 里已注册的 GATT 服务实例拿真实类
     var scanServiceClass = SystemClassLocator.locate(
-        SystemComponent.BLUETOOTH_SCAN_SERVICE, classLoader,
+        SystemComponent.BLUETOOTH_SCAN_SERVICE,
+        classLoader,
         apexJars = listOf(
             "/apex/com.android.btservices/javalib/service-bluetooth.jar",
-            "/apex/com.android.bluetooth/javalib/service-bluetooth.jar"
-        )
+            "/apex/com.android.bluetooth/javalib/service-bluetooth.jar",
+        ),
     )
 
     if (scanServiceClass == null) {
@@ -103,7 +104,9 @@ internal fun LocationHooker.hookSystemBluetoothService(classLoader: ClassLoader)
             val smClass = XposedHelpers.findClassIfExists("android.os.ServiceManager", classLoader)
             val binder = if (smClass != null) {
                 XposedHelpers.callStaticMethod(smClass, "getService", "bluetooth_gatt") as? android.os.IBinder
-            } else null
+            } else {
+                null
+            }
             if (binder != null) {
                 scanServiceClass = binder.javaClass
                 HookStatus.classFound(SystemComponent.BLUETOOTH_SCAN_SERVICE, binder.javaClass, "ServiceManager.getService")
@@ -146,7 +149,7 @@ private fun LocationHooker.hookScannerEntry(
     methodName: String,
     classLoader: ClassLoader,
     dispatchDelayMs: Long?,
-    register: Boolean = true
+    register: Boolean = true,
 ) {
     try {
         XposedHelpers.hookAllMethods(serviceClass, methodName) { chain, _ ->
@@ -162,16 +165,19 @@ private fun LocationHooker.hookScannerEntry(
                             dispatchFakeBeaconsToActiveScanners(config, classLoader)
                         } else {
                             val delayed = ownReloadTimer(Timer("LocationSpoofer-SysBleFirst", true))
-                            delayed.schedule(object : TimerTask() {
-                                override fun run() {
-                                    try {
-                                        dispatchFakeBeaconsToActiveScanners(readConfig() ?: return, classLoader)
-                                    } catch (_: Throwable) {} finally {
-                                        delayed.cancel()
-                                        releaseReloadTimer(delayed)
+                            delayed.schedule(
+                                object : TimerTask() {
+                                    override fun run() {
+                                        try {
+                                            dispatchFakeBeaconsToActiveScanners(readConfig() ?: return, classLoader)
+                                        } catch (_: Throwable) {} finally {
+                                            delayed.cancel()
+                                            releaseReloadTimer(delayed)
+                                        }
                                     }
-                                }
-                            }, dispatchDelayMs)
+                                },
+                                dispatchDelayMs,
+                            )
                         }
                     }
                 }
@@ -188,8 +194,10 @@ private fun LocationHooker.hookScannerEntry(
 /** 从扫描入口的参数里取出目标应用的 IScannerCallback，登记为活跃扫描者并在客户端退出时自动移除 */
 private fun LocationHooker.registerTargetScanner(args: List<Any?>, explicitPkg: String?) {
     val callback = args.firstOrNull { arg ->
-        arg != null && (LocationHooker.hasTypeByName(arg.javaClass, "android.bluetooth.le.IScannerCallback") ||
-            arg.javaClass.name.contains("IScannerCallback"))
+        arg != null && (
+            LocationHooker.hasTypeByName(arg.javaClass, "android.bluetooth.le.IScannerCallback") ||
+                arg.javaClass.name.contains("IScannerCallback")
+            )
     } ?: return
     val binder = (callback as? IInterface)?.asBinder() ?: (callback as? IBinder) ?: return
     val pkgName = explicitPkg ?: "unknown"
@@ -213,17 +221,21 @@ private fun LocationHooker.startSystemBleHeartbeat(classLoader: ClassLoader) {
     }
 
     val timer = ownReloadTimer(Timer("LocationSpoofer-SysBleHeartbeat", true))
-    timer.scheduleAtFixedRate(object : TimerTask() {
-        override fun run() {
-            try {
-                if (activeBleScanners.isEmpty()) return
-                val config = readConfig() ?: return
-                if (!config.optBoolean("active", false) || !config.optBoolean("mock_bluetooth", true)) return
+    timer.scheduleAtFixedRate(
+        object : TimerTask() {
+            override fun run() {
+                try {
+                    if (activeBleScanners.isEmpty()) return
+                    val config = readConfig() ?: return
+                    if (!config.optBoolean("active", false) || !config.optBoolean("mock_bluetooth", true)) return
 
-                dispatchFakeBeaconsToActiveScanners(config, classLoader)
-            } catch (_: Throwable) {}
-        }
-    }, 1200L, 1200L)
+                    dispatchFakeBeaconsToActiveScanners(config, classLoader)
+                } catch (_: Throwable) {}
+            }
+        },
+        1200L,
+        1200L,
+    )
 }
 
 /** 向当前所有处于活跃状态的目标应用 IScannerCallback 派发配置中的虚拟 BLE 信标 */

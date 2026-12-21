@@ -66,7 +66,7 @@ class SpoofingService : Service() {
             launchIntent.apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -75,8 +75,8 @@ class SpoofingService : Service() {
                 getString(
                     R.string.spoofing_service_content,
                     String.format(java.util.Locale.US, "%.6f", lat),
-                    String.format(java.util.Locale.US, "%.6f", lng)
-                )
+                    String.format(java.util.Locale.US, "%.6f", lng),
+                ),
             )
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentIntent(pendingIntent)
@@ -91,7 +91,7 @@ class SpoofingService : Service() {
                 startForeground(
                     NOTIFICATION_ID,
                     notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
                 )
             } else {
                 startForeground(NOTIFICATION_ID, notification)
@@ -108,7 +108,7 @@ class SpoofingService : Service() {
                 val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
                 wakeLock = powerManager.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK,
-                    "LocationSpoofer:BackgroundSpoofingWakeLock"
+                    "LocationSpoofer:BackgroundSpoofingWakeLock",
                 ).apply {
                     setReferenceCounted(false)
                 }
@@ -162,7 +162,7 @@ class SpoofingService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.spoofing_service_channel_name),
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_LOW,
             ).apply {
                 description = getString(R.string.spoofing_bg_notification_title)
                 setShowBadge(false)

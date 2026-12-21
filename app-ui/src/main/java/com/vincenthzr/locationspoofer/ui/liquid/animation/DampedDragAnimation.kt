@@ -4,18 +4,18 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.runtime.withFrameNanos
+import com.vincenthzr.locationspoofer.ui.liquid.animation.modifier.inspectDragGestures
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.vincenthzr.locationspoofer.ui.liquid.animation.modifier.inspectDragGestures
-import kotlin.math.abs
 
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,
@@ -76,7 +76,7 @@ class DampedDragAnimation(
             onDragCancel = {
                 onDragStopped()
                 release()
-            }
+            },
         ) { change, dragAmount ->
             val position = change.position
             val previousPosition = change.previousPosition
@@ -120,7 +120,7 @@ class DampedDragAnimation(
             launch {
                 valueAnimation.animateTo(
                     targetValue,
-                    valueAnimationSpec
+                    valueAnimationSpec,
                 ) { updateVelocity() }
             }
         }
@@ -143,7 +143,7 @@ class DampedDragAnimation(
     private fun updateVelocity() {
         velocityTracker.addPosition(
             System.currentTimeMillis(),
-            Offset(value, 0f)
+            Offset(value, 0f),
         )
         val targetVelocity =
             velocityTracker.calculateVelocity().x / (valueRange.endInclusive - valueRange.start)

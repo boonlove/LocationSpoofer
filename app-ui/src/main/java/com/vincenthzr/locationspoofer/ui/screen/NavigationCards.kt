@@ -1,12 +1,30 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.FolderShared
+import androidx.compose.material.icons.rounded.ImportExport
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +55,7 @@ fun SectionHeader(icon: ImageVector, title: String, isDark: Boolean) {
             color = textSecondary,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp
+            letterSpacing = 0.8.sp,
         )
     }
 }
@@ -49,24 +67,24 @@ fun AppCoordinateConfigCard(isDark: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .noRippleClickable { onClick() },
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(AccentBlue.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.Extension,
                     null,
                     tint = AccentBlue,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -75,20 +93,20 @@ fun AppCoordinateConfigCard(isDark: Boolean, onClick: () -> Unit) {
                     stringResource(R.string.config_app_coordinate),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     stringResource(R.string.config_app_coordinate_desc),
                     color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
                 )
             }
             Icon(
                 Icons.Rounded.ChevronRight,
                 null,
                 tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -101,24 +119,24 @@ fun SystemHookAppsConfigCard(uiState: com.vincenthzr.locationspoofer.data.model.
             .fillMaxWidth()
             .noRippleClickable { onClick() },
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(AccentOrange.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.Shield,
                     null,
                     tint = AccentOrange,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -127,7 +145,7 @@ fun SystemHookAppsConfigCard(uiState: com.vincenthzr.locationspoofer.data.model.
                     stringResource(R.string.system_hook_apps_title),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(2.dp))
                 val statusDesc = if (uiState.isSystemHookGlobalMode) {
@@ -140,14 +158,14 @@ fun SystemHookAppsConfigCard(uiState: com.vincenthzr.locationspoofer.data.model.
                 Text(
                     statusDesc,
                     color = if (uiState.isSystemHookGlobalMode) AccentBlue else AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
                 )
             }
             Icon(
                 Icons.Rounded.ChevronRight,
                 null,
                 tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -157,25 +175,25 @@ fun SystemHookAppsConfigCard(uiState: com.vincenthzr.locationspoofer.data.model.
 fun ScannerMapCard(
     isDark: Boolean,
     uiState: AppState,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     MiuixCard(
         modifier = Modifier
             .fillMaxWidth()
             .noRippleClickable { onClick() },
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(AccentGreen.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.Map, null, tint = AccentGreen, modifier = Modifier.size(20.dp))
             }
@@ -185,13 +203,13 @@ fun ScannerMapCard(
                     stringResource(R.string.env_map_scan),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(2.dp))
                 val statusText = if (uiState.isContinuousScanning) {
                     stringResource(
                         R.string.scanning_reference_points,
-                        uiState.environmentRecordCount
+                        uiState.environmentRecordCount,
                     )
                 } else {
                     stringResource(R.string.view_heatmap_start_scan)
@@ -203,7 +221,7 @@ fun ScannerMapCard(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(AccentGreen)
+                        .background(AccentGreen),
                 )
                 Spacer(Modifier.width(8.dp))
             }
@@ -211,7 +229,7 @@ fun ScannerMapCard(
                 Icons.Rounded.ChevronRight,
                 null,
                 tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -224,24 +242,24 @@ fun ManageDataCard(isDark: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .noRippleClickable { onClick() },
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(AccentOrange.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.FolderShared,
                     null,
                     tint = AccentOrange,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -250,20 +268,20 @@ fun ManageDataCard(isDark: Boolean, onClick: () -> Unit) {
                     stringResource(R.string.title_manage_data),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     stringResource(R.string.manage_collected_data_desc),
                     color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
                 )
             }
             Icon(
                 Icons.Rounded.ChevronRight,
                 null,
                 tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -274,24 +292,24 @@ fun ImportExportDataCard(isDark: Boolean, onImportClick: () -> Unit, onExportCli
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(AccentBlue.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.ImportExport,
                     null,
                     tint = AccentBlue,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -300,25 +318,25 @@ fun ImportExportDataCard(isDark: Boolean, onImportClick: () -> Unit, onExportCli
                     stringResource(R.string.env_data_sharing),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     stringResource(R.string.env_data_sharing_desc),
                     color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(
                     onClick = onImportClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(stringResource(R.string.import_data), color = AccentBlue, fontSize = 13.sp)
                 }
                 TextButton(
                     onClick = onExportClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(stringResource(R.string.export_data), color = AccentBlue, fontSize = 13.sp)
                 }
@@ -334,7 +352,7 @@ fun FooterLinks(isDark: Boolean) {
             .fillMaxWidth()
             .padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
@@ -344,21 +362,21 @@ fun FooterLinks(isDark: Boolean) {
                 .clip(RoundedCornerShape(22.dp))
                 .background(if (isDark) Color(0xFF24292E) else Color(0xFF24292E))
                 .noRippleClickable { uriHandler.openUri("https://github.com/boonlove/LocationSpoofer") }
-                .padding(horizontal = 16.dp, vertical = 9.dp)
+                .padding(horizontal = 16.dp, vertical = 9.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.ic_github),
                     contentDescription = stringResource(R.string.brand_github),
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.brand_github),
                     color = Color.White,
                     fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
             }
         }

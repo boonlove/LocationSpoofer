@@ -3,15 +3,31 @@ package com.vincenthzr.locationspoofer.ui.screen.settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,19 +55,19 @@ fun AdaptationProgressScreen(
     loading: Boolean,
     onRefresh: () -> Unit,
     isDark: Boolean = isSystemInDarkTheme(),
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.background(isDark))
+            .background(AppColors.background(isDark)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding(),
         ) {
             SettingsPageHeader(
                 title = stringResource(R.string.adaptation_progress_title),
@@ -61,10 +77,10 @@ fun AdaptationProgressScreen(
                         document.origin == AdaptationProgressSource.Origin.REMOTE -> R.string.progress_source_remote
                         document.origin == AdaptationProgressSource.Origin.CACHE -> R.string.progress_source_cache
                         else -> R.string.progress_source_bundled
-                    }
+                    },
                 ),
                 isDark = isDark,
-                onBack = onClose
+                onBack = onClose,
             ) {
                 if (loading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = AccentBlue)
@@ -73,7 +89,7 @@ fun AdaptationProgressScreen(
                         Icon(
                             Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.progress_refresh),
-                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         )
                     }
                 }
@@ -84,18 +100,18 @@ fun AdaptationProgressScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    insideMargin = PaddingValues(16.dp)
+                    insideMargin = PaddingValues(16.dp),
                 ) {
                     // 页面标题已经是"适配进度"，去掉文档自己的一级标题
                     RenderMarkdownContent(
                         markdown = document.markdown.lineSequence()
                             .dropWhile { it.isBlank() || it.startsWith("# ") }
-                            .joinToString("\n")
+                            .joinToString("\n"),
                     )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -113,7 +129,7 @@ fun DeviceAdaptationCard(markdown: String) {
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
-        insideMargin = PaddingValues(16.dp)
+        insideMargin = PaddingValues(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -121,7 +137,7 @@ fun DeviceAdaptationCard(markdown: String) {
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             SchemeBadge()
         }
@@ -132,7 +148,7 @@ fun DeviceAdaptationCard(markdown: String) {
             Text(
                 stringResource(R.string.progress_scoped_simple),
                 fontSize = 12.5.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
             )
         }
     }
@@ -151,7 +167,7 @@ private fun StatusLine(status: AdaptationProgress.Status, verifiedVersions: Stri
             modifier = Modifier
                 .size(8.dp)
                 .clip(CircleShape)
-                .background(color)
+                .background(color),
         )
         Spacer(Modifier.width(8.dp))
         Text(stringResource(label), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = color)
@@ -160,7 +176,7 @@ private fun StatusLine(status: AdaptationProgress.Status, verifiedVersions: Stri
             Text(
                 stringResource(R.string.progress_verified_versions, verifiedVersions),
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             )
         }
     }
@@ -174,13 +190,13 @@ fun SchemeBadge(modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.15f))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Text(
             text = stringResource(if (BuildConfig.GLOBAL_SCHEME) R.string.scheme_global else R.string.scheme_scoped),
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = color
+            color = color,
         )
     }
 }

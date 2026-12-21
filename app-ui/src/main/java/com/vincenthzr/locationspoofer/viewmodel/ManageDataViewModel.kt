@@ -9,8 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -55,7 +55,7 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
         remark: String,
         selectedWifiBssid: String?,
         selectedBluetoothAddress: String?,
-        selectedCellKey: String?
+        selectedCellKey: String?,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             environmentDao.updateMetadata(
@@ -66,7 +66,7 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
                 remark,
                 selectedWifiBssid,
                 selectedBluetoothAddress,
-                selectedCellKey
+                selectedCellKey,
             )
         }
     }
@@ -80,7 +80,7 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
         capabilities: String,
         vendor: String = "",
         isConnected: Boolean = false,
-        isDesignatedSimulation: Boolean = false
+        isDesignatedSimulation: Boolean = false,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val device = com.vincenthzr.locationspoofer.data.db.WifiDevice(
@@ -88,15 +88,15 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
                 ssid = ssid.trim(),
                 frequency = frequency,
                 capabilities = capabilities.ifBlank { "[WPA2-PSK-CCMP][RSN]" },
-                vendor = vendor
+                vendor = vendor,
             )
             environmentDao.insertWifiDevice(device)
             environmentDao.insertLocationWifi(
                 com.vincenthzr.locationspoofer.data.db.LocationWifi(
                     locationId = locationId,
                     bssid = bssid.uppercase().trim(),
-                    level = level
-                )
+                    level = level,
+                ),
             )
 
             if (isConnected) {
@@ -111,7 +111,7 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
                     level = level,
                     capabilities = capabilities.ifBlank { "[WPA2-PSK-CCMP][RSN]" },
                     networkId = 1,
-                    wifiStandard = 6
+                    wifiStandard = 6,
                 )
                 environmentDao.insertConnectedWifi(conn)
             }
@@ -159,7 +159,7 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
         basestationId: Int = 0,
         dbm: Int = -85,
         isRegistered: Boolean = false,
-        isDesignated: Boolean = false
+        isDesignated: Boolean = false,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val device = com.vincenthzr.locationspoofer.data.db.CellDevice(
@@ -176,7 +176,7 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
                 nci = nci,
                 networkId = networkId,
                 systemId = systemId,
-                basestationId = basestationId
+                basestationId = basestationId,
             )
             environmentDao.insertCellDevice(device)
             environmentDao.insertLocationCell(
@@ -184,8 +184,8 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
                     locationId = locationId,
                     cellKey = cellKey.trim(),
                     dbm = dbm,
-                    isRegistered = isRegistered || isDesignated
-                )
+                    isRegistered = isRegistered || isDesignated,
+                ),
             )
             if (isDesignated) {
                 environmentDao.updateSelectedCell(locationId, cellKey.trim())
@@ -215,21 +215,21 @@ class ManageDataViewModel(private val environmentDao: EnvironmentDao) : ViewMode
         name: String,
         scanRecordHex: String = "",
         rssi: Int = -60,
-        isDesignated: Boolean = false
+        isDesignated: Boolean = false,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val device = com.vincenthzr.locationspoofer.data.db.BluetoothDevice(
                 address = address.uppercase().trim(),
                 name = name.trim(),
-                scanRecordHex = scanRecordHex.trim()
+                scanRecordHex = scanRecordHex.trim(),
             )
             environmentDao.insertBluetoothDevice(device)
             environmentDao.insertLocationBluetooth(
                 com.vincenthzr.locationspoofer.data.db.LocationBluetooth(
                     locationId = locationId,
                     address = address.uppercase().trim(),
-                    rssi = rssi
-                )
+                    rssi = rssi,
+                ),
             )
             if (isDesignated) {
                 environmentDao.updateSelectedBluetooth(locationId, address.uppercase().trim())

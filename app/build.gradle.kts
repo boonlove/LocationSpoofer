@@ -1,6 +1,7 @@
 @file:Suppress("DEPRECATION")
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -53,16 +54,16 @@ android {
 
     splits {
         abi {
-            isEnable = true           // 启用 ABI 拆分
-            reset()                   // 清除默认配置
-            include("arm64-v8a")      // 只生成 arm64-v8a 架构
-            isUniversalApk = false    // 不生成通用 APK
+            isEnable = true // 启用 ABI 拆分
+            reset() // 清除默认配置
+            include("arm64-v8a") // 只生成 arm64-v8a 架构
+            isUniversalApk = false // 不生成通用 APK
         }
     }
 
     defaultConfig {
         applicationId = androidApplicationId
-        testInstrumentationRunner = "${androidNameSpace}.SystemFilesInstrumentation"
+        testInstrumentationRunner = "$androidNameSpace.SystemFilesInstrumentation"
         minSdk = androidMinSdkVersion
         targetSdk = androidTargetSdkVersion
         versionCode = androidVersionCode
@@ -105,7 +106,7 @@ android {
                 this.storePassword = storePassword
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
-				enableV1Signing = false
+                enableV1Signing = false
                 enableV2Signing = true
                 enableV3Signing = true
                 enableV4Signing = false
@@ -122,7 +123,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
             signingConfig = signingConfigs.findByName("release")
         }
@@ -146,14 +147,14 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.addAll(
-            "-Xskip-metadata-version-check"
+            "-Xskip-metadata-version-check",
         )
     }
 }
 
 base {
     archivesName.set(
-        "LocationSpoofer-v${androidVersionName}-${androidVersionCode}"
+        "LocationSpoofer-v$androidVersionName-$androidVersionCode",
     )
 }
 

@@ -12,7 +12,7 @@ val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 
 android {
-    namespace = "${androidNameSpace}.service"
+    namespace = "$androidNameSpace.service"
     compileSdk = androidCompileSdkVersion
 
     defaultConfig {

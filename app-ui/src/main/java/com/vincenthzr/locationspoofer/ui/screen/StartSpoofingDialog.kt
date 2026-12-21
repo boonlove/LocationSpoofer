@@ -1,12 +1,33 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.CellTower
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,45 +55,45 @@ fun StartSpoofingDialog(
     onToggleRestartApps: () -> Unit,
     onAltitudeChange: (String) -> Unit,
     onAltitudeVariationChange: (Int) -> Unit,
-    onSatelliteCountChange: (String) -> Unit
+    onSatelliteCountChange: (String) -> Unit,
 ) {
     LocalizedDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+            decorFitsSystemWindows = false,
+        ),
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = AppColors.cardBackground(isDark),
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .imePadding()
+                .imePadding(),
         ) {
             Column(
                 modifier = Modifier
                     .padding(20.dp)
                     .fillMaxWidth()
-                    .heightIn(max = 620.dp)
+                    .heightIn(max = 620.dp),
             ) {
                 Text(
                     text = stringResource(R.string.spoofing_options_title),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
                 ) {
                     Text(
                         text = stringResource(R.string.spoofing_options_desc),
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                     )
                     Spacer(Modifier.height(16.dp))
 
@@ -86,20 +107,20 @@ fun StartSpoofingDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 Icons.Outlined.Wifi,
                                 null,
                                 tint = AccentBlue,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 stringResource(R.string.mock_wifi_data),
                                 modifier = Modifier.weight(1f),
                                 fontSize = 15.sp,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             Switch(checked = uiState.mockWifi, onCheckedChange = { onToggleWifi() })
                         }
@@ -110,20 +131,20 @@ fun StartSpoofingDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 Icons.Outlined.CellTower,
                                 null,
                                 tint = AccentOrange,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 stringResource(R.string.mock_cell_data),
                                 modifier = Modifier.weight(1f),
                                 fontSize = 15.sp,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             Switch(checked = uiState.mockCell, onCheckedChange = { onToggleCell() })
                         }
@@ -134,44 +155,45 @@ fun StartSpoofingDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 Icons.Outlined.Bluetooth,
                                 null,
                                 tint = AccentGreen,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 stringResource(R.string.mock_bluetooth_data),
                                 modifier = Modifier.weight(1f),
                                 fontSize = 15.sp,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             Switch(
                                 checked = uiState.mockBluetooth,
-                                onCheckedChange = { onToggleBluetooth() })
+                                onCheckedChange = { onToggleBluetooth() },
+                            )
                         }
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             Icons.Outlined.GraphicEq,
                             null,
                             tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             stringResource(R.string.enable_slight_jitter),
                             modifier = Modifier.weight(1f),
                             fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Switch(checked = uiState.enableJitter, onCheckedChange = { onToggleJitter() })
                     }
@@ -180,24 +202,25 @@ fun StartSpoofingDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             Icons.Outlined.RestartAlt,
                             null,
                             tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             stringResource(R.string.restart_apps_on_spoof),
                             modifier = Modifier.weight(1f),
                             fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Switch(
                             checked = uiState.restartAppsOnSpoof,
-                            onCheckedChange = { onToggleRestartApps() })
+                            onCheckedChange = { onToggleRestartApps() },
+                        )
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -205,7 +228,7 @@ fun StartSpoofingDialog(
                         altitudeInput = uiState.altitudeInput,
                         variationM = uiState.altitudeVariationM,
                         onAltitudeChange = onAltitudeChange,
-                        onVariationChange = onAltitudeVariationChange
+                        onVariationChange = onAltitudeVariationChange,
                     )
                     Spacer(Modifier.height(8.dp))
                     androidx.compose.material3.OutlinedTextField(
@@ -215,19 +238,19 @@ fun StartSpoofingDialog(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                         ),
                         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = AccentBlue,
-                            focusedLabelColor = AccentBlue
-                        )
+                            focusedLabelColor = AccentBlue,
+                        ),
                     )
                 }
 
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.cancel))
@@ -236,7 +259,7 @@ fun StartSpoofingDialog(
                     Button(
                         onClick = onConfirm,
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                     ) {
                         Text(stringResource(R.string.start_simulation))
                     }

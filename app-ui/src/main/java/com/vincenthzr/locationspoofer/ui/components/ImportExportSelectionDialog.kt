@@ -1,13 +1,31 @@
 package com.vincenthzr.locationspoofer.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ImportExport
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,9 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.ImportExportCounts
 import com.vincenthzr.locationspoofer.data.model.ImportExportSelection
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 
@@ -36,7 +54,7 @@ fun ImportExportSelectionDialog(
     isExport: Boolean,
     counts: ImportExportCounts,
     onConfirm: (ImportExportSelection) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     var selection by remember { mutableStateOf(ImportExportSelection()) }
 
@@ -47,46 +65,46 @@ fun ImportExportSelectionDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(AccentBlue.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.ImportExport,
                             contentDescription = null,
                             tint = AccentBlue,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
                             text = stringResource(
-                                if (isExport) R.string.export_select_title else R.string.import_select_title
+                                if (isExport) R.string.export_select_title else R.string.import_select_title,
                             ),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = stringResource(
-                                if (isExport) R.string.export_select_desc else R.string.import_select_desc
+                                if (isExport) R.string.export_select_desc else R.string.import_select_desc,
                             ),
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                         )
                     }
                 }
@@ -95,56 +113,56 @@ fun ImportExportSelectionDialog(
                     modifier = Modifier
                         .heightIn(max = 380.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     SelectionRow(
                         label = stringResource(R.string.category_collected_data),
                         count = counts.locations,
                         checked = selection.locations,
-                        onCheckedChange = { selection = selection.copy(locations = it) }
+                        onCheckedChange = { selection = selection.copy(locations = it) },
                     )
                     SelectionRow(
                         label = stringResource(R.string.category_saved_locations),
                         count = counts.savedLocations,
                         checked = selection.savedLocations,
-                        onCheckedChange = { selection = selection.copy(savedLocations = it) }
+                        onCheckedChange = { selection = selection.copy(savedLocations = it) },
                     )
                     SelectionRow(
                         label = stringResource(R.string.category_saved_routes),
                         count = counts.savedRoutes,
                         checked = selection.savedRoutes,
-                        onCheckedChange = { selection = selection.copy(savedRoutes = it) }
+                        onCheckedChange = { selection = selection.copy(savedRoutes = it) },
                     )
                     SelectionRow(
                         label = stringResource(R.string.category_app_coordinates),
                         count = counts.appCoordinateSystems,
                         checked = selection.appCoordinateSystems,
-                        onCheckedChange = { selection = selection.copy(appCoordinateSystems = it) }
+                        onCheckedChange = { selection = selection.copy(appCoordinateSystems = it) },
                     )
                     SelectionRow(
                         label = stringResource(R.string.category_app_settings),
                         count = counts.settings,
                         showCount = false,
                         checked = selection.settings,
-                        onCheckedChange = { selection = selection.copy(settings = it) }
+                        onCheckedChange = { selection = selection.copy(settings = it) },
                     )
                     SelectionRow(
                         label = stringResource(R.string.category_api_keys),
                         count = counts.apiKeys,
                         warning = stringResource(R.string.category_api_keys_warning),
                         checked = selection.apiKeys,
-                        onCheckedChange = { selection = selection.copy(apiKeys = it) }
+                        onCheckedChange = { selection = selection.copy(apiKeys = it) },
                     )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(stringResource(R.string.cancel), fontSize = 14.sp)
                     }
@@ -153,12 +171,12 @@ fun ImportExportSelectionDialog(
                         enabled = selection.hasAny,
                         modifier = Modifier.weight(1.2f),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                     ) {
                         Text(
                             stringResource(if (isExport) R.string.export_action else R.string.import_action),
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -174,7 +192,7 @@ private fun SelectionRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     warning: String? = null,
-    showCount: Boolean = true
+    showCount: Boolean = true,
 ) {
     val enabled = count > 0
     Row(
@@ -183,35 +201,37 @@ private fun SelectionRow(
             .clip(RoundedCornerShape(10.dp))
             .noRippleClickable { if (enabled) onCheckedChange(!checked) }
             .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = checked && enabled,
             onCheckedChange = { if (enabled) onCheckedChange(it) },
             enabled = enabled,
-            colors = CheckboxDefaults.colors(checkedColor = AccentBlue)
+            colors = CheckboxDefaults.colors(checkedColor = AccentBlue),
         )
         Spacer(Modifier.width(4.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = if (showCount && enabled) {
                     stringResource(R.string.category_with_count, label, count)
-                } else label,
+                } else {
+                    label
+                },
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f),
             )
             if (warning != null) {
                 Text(
                     text = warning,
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.error.copy(alpha = if (enabled) 0.85f else 0.4f)
+                    color = MaterialTheme.colorScheme.error.copy(alpha = if (enabled) 0.85f else 0.4f),
                 )
             } else if (!enabled) {
                 Text(
                     text = stringResource(R.string.category_empty),
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                 )
             }
         }

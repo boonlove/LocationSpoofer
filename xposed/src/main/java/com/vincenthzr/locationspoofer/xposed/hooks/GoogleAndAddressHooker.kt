@@ -11,20 +11,17 @@
     "RemoveRedundantQualifierName",
     "OPT_IN_USAGE",
     "unused",
-    "UnusedImport"
+    "UnusedImport",
 )
 
 package com.vincenthzr.locationspoofer.xposed.hooks
 
 import com.vincenthzr.locationspoofer.xposed.BuildConfig
 import com.vincenthzr.locationspoofer.xposed.LocationHooker
-import com.vincenthzr.locationspoofer.xposed.utils.*
-import com.vincenthzr.locationspoofer.xposed.hooks.*
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.lang.reflect.*
-import kotlin.math.*
-import io.github.libxposed.api.*
+import com.vincenthzr.locationspoofer.xposed.utils.XposedBridge
+import com.vincenthzr.locationspoofer.xposed.utils.XposedHelpers
+import com.vincenthzr.locationspoofer.xposed.utils.getJitteredAccuracy
+import java.lang.reflect.Method
 
 /**
  * 在地图 SDK 的 Location 对象中注入地址/城市/省份等通用模拟值。
@@ -50,7 +47,7 @@ internal fun LocationHooker.hookAddressFields(clazz: Class<*>, classLoader: Clas
         "getAoiName",
         "getTown",
         "getVillage",
-        "getLocationDescribe"
+        "getLocationDescribe",
     )
     for (methodName in stringMethods) {
         try {
@@ -84,7 +81,8 @@ internal fun LocationHooker.hookAddressFields(clazz: Class<*>, classLoader: Clas
                 }
                 return@hookAllMethods result
             }
-        } catch (e: Throwable) { /* ignore */
+        } catch (e: Throwable) {
+            /* ignore */
         }
     }
 }
@@ -107,7 +105,8 @@ internal fun LocationHooker.hookAddressFields(clazz: Class<*>, classLoader: Clas
 internal fun LocationHooker.hookGoogleFusedLocation(classLoader: ClassLoader) {
     try {
         val clientClazz = XposedHelpers.findClass(
-            "com.google.android.gms.location.FusedLocationProviderClient", classLoader
+            "com.google.android.gms.location.FusedLocationProviderClient",
+            classLoader,
         )
 
         XposedHelpers.hookAllMethods(clientClazz, "requestLocationUpdates") { chain, _ ->
@@ -115,9 +114,11 @@ internal fun LocationHooker.hookGoogleFusedLocation(classLoader: ClassLoader) {
                 if (arg == null) continue
                 if (!LocationHooker.hasTypeByName(
                         arg.javaClass,
-                        "com.google.android.gms.location.LocationCallback"
+                        "com.google.android.gms.location.LocationCallback",
                     )
-                ) continue
+                ) {
+                    continue
+                }
                 capturedFusedLocationCallbacks.addIfAbsent(arg)
                 val callbackClazz = arg.javaClass
                 if (hookedCallbackClasses.putIfAbsent(callbackClazz, true) == null) {
@@ -168,7 +169,8 @@ internal fun LocationHooker.hookGoogleFusedLocation(classLoader: ClassLoader) {
 
         try {
             val onSuccessListenerClazz = XposedHelpers.findClass(
-                "com.google.android.gms.tasks.OnSuccessListener", classLoader
+                "com.google.android.gms.tasks.OnSuccessListener",
+                classLoader,
             )
             XposedHelpers.hookAllMethods(onSuccessListenerClazz, "onSuccess") { chain, _ ->
                 val result = chain.args.getOrNull(0)
