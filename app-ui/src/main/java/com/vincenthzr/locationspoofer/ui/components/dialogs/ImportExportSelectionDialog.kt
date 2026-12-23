@@ -1,4 +1,4 @@
-package com.vincenthzr.locationspoofer.ui.components
+package com.vincenthzr.locationspoofer.ui.components.dialogs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -1,4 +1,4 @@
-package com.vincenthzr.locationspoofer.ui.components
+package com.vincenthzr.locationspoofer.ui.components.dialogs
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

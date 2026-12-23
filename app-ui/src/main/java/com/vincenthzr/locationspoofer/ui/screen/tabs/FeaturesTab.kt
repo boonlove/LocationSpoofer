@@ -40,7 +40,7 @@ import com.vincenthzr.locationspoofer.data.model.ImportExportCounts
 import com.vincenthzr.locationspoofer.data.model.ImportExportSelection
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.ui.components.ImportExportSelectionDialog
+import com.vincenthzr.locationspoofer.ui.components.dialogs.ImportExportSelectionDialog
 import com.vincenthzr.locationspoofer.ui.screen.AppCoordinateConfigCard
 import com.vincenthzr.locationspoofer.ui.screen.ImportExportDataCard
 import com.vincenthzr.locationspoofer.ui.screen.ManageDataCard

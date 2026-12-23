@@ -55,7 +55,7 @@ import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.components.CollectionRouteMapHelper
 import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
-import com.vincenthzr.locationspoofer.ui.components.MapTypeDialog
+import com.vincenthzr.locationspoofer.ui.components.dialogs.MapTypeDialog
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AppColors

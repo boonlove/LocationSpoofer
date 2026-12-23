@@ -90,12 +90,14 @@ import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
 import com.vincenthzr.locationspoofer.data.model.SearchMode
 import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.isMissingApiKeyFor
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapMarker
 import com.vincenthzr.locationspoofer.ui.components.MapCoverageHelper
-import com.vincenthzr.locationspoofer.ui.components.MapTypeDialog
 import com.vincenthzr.locationspoofer.ui.components.MarkerType
+import com.vincenthzr.locationspoofer.ui.components.dialogs.MapTypeDialog
+import com.vincenthzr.locationspoofer.ui.screen.ApiKeyWarningDialog
 import com.vincenthzr.locationspoofer.ui.screen.AppPoiItem
 import com.vincenthzr.locationspoofer.ui.screen.HomeSearchBar
 import com.vincenthzr.locationspoofer.ui.screen.performPoiSearch
@@ -158,6 +160,7 @@ fun RouteTab(
     var showConfigDialog by remember { mutableStateOf(false) }
     var showSaveRouteDialog by remember { mutableStateOf(false) }
     var showSavedRoutesDialog by remember { mutableStateOf(false) }
+    var apiKeyWarningDialog by remember { mutableStateOf(false) }
     val isDomestic = viewModel.isDomesticEnvironment()
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<AppPoiItem>>(emptyList()) }
@@ -188,6 +191,8 @@ fun RouteTab(
                     Toast.makeText(context, context.getString(R.string.no_matching_local_data), Toast.LENGTH_SHORT).show()
                 }
             }
+        } else if (uiState.isMissingApiKeyFor(uiState.mapEngine, isDomestic)) {
+            apiKeyWarningDialog = true
         } else if (searchQuery.isNotBlank()) {
             performPoiSearch(
                 context = context,
@@ -760,6 +765,14 @@ fun RouteTab(
             bottomActionHeightDp = bottomActionHeightDp,
             bottomBarHeight = bottomBarHeight,
             onDismiss = { showSavedRoutesDialog = false },
+        )
+    }
+
+    if (apiKeyWarningDialog) {
+        ApiKeyWarningDialog(
+            isDomesticEnvironment = isDomestic,
+            mapEngine = uiState.mapEngine,
+            onDismiss = { apiKeyWarningDialog = false },
         )
     }
 }

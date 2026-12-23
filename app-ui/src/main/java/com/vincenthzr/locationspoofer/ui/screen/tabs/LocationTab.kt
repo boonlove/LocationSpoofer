@@ -78,9 +78,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.SearchMode
+import com.vincenthzr.locationspoofer.data.model.extensions.isMissingApiKeyFor
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
-import com.vincenthzr.locationspoofer.ui.components.LocalEnvironmentDataDialog
+import com.vincenthzr.locationspoofer.ui.components.dialogs.LocalEnvironmentDataDialog
+import com.vincenthzr.locationspoofer.ui.screen.ApiKeyWarningDialog
 import com.vincenthzr.locationspoofer.ui.screen.CustomCoordinateDialog
 import com.vincenthzr.locationspoofer.ui.screen.HomeSearchBar
 import com.vincenthzr.locationspoofer.ui.screen.SaveNameDialog
@@ -149,6 +151,7 @@ fun LocationTab(
     var searchBounds by remember { mutableStateOf(Rect.Zero) }
     var searchResultBounds by remember { mutableStateOf(Rect.Zero) }
     var showLocalDataDialog by remember { mutableStateOf(false) }
+    var apiKeyWarningDialog by remember { mutableStateOf(false) }
 
     // 在页面顶层持久记录测量高度，绝不随搜索页面切换而重置为 0，彻底消除返回时“先回高位再跳动”的测量延迟
     var persistentSavedCardHeightPx by remember { mutableIntStateOf(0) }
@@ -217,7 +220,9 @@ fun LocationTab(
                     ),
                 )
             }
-        } else if (spoofingUiState.searchQuery.isNotBlank()) {
+        } else if (uiState.isMissingApiKeyFor(uiState.mapEngine, viewModel.isDomesticEnvironment())) {
+            apiKeyWarningDialog = true
+        } else {
             performPoiSearch(
                 context = context,
                 mapEngine = uiState.mapEngine,
@@ -631,12 +636,20 @@ fun LocationTab(
     }
 
     if (spoofingUiState.showMapTypeDialog) {
-        com.vincenthzr.locationspoofer.ui.components.MapTypeDialog(
+        com.vincenthzr.locationspoofer.ui.components.dialogs.MapTypeDialog(
             currentMapType = uiState.mapType,
             onMapTypeSelected = viewModel::setMapType,
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = viewModel::setMapEngine,
             onDismiss = { onIntent(SpoofingIntent.SetMapTypeDialogVisible(false)) },
+        )
+    }
+
+    if (apiKeyWarningDialog) {
+        ApiKeyWarningDialog(
+            isDomesticEnvironment = viewModel.isDomesticEnvironment(),
+            mapEngine = uiState.mapEngine,
+            onDismiss = { apiKeyWarningDialog = false },
         )
     }
 }
