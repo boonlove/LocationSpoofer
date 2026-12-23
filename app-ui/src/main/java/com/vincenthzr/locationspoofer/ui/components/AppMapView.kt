@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
 import com.vincenthzr.locationspoofer.ui.components.map.AMapViewContainer
 import com.vincenthzr.locationspoofer.ui.components.map.BaiduMapViewContainer
 import com.vincenthzr.locationspoofer.ui.components.map.GoogleMapViewContainer
@@ -68,6 +69,9 @@ fun AppMapView(
     mapEngine: MapEngine,
     isDomestic: Boolean,
     modifier: Modifier = Modifier,
+    amapApiKey: String = "",
+    baiduApiKey: String = "",
+    googleApiKey: String = "",
     onMapReady: (AppMapController) -> Unit,
 ) {
     val context = LocalContext.current
@@ -79,11 +83,12 @@ fun AppMapView(
         mapController?.setDarkMode(isDark, context)
     }
 
-    val activeEngine = if (mapEngine == MapEngine.AUTO) {
-        MapEngine.AMAP
-    } else {
-        mapEngine
-    }
+    val activeEngine = mapEngine.activeEngine(
+        isDomesticEnvironment = isDomestic,
+        amapApiKey = amapApiKey,
+        baiduApiKey = baiduApiKey,
+        googleApiKey = googleApiKey,
+    )
 
     when (activeEngine) {
         MapEngine.BAIDU -> {

@@ -384,7 +384,11 @@ internal fun MainViewModel.setSatelliteCount(count: String) {
     _uiState.update { it.copy(satelliteCountInput = count) }
 }
 
-internal fun MainViewModel.isDomesticEnvironment(): Boolean = true
+// 判断是否为中文环境
+internal fun MainViewModel.isDomesticEnvironment(): Boolean {
+    val language = getSavedLanguage().ifBlank { Locale.getDefault().language }
+    return language.startsWith("zh", ignoreCase = true)
+}
 
 internal fun MainViewModel.normalizeCellArrayForStorage(cellsArray: org.json.JSONArray): org.json.JSONArray {
     val formattedCells = org.json.JSONArray()

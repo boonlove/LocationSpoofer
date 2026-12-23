@@ -223,6 +223,9 @@ fun LocationTab(
                 mapEngine = uiState.mapEngine,
                 keyword = spoofingUiState.searchQuery,
                 isDomestic = viewModel.isDomesticEnvironment(),
+                amapApiKey = uiState.amapApiKey,
+                baiduApiKey = uiState.baiduApiKey,
+                googleApiKey = uiState.googleApiKey,
             ) { results ->
                 onIntent(
                     SpoofingIntent.SetSearchResults(

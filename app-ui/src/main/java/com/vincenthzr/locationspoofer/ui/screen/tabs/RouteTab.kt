@@ -89,6 +89,7 @@ import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
 import com.vincenthzr.locationspoofer.data.model.SearchMode
+import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapMarker
@@ -193,6 +194,9 @@ fun RouteTab(
                 mapEngine = uiState.mapEngine,
                 keyword = searchQuery,
                 isDomestic = isDomestic,
+                amapApiKey = uiState.amapApiKey,
+                baiduApiKey = uiState.baiduApiKey,
+                googleApiKey = uiState.googleApiKey,
             ) { r ->
                 searchResults = r
                 showSearchResults = r.isNotEmpty()
@@ -219,7 +223,6 @@ fun RouteTab(
 
     val density = LocalDensity.current
     val bottomActionHeightDp = with(density) { bottomActionHeightPx.toDp() }
-    val isAmapEngine = uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO
     val lat = uiState.latitudeInput.toDoubleOrNull()
     val lng = uiState.longitudeInput.toDoubleOrNull()
 
@@ -232,7 +235,9 @@ fun RouteTab(
                 (uiState.routePlanStage == RoutePlanStage.READY && uiState.selectedCollectionRouteId != null)
             ) &&
             routePoints.size >= 2
-        if (isAmapEngine && mapController != null && !shouldFitRouteBounds && lat != null && lng != null) {
+        if (uiState.mapEngine.activeEngine(isDomesticEnvironment = isDomestic, amapApiKey = uiState.amapApiKey, baiduApiKey = uiState.baiduApiKey, googleApiKey = uiState.googleApiKey) == MapEngine.AMAP &&
+            mapController != null && !shouldFitRouteBounds && lat != null && lng != null
+        ) {
             delay(100)
             mapController?.moveCamera(lat, lng, 15f)
         }

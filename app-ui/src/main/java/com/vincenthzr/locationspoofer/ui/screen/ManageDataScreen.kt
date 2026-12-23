@@ -58,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vincenthzr.locationspoofer.data.db.CompleteLocation
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
 import com.vincenthzr.locationspoofer.data.model.geometry
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
@@ -121,7 +122,7 @@ fun ManageDataScreen(
     LaunchedEffect(mapController, dataList, collectionRoutes) {
         val controller = mapController ?: return@LaunchedEffect
         // 同步地图类型，地图引擎为高德地图时，延迟设置地图中心点，否则地图中心点会定位在北京
-        if (uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO) {
+        if (uiState.mapEngine.activeEngine(isDomesticEnvironment = viewModel.isDomesticEnvironment(), amapApiKey = uiState.amapApiKey, baiduApiKey = uiState.baiduApiKey, googleApiKey = uiState.googleApiKey) == MapEngine.AMAP) {
             delay(100)
         }
         controller.clear()
@@ -302,6 +303,9 @@ fun ManageDataScreen(
                         mapEngine = uiState.mapEngine,
                         isDomestic = viewModel.isDomesticEnvironment(),
                         modifier = Modifier.fillMaxSize(),
+                        amapApiKey = uiState.amapApiKey,
+                        baiduApiKey = uiState.baiduApiKey,
+                        googleApiKey = uiState.googleApiKey,
                         onMapReady = { controller ->
                             mapController = controller
                             controller.disableUiControls()

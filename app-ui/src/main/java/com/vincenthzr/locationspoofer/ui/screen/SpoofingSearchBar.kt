@@ -48,6 +48,7 @@ import com.baidu.mapapi.search.poi.PoiDetailResult
 import com.baidu.mapapi.search.poi.PoiDetailSearchResult
 import com.baidu.mapapi.search.poi.PoiIndoorResult
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 
@@ -155,182 +156,197 @@ fun HomeSearchBar(
 
 private var cachedPlacesClient: com.google.android.libraries.places.api.net.PlacesClient? = null
 
+// POI搜索
 fun performPoiSearch(
     context: Context,
     mapEngine: MapEngine,
     keyword: String,
     isDomestic: Boolean = true,
+    amapApiKey: String = "",
+    baiduApiKey: String = "",
+    googleApiKey: String = "",
     onResult: (List<AppPoiItem>) -> Unit,
 ) {
-    if (mapEngine == MapEngine.BAIDU) {
-        try {
-            val mPoiSearch = com.baidu.mapapi.search.poi.PoiSearch.newInstance()
-            mPoiSearch.setOnGetPoiSearchResultListener(object :
-                OnGetPoiSearchResultListener {
-                override fun onGetPoiResult(result: com.baidu.mapapi.search.poi.PoiResult?) {
-                    if (result == null || result.error != com.baidu.mapapi.search.core.SearchResult.ERRORNO.NO_ERROR) {
-                        onResult(emptyList())
-                        mPoiSearch.destroy()
-                        return
-                    }
-                    val items = result.allPoi?.map {
-                        AppPoiItem(
-                            it.name ?: "",
-                            it.address ?: "",
-                            it.location.latitude,
-                            it.location.longitude,
-                        )
-                    } ?: emptyList()
-                    onResult(items)
-                    mPoiSearch.destroy()
-                }
+    val activeEngine = mapEngine.activeEngine(
+        isDomesticEnvironment = isDomestic,
+        amapApiKey = amapApiKey,
+        baiduApiKey = baiduApiKey,
+        googleApiKey = googleApiKey,
+    )
 
-                override fun onGetPoiDetailResult(p0: PoiDetailResult?) {}
-                override fun onGetPoiDetailResult(p0: PoiDetailSearchResult?) {}
-                override fun onGetPoiIndoorResult(p0: PoiIndoorResult?) {}
-            })
-            val option = PoiCitySearchOption()
-                .city("全国")
-                .keyword(keyword)
-                .pageNum(0)
-                .pageCapacity(20)
-            mPoiSearch.searchInCity(option)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            onResult(emptyList())
-        }
-    } else if (mapEngine == MapEngine.GOOGLE) {
-        try {
-            val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
-            val key = prefs.getString("google_api_key", "")
-            if (key.isNullOrBlank()) {
-                Toast.makeText(context, context.getString(R.string.google_key_required_hint), Toast.LENGTH_LONG).show()
-                onResult(emptyList())
-                return
-            }
-            if (!com.google.android.libraries.places.api.Places.isInitialized()) {
-                com.google.android.libraries.places.api.Places.initialize(context.applicationContext, key)
-            }
-            val placesClient = cachedPlacesClient ?: com.google.android.libraries.places.api.Places.createClient(context.applicationContext).also { cachedPlacesClient = it }
-            val sessionToken = com.google.android.libraries.places.api.model.AutocompleteSessionToken.newInstance()
-            val worldBounds = com.google.android.libraries.places.api.model.RectangularBounds.newInstance(
-                com.google.android.gms.maps.model.LatLng(-90.0, -180.0),
-                com.google.android.gms.maps.model.LatLng(90.0, 180.0),
-            )
-            val autocompleteRequest = com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest.builder()
-                .setQuery(keyword)
-                .setLocationBias(worldBounds)
-                .setSessionToken(sessionToken)
-                .build()
-
-            placesClient.findAutocompletePredictions(autocompleteRequest)
-                .addOnSuccessListener { autocompleteResponse ->
-                    val predictions = autocompleteResponse.autocompletePredictions
-                    if (predictions.isEmpty()) {
-                        Toast.makeText(context, context.getString(R.string.no_search_results), Toast.LENGTH_SHORT).show()
-                        onResult(emptyList())
-                        return@addOnSuccessListener
-                    }
-                    val fetchFields = listOf(
-                        com.google.android.libraries.places.api.model.Place.Field.ID,
-                        com.google.android.libraries.places.api.model.Place.Field.NAME,
-                        com.google.android.libraries.places.api.model.Place.Field.LAT_LNG,
-                        com.google.android.libraries.places.api.model.Place.Field.ADDRESS,
-                    )
-                    val resultList = mutableListOf<AppPoiItem>()
-                    val topPredictions = predictions.take(5)
-                    var completedCount = 0
-                    topPredictions.forEach { prediction ->
-                        val fetchRequest = com.google.android.libraries.places.api.net.FetchPlaceRequest.newInstance(prediction.placeId, fetchFields)
-                        placesClient.fetchPlace(fetchRequest)
-                            .addOnSuccessListener { fetchResponse ->
-                                val place = fetchResponse.place
-                                val latLng = place.latLng
-                                if (latLng != null) {
-                                    resultList.add(
-                                        AppPoiItem(
-                                            title = place.name ?: prediction.getPrimaryText(null).toString(),
-                                            snippet = place.address ?: prediction.getSecondaryText(null).toString(),
-                                            lat = latLng.latitude,
-                                            lng = latLng.longitude,
-                                        ),
+    when (activeEngine) {
+        MapEngine.AMAP -> {
+            try {
+                val query = PoiSearch.Query(keyword, "", "")
+                query.pageSize = 10
+                query.pageNum = 0
+                val search = PoiSearch(context, query)
+                search.setOnPoiSearchListener(object : PoiSearch.OnPoiSearchListener {
+                    override fun onPoiSearched(
+                        result: PoiResult?,
+                        rCode: Int,
+                    ) {
+                        if (rCode == 1000 && result != null) {
+                            onResult(
+                                result.pois?.map {
+                                    AppPoiItem(
+                                        it.title ?: "",
+                                        it.snippet ?: "",
+                                        it.latLonPoint.latitude,
+                                        it.latLonPoint.longitude,
                                     )
-                                }
+                                } ?: emptyList(),
+                            )
+                        } else {
+                            if (rCode == 10003 || rCode == 10012 || rCode == 10013 || rCode == 10014 || rCode == 1800 || rCode == 18000) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.amap_search_failed_quota),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            } else if (rCode != 1000) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.amap_search_failed_code_format, rCode),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             }
-                            .addOnCompleteListener {
-                                completedCount++
-                                if (completedCount == topPredictions.size) {
-                                    onResult(resultList)
-                                }
-                            }
-                    }
-                }
-                .addOnFailureListener { exception ->
-                    Toast.makeText(context, "Google Search Error: ${exception.message}", Toast.LENGTH_LONG).show()
-                    onResult(emptyList())
-                }
-        } catch (e: Exception) {
-            Toast.makeText(context, "Google Search Catch Error: ${e.message}", Toast.LENGTH_LONG).show()
-            onResult(emptyList())
-        }
-    } else {
-        try {
-            val query = PoiSearch.Query(keyword, "", "")
-            query.pageSize = 10
-            query.pageNum = 0
-            val search = PoiSearch(context, query)
-            search.setOnPoiSearchListener(object : PoiSearch.OnPoiSearchListener {
-                override fun onPoiSearched(
-                    result: PoiResult?,
-                    rCode: Int,
-                ) {
-                    if (rCode == 1000 && result != null) {
-                        onResult(
-                            result.pois?.map {
-                                AppPoiItem(
-                                    it.title ?: "",
-                                    it.snippet ?: "",
-                                    it.latLonPoint.latitude,
-                                    it.latLonPoint.longitude,
-                                )
-                            } ?: emptyList(),
-                        )
-                    } else {
-                        if (rCode == 10003 || rCode == 10012 || rCode == 10013 || rCode == 10014 || rCode == 1800 || rCode == 18000) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.amap_search_failed_quota),
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        } else if (rCode != 1000) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.amap_search_failed_code_format, rCode),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            onResult(emptyList())
                         }
+                    }
+
+                    override fun onPoiItemSearched(item: PoiItem?, rCode: Int) {}
+                })
+                search.searchPOIAsyn()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                val msg = e.message ?: ""
+                if (e is AMapException || msg.contains(
+                        "limit",
+                        ignoreCase = true,
+                    ) || msg.contains("额度")
+                ) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.amap_search_exception_format, msg),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+                onResult(emptyList())
+            }
+        }
+
+        MapEngine.BAIDU -> {
+            try {
+                val mPoiSearch = com.baidu.mapapi.search.poi.PoiSearch.newInstance()
+                mPoiSearch.setOnGetPoiSearchResultListener(object :
+                    OnGetPoiSearchResultListener {
+                    override fun onGetPoiResult(result: com.baidu.mapapi.search.poi.PoiResult?) {
+                        if (result == null || result.error != com.baidu.mapapi.search.core.SearchResult.ERRORNO.NO_ERROR) {
+                            onResult(emptyList())
+                            mPoiSearch.destroy()
+                            return
+                        }
+                        val items = result.allPoi?.map {
+                            AppPoiItem(
+                                it.name ?: "",
+                                it.address ?: "",
+                                it.location.latitude,
+                                it.location.longitude,
+                            )
+                        } ?: emptyList()
+                        onResult(items)
+                        mPoiSearch.destroy()
+                    }
+
+                    override fun onGetPoiDetailResult(p0: PoiDetailResult?) {}
+                    override fun onGetPoiDetailResult(p0: PoiDetailSearchResult?) {}
+                    override fun onGetPoiIndoorResult(p0: PoiIndoorResult?) {}
+                })
+                val option = PoiCitySearchOption()
+                    .city("全国")
+                    .keyword(keyword)
+                    .pageNum(0)
+                    .pageCapacity(20)
+                mPoiSearch.searchInCity(option)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                onResult(emptyList())
+            }
+        }
+
+        else -> {
+            try {
+                if (googleApiKey.isBlank()) {
+                    Toast.makeText(context, context.getString(R.string.google_key_required_hint), Toast.LENGTH_LONG).show()
+                    onResult(emptyList())
+                    return
+                }
+                if (!com.google.android.libraries.places.api.Places.isInitialized()) {
+                    com.google.android.libraries.places.api.Places.initialize(context.applicationContext, googleApiKey)
+                }
+                val placesClient = cachedPlacesClient ?: com.google.android.libraries.places.api.Places.createClient(context.applicationContext).also { cachedPlacesClient = it }
+                val sessionToken = com.google.android.libraries.places.api.model.AutocompleteSessionToken.newInstance()
+                val worldBounds = com.google.android.libraries.places.api.model.RectangularBounds.newInstance(
+                    com.google.android.gms.maps.model.LatLng(-90.0, -180.0),
+                    com.google.android.gms.maps.model.LatLng(90.0, 180.0),
+                )
+                val autocompleteRequest = com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest.builder()
+                    .setQuery(keyword)
+                    .setLocationBias(worldBounds)
+                    .setSessionToken(sessionToken)
+                    .build()
+
+                placesClient.findAutocompletePredictions(autocompleteRequest)
+                    .addOnSuccessListener { autocompleteResponse ->
+                        val predictions = autocompleteResponse.autocompletePredictions
+                        if (predictions.isEmpty()) {
+                            Toast.makeText(context, context.getString(R.string.no_search_results), Toast.LENGTH_SHORT).show()
+                            onResult(emptyList())
+                            return@addOnSuccessListener
+                        }
+                        val fetchFields = listOf(
+                            com.google.android.libraries.places.api.model.Place.Field.ID,
+                            com.google.android.libraries.places.api.model.Place.Field.NAME,
+                            com.google.android.libraries.places.api.model.Place.Field.LAT_LNG,
+                            com.google.android.libraries.places.api.model.Place.Field.ADDRESS,
+                        )
+                        val resultList = mutableListOf<AppPoiItem>()
+                        val topPredictions = predictions.take(5)
+                        var completedCount = 0
+                        topPredictions.forEach { prediction ->
+                            val fetchRequest = com.google.android.libraries.places.api.net.FetchPlaceRequest.newInstance(prediction.placeId, fetchFields)
+                            placesClient.fetchPlace(fetchRequest)
+                                .addOnSuccessListener { fetchResponse ->
+                                    val place = fetchResponse.place
+                                    val latLng = place.latLng
+                                    if (latLng != null) {
+                                        resultList.add(
+                                            AppPoiItem(
+                                                title = place.name ?: prediction.getPrimaryText(null).toString(),
+                                                snippet = place.address ?: prediction.getSecondaryText(null).toString(),
+                                                lat = latLng.latitude,
+                                                lng = latLng.longitude,
+                                            ),
+                                        )
+                                    }
+                                }
+                                .addOnCompleteListener {
+                                    completedCount++
+                                    if (completedCount == topPredictions.size) {
+                                        onResult(resultList)
+                                    }
+                                }
+                        }
+                    }
+                    .addOnFailureListener { exception ->
+                        Toast.makeText(context, "Google Search Error: ${exception.message}", Toast.LENGTH_LONG).show()
                         onResult(emptyList())
                     }
-                }
-
-                override fun onPoiItemSearched(item: PoiItem?, rCode: Int) {}
-            })
-            search.searchPOIAsyn()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            val msg = e.message ?: ""
-            if (e is AMapException || msg.contains(
-                    "limit",
-                    ignoreCase = true,
-                ) || msg.contains("额度")
-            ) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.amap_search_exception_format, msg),
-                    Toast.LENGTH_LONG,
-                ).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Google Search Catch Error: ${e.message}", Toast.LENGTH_LONG).show()
+                onResult(emptyList())
             }
-            onResult(emptyList())
         }
     }
 }

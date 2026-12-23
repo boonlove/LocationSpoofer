@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.vincenthzr.locationspoofer.data.db.CollectionRouteRecord
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
@@ -94,7 +95,7 @@ fun ScannerMapScreen(
     LaunchedEffect(mapController, uiState.mapType) {
         mapController?.setMapType(uiState.mapType)
         // 同步地图类型，地图引擎为高德地图时，需要并延迟设置地图中心点，否则地图中心点会定位在北京
-        if (mapController != null && (uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO)) {
+        if (mapController != null && (uiState.mapEngine.activeEngine(isDomesticEnvironment = viewModel.isDomesticEnvironment(), amapApiKey = uiState.amapApiKey, baiduApiKey = uiState.baiduApiKey, googleApiKey = uiState.googleApiKey) == MapEngine.AMAP)) {
             val currentLat = uiState.latitudeInput.toDoubleOrNull()
             val currentLng = uiState.longitudeInput.toDoubleOrNull()
             if (currentLat != null && currentLng != null) {
@@ -133,6 +134,9 @@ fun ScannerMapScreen(
             mapEngine = uiState.mapEngine,
             isDomestic = viewModel.isDomesticEnvironment(),
             modifier = Modifier.fillMaxSize(),
+            amapApiKey = uiState.amapApiKey,
+            baiduApiKey = uiState.baiduApiKey,
+            googleApiKey = uiState.googleApiKey,
             onMapReady = { controller ->
                 mapController = controller
                 controller.disableUiControls()

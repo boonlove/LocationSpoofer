@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
@@ -164,7 +165,7 @@ fun MainScaffoldScreen(
             mapController?.clear()
             mapController?.setMapType(uiState.mapType)
             // 同步地图类型，地图引擎为高德地图时，需要并延迟设置地图中心点，否则地图中心点会定位在北京
-            if (mapController != null && (uiState.mapEngine == MapEngine.AMAP || uiState.mapEngine == MapEngine.AUTO)) {
+            if (mapController != null && (uiState.mapEngine.activeEngine(isDomesticEnvironment = viewModel.isDomesticEnvironment(), amapApiKey = uiState.amapApiKey, baiduApiKey = uiState.baiduApiKey, googleApiKey = uiState.googleApiKey) == MapEngine.AMAP)) {
                 val lat = uiState.latitudeInput.toDoubleOrNull()
                 val lng = uiState.longitudeInput.toDoubleOrNull()
                 if (lat != null && lng != null) {
@@ -251,6 +252,9 @@ fun MainScaffoldScreen(
                         modifier = Modifier.fillMaxSize(),
                         mapEngine = uiState.mapEngine,
                         isDomestic = viewModel.isDomesticEnvironment(),
+                        amapApiKey = uiState.amapApiKey,
+                        baiduApiKey = uiState.baiduApiKey,
+                        googleApiKey = uiState.googleApiKey,
                         onMapReady = { controller ->
                             mapController = controller
                             controller.disableUiControls()
