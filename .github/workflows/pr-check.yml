@@ -1,0 +1,100 @@
+name: PR CI
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches:
+      - 'main'
+      - 'dev**'
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format_check:
+    name: 代码格式检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          build-scan-terms-of-use-url: "https://gradle.com/help/legal-terms-of-use"
+          build-scan-terms-of-use-agree: "yes"
+          build-scan-publish: false
+          cache-read-only: true
+
+      - name: 授权 gradlew 执行权限
+        run: chmod +x gradlew
+
+      - name: 检查代码格式
+        run: ./gradlew spotlessCheck --no-configuration-cache
+
+  build_for_pr:
+    name: 构建预览版 Debug APK
+    needs: format_check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          build-scan-terms-of-use-url: "https://gradle.com/help/legal-terms-of-use"
+          build-scan-terms-of-use-agree: "yes"
+          build-scan-publish: false
+          cache-read-only: true
+
+      - name: 授权 gradlew 执行权限
+        run: chmod +x gradlew
+
+      - name: 构建预览版 Global Debug APK
+        run: ./gradlew --no-daemon :app:assembleGlobalDebug -PAPP_ID="com.vincenthzr.locationspoofer.fork.test"
+
+      - name: 上传预览版 Global Debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/global/debug/*.apk
+          retention-days: 7
+          archive: false
+          if-no-files-found: error
+
+      - name: 构建预览版 Scoped Debug APK
+        run: ./gradlew --no-daemon :app:assembleScopedDebug -PAPP_ID="com.vincenthzr.locationspoofer.fork.test"
+
+      - name: 上传预览版 Scoped Debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/scoped/debug/*.apk
+          retention-days: 7
+          archive: false
+          if-no-files-found: error

@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: 检出仓库代码
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # 需要完整的提交历史来获取 tag 和并生成 changelog
 
