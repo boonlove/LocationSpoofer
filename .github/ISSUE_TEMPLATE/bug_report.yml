@@ -1,5 +1,5 @@
 name: 🐛 缺陷报告 (Bug Report)
-description: 反馈 LocationSpoofer 的异常、崩溃或模拟失效等问题
+description: 反馈 LocationSpoofer 的异常、崩溃或模拟失效等问题 / Report an issue, crash, or unexpected behavior in LocationSpoofer
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -7,22 +7,25 @@ body:
     attributes:
       value: |
         感谢你反馈问题！在提交前，请先阅读 [项目文档](README.md) 并搜索 [已有的 Issues](https://github.com/your-username/LocationSpoofer/issues) 确认是否已有相同反馈。
+        Thank you for reporting an issue! Please ensure you have read the [Documentation](README_EN.md) and searched [existing issues](https://github.com/your-username/LocationSpoofer/issues) before submitting.
 
   - type: input
     id: app_version
     attributes:
-      label: LocationSpoofer 版本 / Commit Hash
-      description: 你正在使用的 LocationSpoofer 版本或 Git Commit Hash 是什么？
-      placeholder: "例如：v1.2.0 或 commit abc1234"
+      label: LocationSpoofer 版本 / LocationSpoofer Version
+      description: 你正在使用 LocationSpoofer 版本是？ / What version of LocationSpoofer are you using?
+      placeholder: 例如：v1.2.0 / e.g. v1.2.0
     validations:
       required: true
 
   - type: dropdown
     id: android_version
     attributes:
-      label: Android 系统版本
-      description: 你的设备运行的 Android 系统版本是？
+      label: Android 系统版本 / Android Version
+      description: 你的设备运行的 Android 系统版本是？ / What Android OS version is running on your device?
       options:
+        - "Android 17 (API 37)"
+        - "Android 16 (API 36)"
         - "Android 15 (API 35)"
         - "Android 14 (API 34)"
         - "Android 13 (API 33)"
@@ -31,76 +34,84 @@ body:
         - "Android 10 (API 29)"
         - "Android 9.0 (API 28)"
         - "Android 8.0 / 8.1 (API 26/27)"
-        - "其他"
+        - "其他 (Other)"
     validations:
       required: true
 
   - type: dropdown
     id: root_solution
     attributes:
-      label: Root 方案与 LSPosed 框架
-      description: 你使用的是哪种 Root 管理器与 Xposed 框架？
+      label: Root 方案与 LSPosed 框架 / Root Solution & Framework
+      description: 你使用的是哪种 Root 管理器与 Xposed 框架？ / Which Root manager and LSPosed framework are you using?
       options:
         - "KernelSU + LSPosed (API 101+)"
         - "APatch + LSPosed (API 101+)"
         - "Magisk + LSPosed (API 101+)"
-        - "其他 Root / Xposed 环境"
+        - "其他 (Other)"
     validations:
       required: true
 
   - type: input
     id: device_model
     attributes:
-      label: 设备机型与系统 ROM
-      description: 你的设备型号与当前刷入的系统 ROM 是？
-      placeholder: "例如：小米 13 Pro (HyperOS 1.0) / Google Pixel 7 (LineageOS 21)"
+      label: 设备机型与系统 ROM / Device & ROM
+      description: 你的设备型号与当前刷入的系统 ROM 是？ / What device model and ROM are you using?
+      placeholder: 例如：小米 13 Pro (HyperOS 1.0) / e.g. Xiaomi 13 Pro (HyperOS 1.0)
     validations:
       required: false
 
   - type: input
     id: target_app
     attributes:
-      label: 目标应用名称与版本
-      description: 发生定位或环境模拟问题的目标应用包名与版本号
-      placeholder: "例如：微信 (com.tencent.mm) v8.0.48 / 百度地图 (com.baidu.BaiduMap) v20.0"
+      label: 目标应用名称与版本 / Target Application
+      description: 发生定位或环境模拟问题的目标应用包名与版本号? / Name and package name/version of the application where the issue occurs.
+      placeholder: 例如：微信 (com.tencent.mm) v8.0.48 / e.g. WeChat (com.tencent.mm) v8.0.48
     validations:
       required: false
 
   - type: textarea
     id: description
     attributes:
-      label: 问题描述
-      description: 请清晰明确地描述遇到的问题、异常表现或崩溃现象。
-      placeholder: "请详细描述具体是哪个环节出现异常..."
+      label: 问题描述 / Bug Description
+      description: 请清晰明确地描述遇到的问题、异常表现或崩溃现象。 / A clear and concise description of what the bug is.
+      placeholder: |
+        请详细描述具体是哪个环节出现异常...
+
+        Describe what went wrong or how the spoofing failed...
     validations:
       required: true
 
   - type: textarea
     id: reproduction_steps
     attributes:
-      label: 复现步骤
-      description: 请提供详细的重现步骤。
+      label: 复现步骤 / Steps to Reproduce
+      description: 请提供详细的重现步骤。 / Step-by-step instructions on how to reproduce the behavior.
       value: |
         1. 打开 LocationSpoofer 并配置...
         2. 点击启动模拟...
         3. 打开目标应用...
         4. 观察到异常现象...
+
+        1. Open LocationSpoofer and configure...
+        2. Start simulation...
+        3. Launch target application...
+        4. See error/unexpected behavior...
     validations:
       required: true
 
   - type: textarea
     id: expected_behavior
     attributes:
-      label: 期望行为
-      description: 描述你期望的正常模拟效果或功能表现。
+      label: 期望行为 / Expected Behavior
+      description: 描述你期望的正常模拟效果或功能表现。 / A clear and concise description of what you expected to happen.
     validations:
       required: false
 
   - type: textarea
     id: logs
     attributes:
-      label: 错误日志 / Logcat
-      description: 请在此处粘贴相关的 Logcat 日志或 LSPosed 模块运行日志。
+      label: 错误日志 / Logcat / Relevant Logs
+      description: 请在此处粘贴相关的 Logcat 日志或 LSPosed 模块运行日志。 / Please paste any relevant Logcat snippets or LSPosed module logs here.
       render: shell
     validations:
       required: false
@@ -108,9 +119,9 @@ body:
   - type: checkboxes
     id: checklist
     attributes:
-      label: 自检清单
+      label: 自检清单 / Checklist
       options:
-        - label: 我已检索过历史 Issues，确认这不是重复的问题。
+        - label: 我已检索过历史 Issues，确认这不是重复的问题。 / I have searched existing issues to ensure this is not a duplicate.
           required: true
-        - label: 我已授予 LocationSpoofer Root 权限，并在 LSPosed 模块作用域中勾选了目标 App。
+        - label: 我已授予 LocationSpoofer Root 权限，并在 LSPosed 模块作用域中勾选了目标 App。 / I have granted Root permissions and enabled the module in LSPosed with the target app selected in scope.
           required: true
