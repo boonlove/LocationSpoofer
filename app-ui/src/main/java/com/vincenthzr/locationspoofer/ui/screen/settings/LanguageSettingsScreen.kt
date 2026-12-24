@@ -43,13 +43,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.ui.screen.LANGUAGES
+import com.vincenthzr.locationspoofer.ui.screen.AUTO_LANGUAGE_CODE
+import com.vincenthzr.locationspoofer.ui.screen.getLanguagesList
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
-import com.vincenthzr.locationspoofer.viewmodel.selectLanguage
+import com.vincenthzr.locationspoofer.viewmodel.setLanguage
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
@@ -59,6 +60,9 @@ fun LanguageSettingsScreen(
     isDark: Boolean = isSystemInDarkTheme(),
     onClose: () -> Unit,
 ) {
+    val savedLangCode = viewModel.getSavedLanguage()
+    val langList = getLanguagesList(savedLangCode)
+
     BackHandler(onBack = onClose)
 
     Box(
@@ -173,8 +177,8 @@ fun LanguageSettingsScreen(
                         Spacer(Modifier.height(14.dp))
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LANGUAGES.forEach { lang ->
-                                val isSelected = viewModel.getSavedLanguage() == lang.code
+                            langList.forEach { lang ->
+                                val isSelected = savedLangCode == lang.code
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -200,9 +204,13 @@ fun LanguageSettingsScreen(
                                             shape = RoundedCornerShape(12.dp),
                                         )
                                         .noRippleClickable {
-                                            viewModel.selectLanguage(lang.code)
+                                            viewModel.setLanguage(lang.code)
                                             AppCompatDelegate.setApplicationLocales(
-                                                LocaleListCompat.forLanguageTags(lang.code),
+                                                if (lang.code == AUTO_LANGUAGE_CODE) {
+                                                    LocaleListCompat.getEmptyLocaleList()
+                                                } else {
+                                                    LocaleListCompat.forLanguageTags(lang.code)
+                                                },
                                             )
                                         }
                                         .padding(horizontal = 14.dp, vertical = 12.dp),

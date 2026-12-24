@@ -40,19 +40,6 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
-    override fun attachBaseContext(newBase: Context) {
-        val prefs = newBase.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
-        val isLangSet = prefs.getBoolean("is_language_set", false)
-        val lang = if (isLangSet) prefs.getString("language", "") ?: "" else ""
-
-        val context = if (lang.isNotEmpty()) {
-            LocaleUtils.wrap(newBase, lang)
-        } else {
-            newBase
-        }
-        super.attachBaseContext(context)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -87,11 +74,7 @@ class MainActivity : ComponentActivity() {
                 // 使用 remember(uiState.currentLanguage) 确保语言切换时重新计算 Context
                 val context = LocalContext.current
                 val wrappedContext = remember(uiState.currentLanguage) {
-                    if (uiState.currentLanguage.isNotEmpty()) {
-                        LocaleUtils.wrap(context, uiState.currentLanguage)
-                    } else {
-                        context
-                    }
+                    LocaleUtils.wrap(context, uiState.currentLanguage)
                 }
                 val configuration = wrappedContext.resources.configuration
 

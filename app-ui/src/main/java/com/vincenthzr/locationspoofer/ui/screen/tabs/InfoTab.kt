@@ -53,8 +53,8 @@ import com.vincenthzr.locationspoofer.progress.AdaptationProgressSource
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.FooterLinks
-import com.vincenthzr.locationspoofer.ui.screen.LANGUAGES
 import com.vincenthzr.locationspoofer.ui.screen.UpdateCheckCard
+import com.vincenthzr.locationspoofer.ui.screen.getLanguagesList
 import com.vincenthzr.locationspoofer.ui.screen.isNewerVersion
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
@@ -98,8 +98,9 @@ fun InfoTab(
     // 获取当前生效的语言名称
     val defaultLangText = stringResource(R.string.default_language)
     val savedLangCode = viewModel.getSavedLanguage()
+    val langList = getLanguagesList(savedLangCode)
     val currentLangName = remember(savedLangCode, defaultLangText) {
-        LANGUAGES.firstOrNull { it.code == savedLangCode }?.nativeName ?: defaultLangText
+        langList.firstOrNull { it.code == savedLangCode }?.nativeName ?: defaultLangText
     }
 
     // 本机在适配进度表里的状态（只读本地缓存 / 内置文档，不联网），非全局方案不依赖系统适配，不显示

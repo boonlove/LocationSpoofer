@@ -1,6 +1,5 @@
 package com.vincenthzr.locationspoofer.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
@@ -8,7 +7,6 @@ import com.vincenthzr.locationspoofer.data.model.RootSolution
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.SearchMode
-import com.vincenthzr.locationspoofer.data.state.SpoofingState
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.AppPoiItem
@@ -360,7 +358,7 @@ internal suspend fun MainViewModel.performLocalSearch(): List<AppPoiItem> {
     }
 }
 
-internal fun MainViewModel.selectLanguage(languageCode: String) {
+internal fun MainViewModel.setLanguage(languageCode: String) {
     settingsRepository.setLanguage(languageCode)
     settingsRepository.setLanguageSet(true)
     _uiState.update { it.copy(isLanguageSet = true, currentLanguage = languageCode) }

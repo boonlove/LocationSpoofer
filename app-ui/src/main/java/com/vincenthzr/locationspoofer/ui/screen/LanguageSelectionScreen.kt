@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Button
@@ -32,37 +34,45 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
-import com.vincenthzr.locationspoofer.viewmodel.selectLanguage
+import com.vincenthzr.locationspoofer.viewmodel.setLanguage
 
 data class LanguageOption(val name: String, val code: String, val nativeName: String)
 
-val LANGUAGES = listOf(
-    LanguageOption("English", "en", "English"),
-    LanguageOption("Chinese", "zh", "简体中文"),
-    LanguageOption("Arabic", "ar", "العربية"),
-)
+const val AUTO_LANGUAGE_CODE = ""
+
+@Composable
+fun getLanguagesList(code: String = ""): List<LanguageOption> {
+    val langCode = code.ifBlank { LocalLocale.current.platformLocale.language }
+
+    val autoName = when {
+        langCode.startsWith("zh") -> "自动选择"
+        langCode.startsWith("ar") -> "اختيار تلقائي"
+        else -> "Auto Select"
+    }
+
+    return remember(autoName) {
+        listOf(
+            LanguageOption("Auto", AUTO_LANGUAGE_CODE, autoName),
+            LanguageOption("English", "en", "English"),
+            LanguageOption("Chinese", "zh", "简体中文"),
+            LanguageOption("Arabic", "ar", "العربية"),
+        )
+    }
+}
 
 @Composable
 fun LanguageSelectionScreen(viewModel: MainViewModel) {
-    val context = LocalContext.current
-    val systemLocale = LocalLocale.current.platformLocale.language
-
-    // 如果支持，则默认为系统语言，否则使用 English
-    val defaultLang = when {
-        systemLocale.startsWith("zh") -> "zh"
-        systemLocale.startsWith("ar") -> "ar"
-        else -> "en"
-    }
-
-    var selectedLang by remember { mutableStateOf(defaultLang) }
+    var selectedLang by remember { mutableStateOf(AUTO_LANGUAGE_CODE) }
+    val langList = getLanguagesList(selectedLang)
 
     Box(
         modifier = Modifier
@@ -75,7 +85,7 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
                 .fillMaxWidth()
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -93,17 +103,31 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
             }
 
             Text(
-                text = "Select Language / 选择语言 / اختر اللغة",
+                text = "Select Language",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
 
+            Text(
+                text = when {
+                    selectedLang == AUTO_LANGUAGE_CODE -> stringResource(R.string.select_language)
+                    selectedLang.startsWith("zh") -> "选择语言"
+                    selectedLang.startsWith("ar") -> "اختر اللغة"
+                    else -> ""
+                },
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                LANGUAGES.forEach { lang ->
+                langList.forEach { lang ->
                     LanguageItem(
                         option = lang,
                         isSelected = selectedLang == lang.code,
@@ -112,15 +136,17 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
             Button(
                 onClick = {
-                    viewModel.selectLanguage(selectedLang)
+                    viewModel.setLanguage(selectedLang)
                     AppCompatDelegate.setApplicationLocales(
-                        LocaleListCompat.forLanguageTags(
-                            selectedLang,
-                        ),
+                        if (selectedLang == AUTO_LANGUAGE_CODE) {
+                            LocaleListCompat.getEmptyLocaleList()
+                        } else {
+                            LocaleListCompat.forLanguageTags(selectedLang)
+                        },
                     )
                 },
                 modifier = Modifier
@@ -130,9 +156,10 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
             ) {
                 Text(
-                    text = when (selectedLang) {
-                        "zh" -> "确定"
-                        "ar" -> "موافق"
+                    text = when {
+                        selectedLang == AUTO_LANGUAGE_CODE -> stringResource(R.string.confirm)
+                        selectedLang.startsWith("zh") -> "确定"
+                        selectedLang.startsWith("ar") -> "موافق"
                         else -> "Confirm"
                     },
                     fontWeight = FontWeight.Bold,
