@@ -18,12 +18,13 @@ jobs:
     name: Release
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: 检出仓库代码
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # 需要完整的提交历史来获取 tag 和并生成 changelog
+          fetch-depth: 0
 
       - name: 检查是否为 Pre-release
         id: check_prerelease
@@ -61,34 +62,34 @@ jobs:
 
           # 获取提交记录
           if [ -z "$PREV_TAG" ]; then
-            echo "没有找到上一个 tag，获取到 ${CURR_TAG} 的提交记录。"
+            echo "未找到上一个版本标签，使用全部提交记录生成更新日志。"
             COMMITS=$(git log $CURR_TAG --no-merges --pretty=format:"%s")
           else
-            echo "获取到 ${PREV_TAG}..${CURR_TAG} 的提交记录。"
+            echo "获取 ${PREV_TAG} 到 ${CURR_TAG} 之间的提交记录。"
             COMMITS=$(git log $PREV_TAG..$CURR_TAG --no-merges --pretty=format:"%s")
           fi
 
           {
             # 提取功能更新 (feat)
-            FEATS=$(echo "$COMMITS" | grep "^feat" | sed -E 's/^feat:?[[:space:]]*/- /' || true)
+            FEATS=$(echo "$COMMITS" | grep "^feat" | sed -E 's/^feat(\([^)]*\))?:?[[:space:]]*/- /' || true)
             if [ -n "$FEATS" ]; then
-              echo "## 功能"
+              echo "## ✨ 功能特性"
               echo "$FEATS"
               echo ""
             fi
 
             # 提取优化与改进 (refactor)
-            REFACTOR=$(echo "$COMMITS" | grep "^refactor" | sed -E 's/^refactor:?[[:space:]]*/- /' || true)
+            REFACTOR=$(echo "$COMMITS" | grep "^refactor" | sed -E 's/^refactor(\([^)]*\))?:?[[:space:]]*/- /' || true)
             if [ -n "$REFACTOR" ]; then
-              echo "## 优化与改进"
+              echo "## 🔧 优化与改进"
               echo "$REFACTOR"
               echo ""
             fi
 
             # 提取修复 (fix)
-            FIXES=$(echo "$COMMITS" | grep "^fix" | sed -E 's/^fix:?[[:space:]]*/- /' || true)
+            FIXES=$(echo "$COMMITS" | grep "^fix" | sed -E 's/^fix(\([^)]*\))?:?[[:space:]]*/- /' || true)
             if [ -n "$FIXES" ]; then
-              echo "## 修复"
+              echo "## 🐛 问题修复"
               echo "$FIXES"
               echo ""
             fi
