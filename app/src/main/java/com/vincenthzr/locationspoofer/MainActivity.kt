@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,20 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModel()
+
+    private val runtimePermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        val granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (granted) checkBackgroundLocation()
+        // 悬浮窗权限与运行时权限无关，被拒绝时也照样检查
+        requestOverlayPermissionIfNeeded()
+        if (granted) requestIgnoreBatteryOptimizations()
+    }
+
+    private val backgroundLocationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -131,7 +146,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (notGranted.isNotEmpty()) {
-            requestPermissions(notGranted.toTypedArray(), 100)
+            runtimePermissionsLauncher.launch(notGranted.toTypedArray())
         } else {
             checkBackgroundLocation()
             requestOverlayPermissionIfNeeded()
@@ -164,7 +179,7 @@ class MainActivity : ComponentActivity() {
     private fun checkBackgroundLocation() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             if (checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 101)
+                backgroundLocationLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
             }
         }
     }
@@ -185,21 +200,6 @@ class MainActivity : ComponentActivity() {
                     } catch (_: Exception) {}
                 }
             }
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 100) {
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            if (granted) checkBackgroundLocation()
-            // 悬浮窗权限与运行时权限无关，被拒绝时也照样检查
-            requestOverlayPermissionIfNeeded()
-            if (granted) requestIgnoreBatteryOptimizations()
         }
     }
 }
