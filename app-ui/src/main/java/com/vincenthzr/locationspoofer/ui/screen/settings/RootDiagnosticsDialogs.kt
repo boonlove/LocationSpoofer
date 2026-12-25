@@ -1,5 +1,6 @@
 package com.vincenthzr.locationspoofer.ui.screen.settings
 
+import android.content.ClipData
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,11 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -47,6 +50,7 @@ import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
+import kotlinx.coroutines.launch
 
 @Composable
 private fun DiagnosticItemRow(label: String, ok: Boolean, detail: String? = null) {
@@ -88,7 +92,8 @@ fun RootSetupTestResultDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -195,7 +200,10 @@ fun RootSetupTestResultDialog(
                                     appendLine("configPublished=${result.configPublished}")
                                     appendLine("frameworkDetail=${result.frameworkDetail}")
                                 }
-                                clipboardManager.setText(AnnotatedString(summary))
+                                scope.launch {
+                                    val clipData = ClipData.newPlainText("text", AnnotatedString(summary))
+                                    clipboard.setClipEntry(ClipEntry(clipData))
+                                }
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.copied_to_clipboard),
