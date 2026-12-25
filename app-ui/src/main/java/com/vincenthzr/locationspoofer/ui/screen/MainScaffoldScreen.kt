@@ -13,7 +13,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.isDark
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
@@ -111,7 +111,7 @@ fun MainScaffoldScreen(
     var activeSubScreen by remember { mutableStateOf(MainSubScreen.None) }
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
     val currentSelectedTab by rememberUpdatedState(selectedTab)
-    val isDark = isSystemInDarkTheme()
+    val isDark = uiState.darkMode.isDark()
     val updateViewModel: UpdateViewModel = koinViewModel()
 
     val backdrop = rememberLayerBackdrop()
@@ -200,6 +200,7 @@ fun MainScaffoldScreen(
                             onSelected = selectPage,
                             backdrop = backdrop,
                             tabsCount = pageCount,
+                            isDark = isDark,
                         ) {
                             BottomTab.values().forEachIndexed { index, tab ->
                                 val isSelected = selectedTab == index
@@ -251,6 +252,7 @@ fun MainScaffoldScreen(
                         modifier = Modifier.fillMaxSize(),
                         mapEngine = uiState.mapEngine,
                         isDomestic = viewModel.isDomesticEnvironment(),
+                        isDark = isDark,
                         amapApiKey = uiState.amapApiKey,
                         baiduApiKey = uiState.baiduApiKey,
                         googleApiKey = uiState.googleApiKey,

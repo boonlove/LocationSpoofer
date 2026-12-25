@@ -90,6 +90,7 @@ import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
 import com.vincenthzr.locationspoofer.data.model.SearchMode
 import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.isDark
 import com.vincenthzr.locationspoofer.data.model.extensions.isMissingApiKeyFor
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
@@ -753,6 +754,7 @@ fun RouteTab(
         SaveRouteDialog(
             routePoints = routePoints,
             viewModel = viewModel,
+            isDark = uiState.darkMode.isDark(),
             onDismiss = { showSaveRouteDialog = false },
         )
     }

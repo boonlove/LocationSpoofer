@@ -119,6 +119,7 @@ dependencies {
 
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.preference)
 
     debugImplementation(libs.androidx.ui.tooling)
 

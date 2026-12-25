@@ -8,6 +8,7 @@ import com.vincenthzr.locationspoofer.data.db.EnvironmentDao
 import com.vincenthzr.locationspoofer.data.db.LocationRecord
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.DarkMode
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.RootSolution
 import com.vincenthzr.locationspoofer.data.motion.MotionController
@@ -71,6 +72,11 @@ class MainViewModel(
                 MapEngine.valueOf(settingsRepository.getMapEngine())
             } catch (e: Exception) {
                 MapEngine.AUTO
+            },
+            darkMode = try {
+                DarkMode.valueOf(settingsRepository.getDarkMode())
+            } catch (e: Exception) {
+                DarkMode.SYSTEM
             },
             rootSolution = try {
                 RootSolution.valueOf(settingsRepository.getRootSolution())

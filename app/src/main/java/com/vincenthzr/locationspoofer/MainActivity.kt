@@ -10,7 +10,6 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
@@ -18,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,8 +26,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import com.vincenthzr.locationspoofer.data.model.extensions.isDark
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.BlockingScreen
 import com.vincenthzr.locationspoofer.ui.screen.InitializingScreen
@@ -75,11 +80,14 @@ class MainActivity : ComponentActivity() {
         checkAndRequestPermissions()
 
         setContent {
+            // miuix 的弹窗组件依赖 LocalNavigationEventDispatcherOwner，Activity 侧未提供时手动挂载一个根 Dispatcher
+            val navigationEventDispatcherOwner = rememberNavigationEventDispatcherOwner(parent = null)
             CompositionLocalProvider(
                 LocalActivityResultRegistryOwner provides this@MainActivity,
+                LocalNavigationEventDispatcherOwner provides navigationEventDispatcherOwner,
             ) {
                 val uiState by viewModel.uiState.collectAsState()
-                val isDark = isSystemInDarkTheme()
+                val isDark = uiState.darkMode.isDark()
                 val colorScheme = if (isDark) AppColorSchemeDark else AppColorSchemeLight
                 val baseDensity = LocalDensity.current
                 val appDensity = remember(baseDensity.density, baseDensity.fontScale) {
@@ -101,6 +109,12 @@ class MainActivity : ComponentActivity() {
                     LocalDensity provides appDensity,
                 ) {
                     MaterialTheme(colorScheme = colorScheme) {
+                        // 根据当前主题切换状态栏图标颜色
+                        val view = LocalView.current
+                        SideEffect {
+                            WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = !isDark
+                        }
+
                         top.yukonga.miuix.kmp.theme.MiuixTheme(
                             colors = if (isDark) {
                                 top.yukonga.miuix.kmp.theme.darkColorScheme()

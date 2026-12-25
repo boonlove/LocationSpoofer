@@ -1,6 +1,5 @@
 package com.vincenthzr.locationspoofer.ui.components
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +67,7 @@ typealias GaodeMarkerHelper = com.vincenthzr.locationspoofer.ui.components.map.G
 fun AppMapView(
     mapEngine: MapEngine,
     isDomestic: Boolean,
+    isDark: Boolean,
     modifier: Modifier = Modifier,
     amapApiKey: String = "",
     baiduApiKey: String = "",
@@ -76,7 +76,6 @@ fun AppMapView(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isDark = isSystemInDarkTheme()
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
 
     LaunchedEffect(isDark, mapController) {

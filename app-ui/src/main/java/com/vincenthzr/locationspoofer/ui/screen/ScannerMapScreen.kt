@@ -133,6 +133,7 @@ fun ScannerMapScreen(
         AppMapView(
             mapEngine = uiState.mapEngine,
             isDomestic = viewModel.isDomesticEnvironment(),
+            isDark = isDark,
             modifier = Modifier.fillMaxSize(),
             amapApiKey = uiState.amapApiKey,
             baiduApiKey = uiState.baiduApiKey,

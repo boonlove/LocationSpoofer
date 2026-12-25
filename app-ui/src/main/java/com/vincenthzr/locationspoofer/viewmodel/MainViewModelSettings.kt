@@ -2,6 +2,7 @@ package com.vincenthzr.locationspoofer.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.vincenthzr.locationspoofer.data.model.AppMapType
+import com.vincenthzr.locationspoofer.data.model.DarkMode
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.RootSolution
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
@@ -187,6 +188,11 @@ internal fun MainViewModel.setMapType(type: AppMapType) {
 internal fun MainViewModel.setMapEngine(engine: MapEngine) {
     settingsRepository.setMapEngine(engine.name)
     _uiState.update { it.copy(mapEngine = engine) }
+}
+
+internal fun MainViewModel.setDarkMode(mode: DarkMode) {
+    settingsRepository.setDarkMode(mode.name)
+    _uiState.update { it.copy(darkMode = mode) }
 }
 
 internal fun MainViewModel.setRootSolution(solution: RootSolution) {

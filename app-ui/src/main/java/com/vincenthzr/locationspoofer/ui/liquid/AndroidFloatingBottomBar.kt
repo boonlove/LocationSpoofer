@@ -175,18 +175,18 @@ fun AndroidFloatingBottomBar(
     onDragProgress: ((Float) -> Unit)? = null,
     backdrop: Backdrop?,
     tabsCount: Int,
+    isDark: Boolean = isSystemInDarkTheme(),
     isBlurEnabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
     val accentColor = AccentBlue
     val surfaceContainer = MaterialTheme.colorScheme.surface
 
     val containerColor = if (isBlurEnabled && backdrop != null) {
-        if (isInDark) Color(0xFF151515).copy(alpha = 0.52f) else Color.White.copy(alpha = 0.58f)
+        if (isDark) Color(0xFF151515).copy(alpha = 0.52f) else Color.White.copy(alpha = 0.58f)
     } else {
-        if (isInDark) Color(0xFF1E1E1E) else surfaceContainer
+        if (isDark) Color(0xFF1E1E1E) else surfaceContainer
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -325,7 +325,7 @@ fun AndroidFloatingBottomBar(
                 .shadow(
                     elevation = 14.dp,
                     shape = pillShape,
-                    spotColor = if (isInDark) {
+                    spotColor = if (isDark) {
                         Color.Black.copy(alpha = 0.5f)
                     } else {
                         Color.Black.copy(
@@ -446,7 +446,7 @@ fun AndroidFloatingBottomBar(
                             onDrawSurface = {
                                 val progress = dampedDragAnimation.pressProgress
                                 drawRect(
-                                    color = if (!isInDark) {
+                                    color = if (!isDark) {
                                         Color.Black.copy(alpha = 0.08f)
                                     } else {
                                         Color.White.copy(
@@ -480,7 +480,7 @@ fun AndroidFloatingBottomBar(
                         .then(dampedDragAnimation.modifier)
                         .clip(pillShape)
                         .background(
-                            accentColor.copy(alpha = if (isInDark) 0.25f else 0.16f),
+                            accentColor.copy(alpha = if (isDark) 0.25f else 0.16f),
                             pillShape,
                         )
                         .height(56.dp)

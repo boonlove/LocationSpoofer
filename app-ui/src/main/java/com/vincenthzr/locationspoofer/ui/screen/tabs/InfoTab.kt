@@ -1,7 +1,6 @@
 package com.vincenthzr.locationspoofer.ui.screen.tabs
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,16 +20,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.DarkMode
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.extensions.isDark
 import com.vincenthzr.locationspoofer.progress.AdaptationProgress
 import com.vincenthzr.locationspoofer.progress.AdaptationProgressSource
 import com.vincenthzr.locationspoofer.ui.BuildConfig
@@ -64,7 +70,12 @@ import com.vincenthzr.locationspoofer.vendor.VendorProfile
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
+import com.vincenthzr.locationspoofer.viewmodel.setDarkMode
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.popup.WindowDropdownPopup
 
 @Composable
 fun InfoTab(
@@ -81,7 +92,7 @@ fun InfoTab(
     onNavigateToBackgroundKeepAlive: () -> Unit = {},
     onNavigateToEnvTokens: () -> Unit = {},
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = uiState.darkMode.isDark()
 
     val currentVersion = BuildConfig.VERSION_NAME
     val targetReleases = remember(updateUiState?.releases, uiState.checkBetaUpdates) {
@@ -100,6 +111,17 @@ fun InfoTab(
     val currentLangName = remember(savedLangCode, defaultLangText) {
         langList.firstOrNull { it.code == savedLangCode }?.nativeName ?: defaultLangText
     }
+
+    // 深色模式下拉选项：顺序与下拉列表一致，用于 index 映射
+    val darkModeOptions = remember {
+        listOf(
+            DarkMode.SYSTEM to R.string.dark_mode_system,
+            DarkMode.LIGHT to R.string.dark_mode_light,
+            DarkMode.DARK to R.string.dark_mode_dark,
+        )
+    }
+    val darkModeLabels = darkModeOptions.map { (_, titleRes) -> stringResource(titleRes) }
+    val darkModeSelectedIndex = darkModeOptions.indexOfFirst { it.first == uiState.darkMode }.coerceAtLeast(0)
 
     // 本机在适配进度表里的状态（只读本地缓存 / 内置文档，不联网），非全局方案不依赖系统适配，不显示
     val progressContext = LocalContext.current
@@ -241,6 +263,20 @@ fun InfoTab(
                             onClick = onNavigateToLanguage,
                         )
                         SettingsEntryDivider()
+                        SettingsDropdownRow(
+                            icon = Icons.Rounded.DarkMode,
+                            tint = AccentBlue,
+                            title = stringResource(R.string.dark_mode_title),
+                            options = darkModeLabels,
+                            selectedIndex = darkModeSelectedIndex,
+                            onSelectedIndexChange = { index ->
+                                val newMode = darkModeOptions[index].first
+                                if (newMode != uiState.darkMode) {
+                                    viewModel.setDarkMode(newMode)
+                                }
+                            },
+                        )
+                        SettingsEntryDivider()
                         SettingsEntryRow(
                             icon = Icons.Rounded.Map,
                             tint = AccentGreen,
@@ -299,7 +335,73 @@ fun InfoTab(
     }
 }
 
-/** 设置聚合卡片里的单行入口：图标 + 标题 + 可选状态预览 chip + 箭头。 */
+/**
+ * Miuix 风格的设置项下拉菜单，行布局复用 [SettingsEntryRow]，点击后在窗口层级弹出下拉列表。（弹窗模式）
+ * 形参:
+ * icon - 设置项行首显示的 ImageVector 图标。
+ * tint - 应用于行首图标与预览 chip 的强调色。
+ * title - 设置项标题。
+ * options - 下拉菜单中展示的选项文案列表，顺序即索引顺序。
+ * selectedIndex - 当前选中项的索引。
+ * onSelectedIndexChange - 选中新选项时触发的回调。
+ * endIcon - 行尾显示的 ImageVector 图标，默认为上下箭头图标。
+ */
+@Composable
+private fun SettingsDropdownRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+    endIcon: ImageVector = Icons.Rounded.UnfoldMore,
+) {
+    val safeSelectedIndex = selectedIndex.coerceIn(0, options.lastIndex.coerceAtLeast(0))
+    var expanded by remember { mutableStateOf(false) }
+    val entry = remember(options, safeSelectedIndex, onSelectedIndexChange) {
+        DropdownEntry(
+            items = options.mapIndexed { index, label ->
+                DropdownItem(
+                    text = label,
+                    selected = index == safeSelectedIndex,
+                    onClick = { onSelectedIndexChange(index) },
+                )
+            },
+        )
+    }
+
+    SettingsEntryRow(
+        icon = icon,
+        tint = tint,
+        title = title,
+        previewChip = options.getOrNull(safeSelectedIndex),
+        onClick = { expanded = true },
+        endIcon = endIcon,
+        popupContent = {
+            WindowDropdownPopup(
+                entries = listOf(entry),
+                show = expanded,
+                onDismiss = { expanded = false },
+                onDismissFinished = {},
+                maxHeight = null,
+                dropdownColors = DropdownDefaults.dropdownColors(),
+                collapseOnSelection = true,
+            )
+        },
+    )
+}
+
+/**
+ * 设置聚合卡片中的单行入口，由行首图标、标题、可选预览 chip 与行尾图标组成。（行模式）
+ * 形参:
+ * icon - 设置项行首显示的 ImageVector 图标。
+ * tint - 应用于行首图标与预览 chip 的强调色。
+ * title - 设置项标题。
+ * onClick - 点击该行时触发的回调。
+ * previewChip - 行尾图标前可选展示的预览 chip 文案。
+ * endIcon - 行尾显示的 ImageVector 图标，默认为右向箭头图标。
+ * popupContent - 可选弹层内容，挂载在 Row 末尾，使以该行为锚点的 Miuix 弹窗在行内布局。
+ */
 @Composable
 private fun SettingsEntryRow(
     icon: ImageVector,
@@ -307,6 +409,8 @@ private fun SettingsEntryRow(
     title: String,
     onClick: () -> Unit,
     previewChip: String? = null,
+    endIcon: ImageVector = Icons.Rounded.ChevronRight,
+    popupContent: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -344,11 +448,13 @@ private fun SettingsEntryRow(
             Spacer(Modifier.width(8.dp))
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = endIcon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
             modifier = Modifier.size(18.dp),
         )
+        // 弹层内容直接挂在 Row 内，使 miuix 弹窗以整行作为锚点，不额外包裹 Box
+        popupContent?.invoke()
     }
 }
 
