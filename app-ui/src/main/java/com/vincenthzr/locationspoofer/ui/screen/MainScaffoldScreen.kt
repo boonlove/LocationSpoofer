@@ -92,7 +92,6 @@ enum class MainSubScreen {
     Update,
     LanguageSettings,
     MapEngineSettings,
-    SignatureAuth,
     RootDiagnostics,
     VendorScheme,
     MotionRealism,
@@ -378,7 +377,6 @@ fun MainScaffoldScreen(
                             onNavigateToUpdate = { currentSubScreen = MainSubScreen.Update },
                             onNavigateToLanguage = { currentSubScreen = MainSubScreen.LanguageSettings },
                             onNavigateToMapEngine = { currentSubScreen = MainSubScreen.MapEngineSettings },
-                            onNavigateToSignatureAuth = { currentSubScreen = MainSubScreen.SignatureAuth },
                             onNavigateToRootDiagnostics = { currentSubScreen = MainSubScreen.RootDiagnostics },
                             onNavigateToVendorScheme = { currentSubScreen = MainSubScreen.VendorScheme },
                             onNavigateToMotionRealism = { currentSubScreen = MainSubScreen.MotionRealism },
@@ -444,13 +442,6 @@ fun MainScaffoldScreen(
                     )
 
                     MainSubScreen.MapEngineSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.MapEngineSettingsScreen(
-                        viewModel = viewModel,
-                        uiState = uiState,
-                        isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None },
-                    )
-
-                    MainSubScreen.SignatureAuth -> com.vincenthzr.locationspoofer.ui.screen.settings.SignatureAuthScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,

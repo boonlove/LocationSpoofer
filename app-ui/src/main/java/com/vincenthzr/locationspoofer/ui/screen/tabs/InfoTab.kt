@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.Icon
@@ -76,7 +75,6 @@ fun InfoTab(
     onNavigateToUpdate: () -> Unit = {},
     onNavigateToLanguage: () -> Unit = {},
     onNavigateToMapEngine: () -> Unit = {},
-    onNavigateToSignatureAuth: () -> Unit = {},
     onNavigateToRootDiagnostics: () -> Unit = {},
     onNavigateToVendorScheme: () -> Unit = {},
     onNavigateToMotionRealism: () -> Unit = {},
@@ -257,13 +255,6 @@ fun InfoTab(
                             title = stringResource(R.string.motion_realism_title),
                             previewChip = currentRealismLevelName,
                             onClick = onNavigateToMotionRealism,
-                        )
-                        SettingsEntryDivider()
-                        SettingsEntryRow(
-                            icon = Icons.Rounded.Security,
-                            tint = AccentOrange,
-                            title = stringResource(R.string.env_and_signature),
-                            onClick = onNavigateToSignatureAuth,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(
