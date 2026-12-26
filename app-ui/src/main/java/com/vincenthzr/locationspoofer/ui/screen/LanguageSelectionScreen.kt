@@ -47,21 +47,21 @@ import com.vincenthzr.locationspoofer.viewmodel.setLanguage
 
 data class LanguageOption(val name: String, val code: String, val nativeName: String)
 
-const val AUTO_LANGUAGE_CODE = ""
+const val SYSTEM_LANGUAGE_CODE = ""
 
 @Composable
 fun getLanguagesList(code: String = ""): List<LanguageOption> {
     val langCode = code.ifBlank { LocalLocale.current.platformLocale.language }
 
-    val autoName = when {
-        langCode.startsWith("zh") -> "自动选择"
-        langCode.startsWith("ar") -> "اختيار تلقائي"
-        else -> "Auto Select"
+    val systemLangName = when {
+        langCode.startsWith("zh") -> "跟随系统"
+        langCode.startsWith("ar") -> "اتبع النظام"
+        else -> "Follow system"
     }
 
-    return remember(autoName) {
+    return remember(systemLangName) {
         listOf(
-            LanguageOption("Auto", AUTO_LANGUAGE_CODE, autoName),
+            LanguageOption("Follow system", SYSTEM_LANGUAGE_CODE, systemLangName),
             LanguageOption("English", "en", "English"),
             LanguageOption("Chinese", "zh", "简体中文"),
             LanguageOption("Arabic", "ar", "العربية"),
@@ -71,7 +71,7 @@ fun getLanguagesList(code: String = ""): List<LanguageOption> {
 
 @Composable
 fun LanguageSelectionScreen(viewModel: MainViewModel) {
-    var selectedLang by remember { mutableStateOf(AUTO_LANGUAGE_CODE) }
+    var selectedLang by remember { mutableStateOf(SYSTEM_LANGUAGE_CODE) }
     val langList = getLanguagesList(selectedLang)
 
     Box(
@@ -111,7 +111,7 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
 
             Text(
                 text = when {
-                    selectedLang == AUTO_LANGUAGE_CODE -> stringResource(R.string.select_language)
+                    selectedLang == SYSTEM_LANGUAGE_CODE -> stringResource(R.string.select_language)
                     selectedLang.startsWith("zh") -> "选择语言"
                     selectedLang.startsWith("ar") -> "اختر اللغة"
                     else -> ""
@@ -142,7 +142,7 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
                 onClick = {
                     viewModel.setLanguage(selectedLang)
                     AppCompatDelegate.setApplicationLocales(
-                        if (selectedLang == AUTO_LANGUAGE_CODE) {
+                        if (selectedLang == SYSTEM_LANGUAGE_CODE) {
                             LocaleListCompat.getEmptyLocaleList()
                         } else {
                             LocaleListCompat.forLanguageTags(selectedLang)
@@ -157,7 +157,7 @@ fun LanguageSelectionScreen(viewModel: MainViewModel) {
             ) {
                 Text(
                     text = when {
-                        selectedLang == AUTO_LANGUAGE_CODE -> stringResource(R.string.confirm)
+                        selectedLang == SYSTEM_LANGUAGE_CODE -> stringResource(R.string.confirm)
                         selectedLang.startsWith("zh") -> "确定"
                         selectedLang.startsWith("ar") -> "موافق"
                         else -> "Confirm"

@@ -1,5 +1,6 @@
 package com.vincenthzr.locationspoofer.ui.screen.tabs
 
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.os.LocaleListCompat
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.DarkMode
 import com.vincenthzr.locationspoofer.data.model.MapEngine
@@ -58,6 +60,7 @@ import com.vincenthzr.locationspoofer.progress.AdaptationProgressSource
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.screen.FooterLinks
+import com.vincenthzr.locationspoofer.ui.screen.SYSTEM_LANGUAGE_CODE
 import com.vincenthzr.locationspoofer.ui.screen.UpdateCheckCard
 import com.vincenthzr.locationspoofer.ui.screen.getLanguagesList
 import com.vincenthzr.locationspoofer.ui.screen.isNewerVersion
@@ -71,6 +74,7 @@ import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
 import com.vincenthzr.locationspoofer.viewmodel.setDarkMode
+import com.vincenthzr.locationspoofer.viewmodel.setLanguage
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -84,7 +88,6 @@ fun InfoTab(
     updateUiState: UpdateUiState? = null,
     tabBarHeight: Dp = 90.dp,
     onNavigateToUpdate: () -> Unit = {},
-    onNavigateToLanguage: () -> Unit = {},
     onNavigateToMapEngine: () -> Unit = {},
     onNavigateToRootDiagnostics: () -> Unit = {},
     onNavigateToVendorScheme: () -> Unit = {},
@@ -104,13 +107,11 @@ fun InfoTab(
         latestRelease != null && isNewerVersion(latestRelease.versionName, currentVersion)
     }
 
-    // 获取当前生效的语言名称
-    val defaultLangText = stringResource(R.string.default_language)
+    // 语言下拉选项：顺序与下拉列表一致，用于 index 映射
     val savedLangCode = viewModel.getSavedLanguage()
     val langList = getLanguagesList(savedLangCode)
-    val currentLangName = remember(savedLangCode, defaultLangText) {
-        langList.firstOrNull { it.code == savedLangCode }?.nativeName ?: defaultLangText
-    }
+    val languageLabels = langList.map { it.nativeName }
+    val languageSelectedIndex = langList.indexOfFirst { it.code == savedLangCode }.coerceAtLeast(0)
 
     // 深色模式下拉选项：顺序与下拉列表一致，用于 index 映射
     val darkModeOptions = remember {
@@ -255,12 +256,25 @@ fun InfoTab(
                     insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Column {
-                        SettingsEntryRow(
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.Language,
                             tint = AccentBlue,
                             title = stringResource(R.string.select_language),
-                            previewChip = currentLangName,
-                            onClick = onNavigateToLanguage,
+                            options = languageLabels,
+                            selectedIndex = languageSelectedIndex,
+                            onSelectedIndexChange = { index ->
+                                val newCode = langList[index].code
+                                if (newCode != savedLangCode) {
+                                    viewModel.setLanguage(newCode)
+                                    AppCompatDelegate.setApplicationLocales(
+                                        if (newCode == SYSTEM_LANGUAGE_CODE) {
+                                            LocaleListCompat.getEmptyLocaleList()
+                                        } else {
+                                            LocaleListCompat.forLanguageTags(newCode)
+                                        },
+                                    )
+                                }
+                            },
                         )
                         SettingsEntryDivider()
                         SettingsDropdownRow(

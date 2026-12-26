@@ -90,7 +90,6 @@ enum class MainSubScreen {
     ScannerMap,
     ManageData,
     Update,
-    LanguageSettings,
     MapEngineSettings,
     RootDiagnostics,
     VendorScheme,
@@ -377,7 +376,6 @@ fun MainScaffoldScreen(
                             updateUiState = updateUiState,
                             tabBarHeight = paddingValues.calculateBottomPadding(),
                             onNavigateToUpdate = { currentSubScreen = MainSubScreen.Update },
-                            onNavigateToLanguage = { currentSubScreen = MainSubScreen.LanguageSettings },
                             onNavigateToMapEngine = { currentSubScreen = MainSubScreen.MapEngineSettings },
                             onNavigateToRootDiagnostics = { currentSubScreen = MainSubScreen.RootDiagnostics },
                             onNavigateToVendorScheme = { currentSubScreen = MainSubScreen.VendorScheme },
@@ -434,13 +432,6 @@ fun MainScaffoldScreen(
                         viewModel = viewModel,
                         isDark = isDark,
                         onBack = { currentSubScreen = MainSubScreen.None },
-                    )
-
-                    MainSubScreen.LanguageSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.LanguageSettingsScreen(
-                        viewModel = viewModel,
-                        uiState = uiState,
-                        isDark = isDark,
-                        onClose = { currentSubScreen = MainSubScreen.None },
                     )
 
                     MainSubScreen.MapEngineSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.MapEngineSettingsScreen(
