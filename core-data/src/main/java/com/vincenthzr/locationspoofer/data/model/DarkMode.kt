@@ -1,6 +1,6 @@
 package com.vincenthzr.locationspoofer.data.model
 
-/** 深色模式设置项 */
+/** 暗色模式设置项 */
 enum class DarkMode {
     /** 跟随系统 */
     SYSTEM,
@@ -8,6 +8,6 @@ enum class DarkMode {
     /** 强制浅色 */
     LIGHT,
 
-    /** 强制深色 */
+    /** 强制暗色 */
     DARK,
 }

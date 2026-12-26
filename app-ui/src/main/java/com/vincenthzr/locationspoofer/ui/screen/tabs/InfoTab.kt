@@ -113,7 +113,7 @@ fun InfoTab(
     val languageLabels = langList.map { it.nativeName }
     val languageSelectedIndex = langList.indexOfFirst { it.code == savedLangCode }.coerceAtLeast(0)
 
-    // 深色模式下拉选项：顺序与下拉列表一致，用于 index 映射
+    // 暗色模式下拉选项：顺序与下拉列表一致，用于 index 映射
     val darkModeOptions = remember {
         listOf(
             DarkMode.SYSTEM to R.string.dark_mode_system,
