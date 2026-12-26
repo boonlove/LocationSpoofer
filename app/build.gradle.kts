@@ -18,41 +18,40 @@ val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 val androidVersionName = rootProject.extra["androidVersionName"] as String
 val androidVersionCode = rootProject.extra["androidVersionCode"] as Int
 
+fun getLocalConfig(key: String): String? {
+    val localYml = file("../local.yml")
+    if (localYml.exists()) {
+        val line = localYml.readLines().find { it.startsWith("$key:") }
+        if (line != null) {
+            return line.substringAfter(":").trim().removeSurrounding("\"")
+                .removeSurrounding("'")
+        }
+    }
+    return null
+}
+
+fun getSigningConfig(key: String): String? {
+    val properties = Properties()
+    val keystorePropertiesFile = rootProject.file("keystore.properties")
+    if (keystorePropertiesFile.exists()) {
+        try {
+            properties.load(keystorePropertiesFile.inputStream())
+            return properties.getProperty(key)
+        } catch (e: Exception) {
+            println("Warning: 无法加载 keystore.properties 文件: ${e.message}")
+        }
+    }
+    return null
+}
+
+val googleMapsApiKey = getLocalConfig("GOOGLE_MAPS_API_KEY") ?: ""
+val amapApiKey = getLocalConfig("AMAP_API_KEY") ?: ""
+val baiduMapApiKey = getLocalConfig("BAIDU_MAP_API_KEY") ?: ""
+
 android {
     namespace = androidNameSpace
     compileSdk = androidCompileSdkVersion
     compileSdkMinor = androidCompileSdkMinorVersion
-
-    fun getLocalConfig(key: String): String? {
-        val localYml = file("../local.yml")
-        if (localYml.exists()) {
-            val line = localYml.readLines().find { it.startsWith("$key:") }
-            if (line != null) {
-                return line.substringAfter(":").trim().removeSurrounding("\"")
-                    .removeSurrounding("'")
-            }
-        }
-        return null
-    }
-
-    val googleMapsApiKey =
-        System.getenv("GOOGLE_MAPS_API_KEY") ?: getLocalConfig("GOOGLE_MAPS_API_KEY") ?: ""
-    val amapApiKey = System.getenv("AMAP_API_KEY") ?: getLocalConfig("AMAP_API_KEY") ?: ""
-    val baiduMapApiKey = System.getenv("BAIDU_MAP_API_KEY") ?: getLocalConfig("BAIDU_MAP_API_KEY") ?: ""
-
-    fun getSigningConfig(key: String): String? {
-        val properties = Properties()
-        val keystorePropertiesFile = rootProject.file("keystore.properties")
-        if (keystorePropertiesFile.exists()) {
-            try {
-                properties.load(keystorePropertiesFile.inputStream())
-                return properties.getProperty(key)
-            } catch (e: Exception) {
-                println("Warning: 无法加载 keystore.properties 文件: ${e.message}")
-            }
-        }
-        return null
-    }
 
     splits {
         abi {
@@ -78,8 +77,6 @@ android {
         manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
         manifestPlaceholders["amapApiKey"] = amapApiKey
         manifestPlaceholders["baiduMapApiKey"] = baiduMapApiKey
-
-        buildConfigField("String", "GOOGLE_MAPS_API_KEY", "\"$googleMapsApiKey\"")
     }
 
     // 模拟方案维度：scoped = 在 LSPosed 作用域里的目标 App 进程内 Hook；global = Hook system_server 等系统进程，对全设备生效。
