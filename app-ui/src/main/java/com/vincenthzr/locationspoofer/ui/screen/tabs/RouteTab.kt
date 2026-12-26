@@ -113,6 +113,7 @@ import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.ManageDataViewModel
 import com.vincenthzr.locationspoofer.viewmodel.addRoutePoint
+import com.vincenthzr.locationspoofer.viewmodel.confirmMapPoint
 import com.vincenthzr.locationspoofer.viewmodel.fetchCurrentLocation
 import com.vincenthzr.locationspoofer.viewmodel.finishSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
@@ -470,7 +471,12 @@ fun RouteTab(
 
                             // 撤销上一个点
                             IconButton(
-                                onClick = { viewModel.undoLastRoutePoint() },
+                                onClick = {
+                                    viewModel.undoLastRoutePoint()
+                                    routePoints.dropLast(1).lastOrNull()?.let {
+                                        viewModel.confirmMapPoint(it.lat, it.lng)
+                                    }
+                                },
                                 modifier = Modifier.size(28.dp),
                             ) {
                                 Icon(
@@ -548,6 +554,7 @@ fun RouteTab(
                         val tLng = mapController?.cameraTargetLng
                         if (tLat != null && tLng != null) {
                             viewModel.addRoutePoint(tLat, tLng)
+                            viewModel.confirmMapPoint(tLat, tLng)
                         } else {
                             val fallbackLat = uiState.latitudeInput.toDoubleOrNull()
                             val fallbackLng = uiState.longitudeInput.toDoubleOrNull()
