@@ -525,7 +525,7 @@ fun RouteTab(
                             icon = Icons.Rounded.MyLocation,
                             onClick = {
                                 viewModel.fetchCurrentLocation(context) { lat, lng ->
-                                    mapController?.animateCamera(lat, lng, 16f)
+                                    mapController?.animateCamera(lat, lng)
                                 }
                             },
                         )
