@@ -78,6 +78,7 @@ class MainViewModel(
             } catch (e: Exception) {
                 DarkMode.SYSTEM
             },
+            screenDensity = settingsRepository.getScreenDensity(),
             rootSolution = try {
                 RootSolution.valueOf(settingsRepository.getRootSolution())
             } catch (e: Exception) {

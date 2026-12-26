@@ -553,4 +553,11 @@
     <string name="dark_mode_system">跟随系统</string>
     <string name="dark_mode_light">浅色</string>
     <string name="dark_mode_dark">暗色</string>
+
+    <!-- 界面缩放 -->
+    <string name="screen_scale_title">界面缩放</string>
+    <string name="screen_scale_desc">调整应用界面的全局显示比例</string>
+    <string name="screen_scale_current">当前缩放比例</string>
+    <string name="screen_scale_percent">%1$d%%</string>
+    <string name="screen_scale_hint">拖动滑块后松手即可生效并自动保存，缩放仅影响本应用界面。</string>
 </resources>

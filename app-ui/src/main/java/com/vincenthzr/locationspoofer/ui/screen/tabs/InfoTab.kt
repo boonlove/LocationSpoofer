@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,6 +89,7 @@ fun InfoTab(
     updateUiState: UpdateUiState? = null,
     tabBarHeight: Dp = 90.dp,
     onNavigateToUpdate: () -> Unit = {},
+    onNavigateToScreenScale: () -> Unit = {},
     onNavigateToMapEngine: () -> Unit = {},
     onNavigateToRootDiagnostics: () -> Unit = {},
     onNavigateToVendorScheme: () -> Unit = {},
@@ -289,6 +291,14 @@ fun InfoTab(
                                     viewModel.setDarkMode(newMode)
                                 }
                             },
+                        )
+                        SettingsEntryDivider()
+                        SettingsEntryRow(
+                            icon = Icons.Rounded.ZoomIn,
+                            tint = AccentBlue,
+                            title = stringResource(R.string.screen_scale_title),
+                            previewChip = stringResource(R.string.screen_scale_percent, uiState.screenDensity),
+                            onClick = onNavigateToScreenScale,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(

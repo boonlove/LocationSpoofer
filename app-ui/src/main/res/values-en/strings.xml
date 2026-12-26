@@ -544,4 +544,11 @@ Error details: %s</string>
     <string name="dark_mode_system">Follow system</string>
     <string name="dark_mode_light">Light</string>
     <string name="dark_mode_dark">Dark</string>
+
+    <!-- UI scale -->
+    <string name="screen_scale_title">UI scale</string>
+    <string name="screen_scale_desc">Adjust the global display scale of the app UI</string>
+    <string name="screen_scale_current">Current scale</string>
+    <string name="screen_scale_percent">%1$d%%</string>
+    <string name="screen_scale_hint">Release the slider to apply and save automatically. Scaling only affects this app\'s UI.</string>
 </resources>

@@ -370,6 +370,12 @@ internal fun MainViewModel.setLanguage(languageCode: String) {
     _uiState.update { it.copy(isLanguageSet = true, currentLanguage = languageCode) }
 }
 
+internal fun MainViewModel.setScreenDensity(density: Int) {
+    val value = density.coerceIn(80, 110)
+    settingsRepository.setScreenDensity(value)
+    _uiState.update { it.copy(screenDensity = value) }
+}
+
 fun MainViewModel.getSavedLanguage(): String = settingsRepository.getLanguage()
 
 internal fun MainViewModel.setAltitude(altitude: String) {
