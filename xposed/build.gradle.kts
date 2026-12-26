@@ -7,12 +7,14 @@ plugins {
 
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidCompileSdkMinorVersion = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 
 android {
     namespace = "$androidNameSpace.xposed"
     compileSdk = androidCompileSdkVersion
+    compileSdkMinor = androidCompileSdkMinorVersion
 
     defaultConfig {
         minSdk = androidMinSdkVersion

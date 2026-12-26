@@ -20,7 +20,7 @@ places = "3.4.0"
 room = "2.8.4"
 kotlinxSerializationJson = "1.11.0"
 kotlinMetadata = "2.4.0"
-miuix = "0.9.3"
+miuix = "0.9.5-rc06"
 ksp = "2.1.10-1.0.30"
 junit = "4.13.2"
 orgJson = "20231013"
@@ -72,7 +72,7 @@ compose-ktlint-rules = { module = "io.nlopez.compose.rules:ktlint", version.ref 
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference-android", version.ref = "miuix" }
 # miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol-android", version.ref = "miuix" }
-# miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material-android", version.ref = "miuix" }
+miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material-android", version.ref = "miuix" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", version.ref = "miuix" }
 # miuix-squircle = { group = "top.yukonga.miuix.kmp", name = "miuix-squircle-android", version.ref = "miuix" }
 # miuix-glass = { group = "top.yukonga.miuix.kmp", name = "miuix-glass-android", version.ref = "miuix" }

@@ -1,11 +1,14 @@
+// 改编自 Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass（Apache 2.0）。
+// 镜像自 compose-miuix-ui 示例。
+
 package com.vincenthzr.locationspoofer.ui.liquid
 
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtMost
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 fun BackdropEffectScope.lens(
     refractionHeight: Float,
@@ -31,7 +34,7 @@ fun BackdropEffectScope.lens(
         }
     val key = if (dispersionEnabled) "LiquidGlassLensDispersion" else "LiquidGlassLens"
 
-    val sf = downscaleFactor.coerceAtLeast(1).toFloat()
+    val sf = downscaleFactor.coerceAtLeast(1f)
     val scaledSizeW = size.width / sf
     val scaledSizeH = size.height / sf
     val scaledPadding = padding / sf
@@ -61,38 +64,10 @@ private fun BackdropEffectScope.roundedRectCornerRadii(): FloatArray? {
     val sizePx = size
     val maxRadius = sizePx.minDimension / 2f
     val isLtr = layoutDirection == LayoutDirection.Ltr
-    val topLeft = if (isLtr) {
-        cornerShape.topStart.toPx(sizePx, this)
-    } else {
-        cornerShape.topEnd.toPx(
-            sizePx,
-            this,
-        )
-    }
-    val topRight = if (isLtr) {
-        cornerShape.topEnd.toPx(sizePx, this)
-    } else {
-        cornerShape.topStart.toPx(
-            sizePx,
-            this,
-        )
-    }
-    val bottomRight = if (isLtr) {
-        cornerShape.bottomEnd.toPx(
-            sizePx,
-            this,
-        )
-    } else {
-        cornerShape.bottomStart.toPx(sizePx, this)
-    }
-    val bottomLeft = if (isLtr) {
-        cornerShape.bottomStart.toPx(
-            sizePx,
-            this,
-        )
-    } else {
-        cornerShape.bottomEnd.toPx(sizePx, this)
-    }
+    val topLeft = if (isLtr) cornerShape.topStart.toPx(sizePx, this) else cornerShape.topEnd.toPx(sizePx, this)
+    val topRight = if (isLtr) cornerShape.topEnd.toPx(sizePx, this) else cornerShape.topStart.toPx(sizePx, this)
+    val bottomRight = if (isLtr) cornerShape.bottomEnd.toPx(sizePx, this) else cornerShape.bottomStart.toPx(sizePx, this)
+    val bottomLeft = if (isLtr) cornerShape.bottomStart.toPx(sizePx, this) else cornerShape.bottomEnd.toPx(sizePx, this)
     return floatArrayOf(
         topLeft.fastCoerceAtMost(maxRadius),
         topRight.fastCoerceAtMost(maxRadius),
@@ -149,7 +124,7 @@ float circleMap(float x) {
 half4 main(float2 coord) {
     float2 halfSize = size * 0.5;
     float2 centeredCoord = (coord + offset) - halfSize;
-    float radius = radiusAt(coord, cornerRadii);
+    float radius = radiusAt(centeredCoord, cornerRadii);
 
     float sd = sdRoundedRect(centeredCoord, halfSize, radius);
     if (-sd >= refractionHeight) {
@@ -186,7 +161,7 @@ float circleMap(float x) {
 half4 main(float2 coord) {
     float2 halfSize = size * 0.5;
     float2 centeredCoord = (coord + offset) - halfSize;
-    float radius = radiusAt(coord, cornerRadii);
+    float radius = radiusAt(centeredCoord, cornerRadii);
 
     float sd = sdRoundedRect(centeredCoord, halfSize, radius);
     if (-sd >= refractionHeight) {

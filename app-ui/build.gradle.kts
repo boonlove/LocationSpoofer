@@ -9,12 +9,14 @@ plugins {
 
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidCompileSdkMinorVersion = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidVersionName = rootProject.extra["androidVersionName"] as String
 
 android {
     namespace = "$androidNameSpace.ui"
     compileSdk = androidCompileSdkVersion
+    compileSdkMinor = androidCompileSdkMinorVersion
 
     defaultConfig {
         minSdk = androidMinSdkVersion
@@ -119,6 +121,7 @@ dependencies {
 
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.material)
     implementation(libs.miuix.preference)
 
     debugImplementation(libs.androidx.ui.tooling)

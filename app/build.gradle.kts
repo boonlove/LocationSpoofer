@@ -12,6 +12,7 @@ plugins {
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
 val androidTargetSdkVersion = rootProject.extra["androidTargetSdkVersion"] as Int
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidCompileSdkMinorVersion = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 val androidVersionName = rootProject.extra["androidVersionName"] as String
@@ -20,6 +21,7 @@ val androidVersionCode = rootProject.extra["androidVersionCode"] as Int
 android {
     namespace = androidNameSpace
     compileSdk = androidCompileSdkVersion
+    compileSdkMinor = androidCompileSdkMinorVersion
 
     fun getLocalConfig(key: String): String? {
         val localYml = file("../local.yml")

@@ -58,6 +58,7 @@ extra.apply {
     set("androidMinSdkVersion", 26)
     set("androidTargetSdkVersion", 35)
     set("androidCompileSdkVersion", 37)
+    set("androidCompileSdkMinorVersion", 2)
     set("androidNameSpace", "com.vincenthzr.locationspoofer")
     set("androidApplicationId", androidApplicationIdOverride ?: "com.vincenthzr.locationspoofer.fork")
     set("androidVersionName", getVersionName())
