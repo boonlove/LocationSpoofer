@@ -12,16 +12,21 @@
 # compileOnly 依赖不会传递给依赖方 :app 的 R8，所以这里需要显式 -dontwarn 而不是仅靠 -keep。
 -dontwarn io.github.libxposed.api.**
 
-# AMap 3DMap & Location SDK
--keep class com.amap.api.** { *; }
--keep class com.autonavi.** { *; }
--dontwarn com.amap.api.**
--dontwarn com.autonavi.**
+# 高德地图 3D 地图
+-keep   class com.amap.api.maps.**{ *; }
+-keep   class com.autonavi.**{ *; }
+-keep   class com.amap.api.trace.**{ *; }
+# 定位
+-keep class com.amap.api.location.**{ *; }
+-keep class com.amap.api.fence.**{ *; }
+-keep class com.autonavi.aps.amapapi.model.**{ *; }
+# 搜索
+-keep   class com.amap.api.services.**{ *; }
 
 # Baidu Map SDK
 -keep class com.baidu.** { *; }
--keep class mapsdkvi.com.** { *; }
--keep class vi.com.gdi.bgl.android.** { *; }
+-keep class vi.com.** { *; }
+-keep class com.baidu.vi.** { *; }
 -dontwarn com.baidu.**
 
 # Coroutines
