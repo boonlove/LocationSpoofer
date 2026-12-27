@@ -1,57 +1,18 @@
 @file:Suppress("DEPRECATION")
 
-import java.util.Properties
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.jetbrains.kotlin.android)
+    alias(libs.plugins.locationspoofer.application)
+    alias(libs.plugins.locationspoofer.signing)
     alias(libs.plugins.jetbrains.kotlin.compose)
 }
 
-val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
-val androidTargetSdkVersion = rootProject.extra["androidTargetSdkVersion"] as Int
-val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
-val androidCompileSdkMinorVersion = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 val androidNameSpace = rootProject.extra["androidNameSpace"] as String
 val androidApplicationId = rootProject.extra["androidApplicationId"] as String
 val androidVersionName = rootProject.extra["androidVersionName"] as String
 val androidVersionCode = rootProject.extra["androidVersionCode"] as Int
 
-fun getLocalConfig(key: String): String? {
-    val localYml = file("../local.yml")
-    if (localYml.exists()) {
-        val line = localYml.readLines().find { it.startsWith("$key:") }
-        if (line != null) {
-            return line.substringAfter(":").trim().removeSurrounding("\"")
-                .removeSurrounding("'")
-        }
-    }
-    return null
-}
-
-fun getSigningConfig(key: String): String? {
-    val properties = Properties()
-    val keystorePropertiesFile = rootProject.file("keystore.properties")
-    if (keystorePropertiesFile.exists()) {
-        try {
-            properties.load(keystorePropertiesFile.inputStream())
-            return properties.getProperty(key)
-        } catch (e: Exception) {
-            println("Warning: 无法加载 keystore.properties 文件: ${e.message}")
-        }
-    }
-    return null
-}
-
-val googleMapsApiKey = getLocalConfig("GOOGLE_MAPS_API_KEY") ?: ""
-val amapApiKey = getLocalConfig("AMAP_API_KEY") ?: ""
-val baiduMapApiKey = getLocalConfig("BAIDU_MAP_API_KEY") ?: ""
-
 android {
     namespace = androidNameSpace
-    compileSdk = androidCompileSdkVersion
-    compileSdkMinor = androidCompileSdkMinorVersion
 
     splits {
         abi {
@@ -65,18 +26,12 @@ android {
     defaultConfig {
         applicationId = androidApplicationId
         testInstrumentationRunner = "$androidNameSpace.SystemFilesInstrumentation"
-        minSdk = androidMinSdkVersion
-        targetSdk = androidTargetSdkVersion
         versionCode = androidVersionCode
         versionName = androidVersionName
 
         vectorDrawables {
             useSupportLibrary = true
         }
-
-        manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
-        manifestPlaceholders["amapApiKey"] = amapApiKey
-        manifestPlaceholders["baiduMapApiKey"] = baiduMapApiKey
     }
 
     // 模拟方案维度：scoped = 在 LSPosed 作用域里的目标 App 进程内 Hook；global = Hook system_server 等系统进程，对全设备生效。
@@ -90,26 +45,6 @@ android {
         create("global") {
             dimension = "scheme"
             buildConfigField("boolean", "GLOBAL_SCHEME", "true")
-        }
-    }
-
-    signingConfigs {
-        val storeFilePath = getSigningConfig("storeFile").toString()
-        val storePassword = getSigningConfig("storePassword")
-        val keyAlias = getSigningConfig("keyAlias")
-        val keyPassword = getSigningConfig("keyPassword")
-        val hasSigning = rootProject.file(storeFilePath).exists() && storePassword != null && keyAlias != null && keyPassword != null
-        if (hasSigning) {
-            create("release") {
-                this.storeFile = rootProject.file(storeFilePath)
-                this.storePassword = storePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
-                enableV1Signing = false
-                enableV2Signing = true
-                enableV3Signing = true
-                enableV4Signing = false
-            }
         }
     }
 
@@ -127,24 +62,14 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
     }
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.addAll(
             "-Xskip-metadata-version-check",
         )

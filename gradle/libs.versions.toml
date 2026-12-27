@@ -21,7 +21,7 @@ room = "2.8.4"
 kotlinxSerializationJson = "1.11.0"
 kotlinMetadata = "2.4.0"
 miuix = "0.9.5-rc06"
-ksp = "2.1.10-1.0.30"
+ksp = "2.3.15"
 junit = "4.13.2"
 orgJson = "20231013"
 spotless = "8.12.0"
@@ -29,6 +29,8 @@ ktlint = "1.8.0"
 composeKtlintRules = "0.6.10"
 
 [libraries]
+android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 amap-map = { module = "com.amap.api:3dmap", version.ref = "amap" }
 amap-location = { module = "com.amap.api:location", version.ref = "amapLocation" }
@@ -67,6 +69,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 compose-ktlint-rules = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeKtlintRules" }
+spotless-plugin-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 
 # miuix
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
@@ -79,6 +82,12 @@ miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", ver
 # miuix-navigation = { group = "top.yukonga.miuix.kmp", name = "miuix-nav-android", version.ref = "miuix" }
 
 [plugins]
+locationspoofer-base = { id = "locationspoofer.base" }
+locationspoofer-application = { id = "locationspoofer.android.application" }
+locationspoofer-library = { id = "locationspoofer.android.library" }
+locationspoofer-signing = { id = "locationspoofer.android.signing" }
+locationspoofer-kotlin-jvm = { id = "locationspoofer.kotlin.jvm" }
+locationspoofer-spotless = { id = "locationspoofer.spotless" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

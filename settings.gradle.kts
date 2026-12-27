@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-plugins")
     repositories {
         google {
             content {
