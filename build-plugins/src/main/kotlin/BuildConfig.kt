@@ -5,7 +5,7 @@ object BuildConfig {
     const val COMPILE_SDK_MINOR = 2
     const val TARGET_SDK = 35
     const val MIN_SDK = 26
-    const val JDK_VERSION = 17
+    const val JDK_VERSION = 25
 
     const val NAMESPACE = "com.vincenthzr.locationspoofer"
     const val DEFAULT_APPLICATION_ID = "com.vincenthzr.locationspoofer.fork"
