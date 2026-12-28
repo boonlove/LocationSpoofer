@@ -21,14 +21,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.VpnKey
-import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,7 +52,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.os.LocaleListCompat
 import com.vincenthzr.locationspoofer.data.model.AppState
-import com.vincenthzr.locationspoofer.data.model.DarkMode
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.extensions.isDark
 import com.vincenthzr.locationspoofer.progress.AdaptationProgress
@@ -74,7 +72,6 @@ import com.vincenthzr.locationspoofer.vendor.VendorProfile
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
-import com.vincenthzr.locationspoofer.viewmodel.setDarkMode
 import com.vincenthzr.locationspoofer.viewmodel.setLanguage
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
@@ -89,7 +86,7 @@ fun InfoTab(
     updateUiState: UpdateUiState? = null,
     tabBarHeight: Dp = 90.dp,
     onNavigateToUpdate: () -> Unit = {},
-    onNavigateToScreenScale: () -> Unit = {},
+    onNavigateToThemeSettings: () -> Unit = {},
     onNavigateToMapEngine: () -> Unit = {},
     onNavigateToRootDiagnostics: () -> Unit = {},
     onNavigateToVendorScheme: () -> Unit = {},
@@ -114,17 +111,6 @@ fun InfoTab(
     val langList = getLanguagesList(savedLangCode)
     val languageLabels = langList.map { it.nativeName }
     val languageSelectedIndex = langList.indexOfFirst { it.code == savedLangCode }.coerceAtLeast(0)
-
-    // 暗色模式下拉选项：顺序与下拉列表一致，用于 index 映射
-    val darkModeOptions = remember {
-        listOf(
-            DarkMode.SYSTEM to R.string.dark_mode_system,
-            DarkMode.LIGHT to R.string.dark_mode_light,
-            DarkMode.DARK to R.string.dark_mode_dark,
-        )
-    }
-    val darkModeLabels = darkModeOptions.map { (_, titleRes) -> stringResource(titleRes) }
-    val darkModeSelectedIndex = darkModeOptions.indexOfFirst { it.first == uiState.darkMode }.coerceAtLeast(0)
 
     // 本机在适配进度表里的状态（只读本地缓存 / 内置文档，不联网），非全局方案不依赖系统适配，不显示
     val progressContext = LocalContext.current
@@ -279,26 +265,11 @@ fun InfoTab(
                             },
                         )
                         SettingsEntryDivider()
-                        SettingsDropdownRow(
-                            icon = Icons.Rounded.DarkMode,
-                            tint = AccentBlue,
-                            title = stringResource(R.string.dark_mode_title),
-                            options = darkModeLabels,
-                            selectedIndex = darkModeSelectedIndex,
-                            onSelectedIndexChange = { index ->
-                                val newMode = darkModeOptions[index].first
-                                if (newMode != uiState.darkMode) {
-                                    viewModel.setDarkMode(newMode)
-                                }
-                            },
-                        )
-                        SettingsEntryDivider()
                         SettingsEntryRow(
-                            icon = Icons.Rounded.ZoomIn,
+                            icon = Icons.Rounded.Palette,
                             tint = AccentBlue,
-                            title = stringResource(R.string.screen_scale_title),
-                            previewChip = stringResource(R.string.screen_scale_percent, uiState.screenDensity),
-                            onClick = onNavigateToScreenScale,
+                            title = stringResource(R.string.theme_settings_title),
+                            onClick = onNavigateToThemeSettings,
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(

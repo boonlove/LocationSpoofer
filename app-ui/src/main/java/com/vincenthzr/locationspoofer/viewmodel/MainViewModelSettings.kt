@@ -69,6 +69,8 @@ internal fun MainViewModel.initialize() {
                 googleApiKey = settingsRepository.getGoogleApiKey(),
                 appSha1 = getAppSignatureSHA1(),
                 checkBetaUpdates = settingsRepository.checkBetaUpdates,
+                enableBlur = settingsRepository.enableBlur,
+                enableFloatingBottomBar = settingsRepository.enableFloatingBottomBar,
             )
         }
         if (restoredPosition == null) {
@@ -374,6 +376,16 @@ internal fun MainViewModel.setScreenDensity(density: Int) {
     val value = density.coerceIn(80, 110)
     settingsRepository.setScreenDensity(value)
     _uiState.update { it.copy(screenDensity = value) }
+}
+
+internal fun MainViewModel.setEnableBlur(enabled: Boolean) {
+    settingsRepository.enableBlur = enabled
+    _uiState.update { it.copy(enableBlur = enabled) }
+}
+
+internal fun MainViewModel.setEnableFloatingBottomBar(enabled: Boolean) {
+    settingsRepository.enableFloatingBottomBar = enabled
+    _uiState.update { it.copy(enableFloatingBottomBar = enabled) }
 }
 
 fun MainViewModel.getSavedLanguage(): String = settingsRepository.getLanguage()

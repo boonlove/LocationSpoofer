@@ -67,6 +67,10 @@ data class AppState(
     val darkMode: DarkMode = DarkMode.SYSTEM,
     /** 界面缩放百分比（80~110，100 表示系统默认） */
     val screenDensity: Int = 100,
+    /** 是否开启悬浮导航栏等界面的模糊效果 */
+    val enableBlur: Boolean = true,
+    /** 是否使用 iOS 风格悬浮胶囊导航栏 */
+    val enableFloatingBottomBar: Boolean = true,
     val isInitializing: Boolean = true,
     val isLanguageSet: Boolean = true, // 默认为 true，以避免在不需要时发生闪烁
     val currentLanguage: String = "",

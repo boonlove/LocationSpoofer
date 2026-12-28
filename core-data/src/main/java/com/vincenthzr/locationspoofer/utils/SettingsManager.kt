@@ -40,6 +40,16 @@ class SettingsManager(context: Context) {
         get() = prefs.getInt("screen_density", 100).coerceIn(80, 110)
         set(value) = prefs.edit().putInt("screen_density", value.coerceIn(80, 110)).apply()
 
+    /** 是否启用界面/悬浮导航栏模糊效果 */
+    var enableBlur: Boolean
+        get() = prefs.getBoolean("enable_blur", true)
+        set(value) = prefs.edit().putBoolean("enable_blur", value).apply()
+
+    /** 是否使用 iOS 风格悬浮胶囊导航栏；关闭时使用默认玻璃导航栏 */
+    var enableFloatingBottomBar: Boolean
+        get() = prefs.getBoolean("enable_floating_bottom_bar", true)
+        set(value) = prefs.edit().putBoolean("enable_floating_bottom_bar", value).apply()
+
     var language: String
         get() = prefs.getString("language", "") ?: ""
         set(value) = prefs.edit().putString("language", value).apply()

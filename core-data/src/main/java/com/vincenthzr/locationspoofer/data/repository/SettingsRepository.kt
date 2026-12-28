@@ -44,6 +44,18 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         settingsManager.screenDensity = value
     }
 
+    var enableBlur: Boolean
+        get() = settingsManager.enableBlur
+        set(value) {
+            settingsManager.enableBlur = value
+        }
+
+    var enableFloatingBottomBar: Boolean
+        get() = settingsManager.enableFloatingBottomBar
+        set(value) {
+            settingsManager.enableFloatingBottomBar = value
+        }
+
     fun getAmapApiKey(): String = settingsManager.amapApiKey
 
     fun setAmapApiKey(value: String) {

@@ -13,13 +13,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.Extension
@@ -29,7 +33,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,9 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.data.model.extensions.activeEngine
@@ -53,7 +58,7 @@ import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
-import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
+import com.vincenthzr.locationspoofer.ui.liquid.FloatingBottomBar
 import com.vincenthzr.locationspoofer.ui.liquid.FloatingBottomBarItem
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
@@ -65,8 +70,13 @@ import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 enum class BottomTab(val icon: ImageVector) {
     Location(Icons.Rounded.MyLocation),
@@ -90,7 +100,7 @@ enum class MainSubScreen {
     ScannerMap,
     ManageData,
     Update,
-    ScreenScale,
+    ThemeSettings,
     MapEngineSettings,
     RootDiagnostics,
     VendorScheme,
@@ -114,7 +124,7 @@ fun MainScaffoldScreen(
     val isDark = uiState.darkMode.isDark()
     val updateViewModel: UpdateViewModel = koinViewModel()
 
-    val backdrop = rememberLayerBackdrop()
+    val backdrop = rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.background)
 
     val updateUiState by updateViewModel.uiState.collectAsState()
     var hasAutoCheckedUpdates by remember { mutableStateOf(false) }
@@ -189,53 +199,64 @@ fun MainScaffoldScreen(
                     exit = fadeOut(tween(140)) + shrinkVertically(tween(140)),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(bottom = 14.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
-                        AndroidFloatingBottomBar(
-                            selectedIndex = { selectedTab },
-                            onSelected = selectPage,
-                            backdrop = backdrop,
-                            tabsCount = pageCount,
-                            isDark = isDark,
-                        ) {
-                            BottomTab.values().forEachIndexed { index, tab ->
-                                val isSelected = selectedTab == index
-                                FloatingBottomBarItem(
-                                    modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                                    onClick = { selectPage(index) },
-                                ) {
-                                    val label = tab.getLabel()
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = label,
-                                        tint = if (isSelected) {
-                                            AccentBlue
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface.copy(
-                                                alpha = if (isDark) 0.65f else 0.70f,
-                                            )
-                                        },
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) {
-                                            AccentBlue
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface.copy(
-                                                alpha = if (isDark) 0.65f else 0.70f,
-                                            )
-                                        },
-                                        maxLines = 1,
-                                    )
+                        if (uiState.enableFloatingBottomBar) {
+                            val bottomPadding = WindowInsets.navigationBars
+                                .asPaddingValues()
+                                .calculateBottomPadding()
+                                .let { inset -> if (inset != 0.dp) 8.dp + inset else 28.dp }
+                            FloatingBottomBar(
+                                modifier = Modifier
+                                    .pointerInput(Unit) { detectTapGestures { } }
+                                    .padding(start = 28.dp, end = 28.dp, bottom = bottomPadding),
+                                selectedIndex = selectedTab,
+                                onSelected = selectPage,
+                                backdrop = backdrop,
+                                tabsCount = pageCount,
+                                isDark = isDark,
+                                isBlurEnabled = isRuntimeShaderSupported(),
+                            ) { activateTab ->
+                                BottomTab.values().forEachIndexed { index, tab ->
+                                    FloatingBottomBarItem(
+                                        selected = selectedTab == index,
+                                        onClick = { activateTab(index) },
+                                        modifier = Modifier.defaultMinSize(minWidth = 76.dp),
+                                    ) {
+                                        val label = tab.getLabel()
+                                        MiuixIcon(
+                                            imageVector = tab.icon,
+                                            contentDescription = label,
+                                        )
+                                        MiuixText(
+                                            text = label,
+                                            fontSize = 11.sp,
+                                            lineHeight = 14.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Visible,
+                                        )
+                                    }
                                 }
                             }
+                        } else {
+                            val items = BottomTab.values().map { tab ->
+                                GlassNavigationItem(
+                                    icon = tab.icon,
+                                    label = tab.getLabel(),
+                                )
+                            }
+                            GlassNavigationBar(
+                                items = items,
+                                selectedIndex = selectedTab,
+                                onSelect = selectPage,
+                                backdrop = backdrop.takeIf { uiState.enableBlur && isRuntimeShaderSupported() },
+                                modifier = Modifier
+                                    .pointerInput(Unit) { detectTapGestures { } }
+                                    .padding(horizontal = 24.dp)
+                                    .widthIn(max = 400.dp),
+                            )
                         }
                     }
                 }
@@ -377,7 +398,7 @@ fun MainScaffoldScreen(
                             updateUiState = updateUiState,
                             tabBarHeight = paddingValues.calculateBottomPadding(),
                             onNavigateToUpdate = { currentSubScreen = MainSubScreen.Update },
-                            onNavigateToScreenScale = { currentSubScreen = MainSubScreen.ScreenScale },
+                            onNavigateToThemeSettings = { currentSubScreen = MainSubScreen.ThemeSettings },
                             onNavigateToMapEngine = { currentSubScreen = MainSubScreen.MapEngineSettings },
                             onNavigateToRootDiagnostics = { currentSubScreen = MainSubScreen.RootDiagnostics },
                             onNavigateToVendorScheme = { currentSubScreen = MainSubScreen.VendorScheme },
@@ -436,7 +457,7 @@ fun MainScaffoldScreen(
                         onBack = { currentSubScreen = MainSubScreen.None },
                     )
 
-                    MainSubScreen.ScreenScale -> com.vincenthzr.locationspoofer.ui.screen.settings.ScreenScaleScreen(
+                    MainSubScreen.ThemeSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.ThemeSettingsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,

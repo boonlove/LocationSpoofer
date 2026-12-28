@@ -122,6 +122,7 @@ dependencies {
     implementation(libs.miuix.blur)
     implementation(libs.miuix.material)
     implementation(libs.miuix.preference)
+    implementation(libs.miuix.glass)
 
     debugImplementation(libs.androidx.ui.tooling)
 
